@@ -149,7 +149,7 @@ const yuvarla = (n: number, adim: number) => Math.round(n / adim) * adim
 function uret(): Sefer[] {
   const r = uretec(20261226)
   const havuz = hatlar.flatMap((h) => Array<Hat>(h.agirlik).fill(h))
-  const aylikAdet = [4, 4, 5, 5, 6, 6, 7, 7, 6, 7, 8, 7]
+  const aylikAdet = [8, 8, 9, 10, 10, 11, 12, 12, 11, 12, 13, 7]
   const sonuc: Sefer[] = []
   let sira = 2404 - aylikAdet.reduce((a, b) => a + b, 0) + 1
   aylikAdet.forEach((adet, ay) => {
