@@ -135,8 +135,19 @@ tablo sütun genişlikleri, sayfa başına satır sayısı, sahte demo verisinin
 - **Canlı demo:** tanıtım sitesinde kayıt olmadan açılan, sahte veriyle çalışan demo; hiçbir
   şey kaydedilmez.
 
-## 7. Açık konular (kullanıcıdan beklenen)
-- **Parsiyel sefer: tek müşteri çok durak mı, yoksa tek araçta birden çok müşterinin yükü mü?** (cevap sefer yapısını değiştirir)
+## 7. Parsiyel sefer (kullanıcı kararı: çok müşterili)
+- Bir sefer = bir araç + bir güzergâh. Seferin altında bir ya da daha çok **yük** vardır
+  (tablo: `sefer_yukleri`). Komple seferde tek yük, parsiyelde birden çok yük.
+- Her yükün kendi müşterisi, yükleme ve teslim adresi/tarihi, satış navlunu, vadesi ve kısa
+  yük tanımı (cins, kap, kg — isteğe bağlı) vardır. Yük durumu ayrı tutulmaz; sefer durumunu izler.
+- Para birimi ve kur sefer düzeyindedir; bütün yükler seferin para birimindedir.
+- Seferin satış navlunu = yüklerin toplamı. Alış navlunu ve masraflar sefer düzeyinde.
+  Kâr = yük navlunları toplamı − alış − masraflar.
+- Duraklar yüklerin yükleme/teslim noktalarından türetilir; ayrı durak girişi yoktur.
+- Listede parsiyel sefer tek satırdır: "3 yük · 3 müşteri"; satır açılınca yükler görünür.
+  "En çok çalışılan müşteriler" yük navlunlarına göre hesaplanır.
+
+## 8. Açık konular (kullanıcıdan beklenen)
 - Ürün adı ve alan adı.
 - Paket fiyatları ve sınırları.
 - Supabase projesi ve yayın hesabı (sırası gelince).
