@@ -1,0 +1,121 @@
+import { useState } from 'react'
+import { panoOzeti, panoyaGirer } from '../../alan/hesap'
+import type { SeferTuru } from '../../alan/tipler'
+import { tr } from '../../metin/tr'
+import { useKaynak, useVeri } from '../../veri/KaynakBaglami'
+import { SeferTablosu, tarihYaz } from '../seferler/SeferSatiri'
+import { donemSec, oncekiDonem, type DonemTuru } from './donem'
+import { Gostergeler } from './Gostergeler'
+import { CizgiGrafik } from './grafikler/CizgiGrafik'
+import { HalkaGrafik } from './grafikler/HalkaGrafik'
+import { SutunGrafik } from './grafikler/SutunGrafik'
+import { YatayCubuk } from './grafikler/YatayCubuk'
+import { aylikGelirGider, enCokMusteriler, enYogunGuzergahlar, giderDagilimi, type GiderTuru } from './grafikVerisi'
+
+const donemler: DonemTuru[] = ['bugun', 'hafta', 'ay', 'yil']
+const turler: (SeferTuru | undefined)[] = [undefined, 'yurtici', 'yurtdisi', 'transit']
+const giderRengi: Record<GiderTuru, string> = {
+  yakit: '#ff9f43', surucu: '#a78bfa', yol: '#4ea8ff', tedarikci: '#3ddc97', diger: '#ff5d73',
+}
+
+/** 912.000 → '₺ 912 B', 1.250.000 → '₺ 1,25 Mn' */
+function kisaPara(n: number): string {
+  if (n >= 1e6) return `₺ ${(n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} Mn`
+  if (n >= 1e3) return `₺ ${Math.round(n / 1e3).toLocaleString('tr-TR')} B`
+  return `₺ ${Math.round(n).toLocaleString('tr-TR')}`
+}
+
+export function AnaPano() {
+  const kaynak = useKaynak()
+  const bugun = kaynak.bugun()
+  const [donemTuru, setDonemTuru] = useState<DonemTuru>('ay')
+  const [tur, setTur] = useState<SeferTuru | undefined>()
+
+  const veri = useVeri(
+    async (k) => ({
+      seferler: (await k.seferler({ tur, sayfaBoyu: 0 })).satirlar,
+      cariler: await k.cariler(),
+      araclar: await k.araclar(),
+      suruculer: await k.suruculer(),
+    }),
+    [tur],
+  )
+
+  const donem = donemSec(donemTuru, bugun)
+  const filtre = (
+    <div className="card fbar">
+      <div className="inp">
+        <small>{tr.donem.etiket}</small> {tarihYaz(donem.bas)} – {tarihYaz(donem.bit)}
+      </div>
+      <div className="seg" role="group" aria-label={tr.donem.etiket}>
+        {donemler.map((d) => (
+          <button key={d} aria-pressed={d === donemTuru} onClick={() => setDonemTuru(d)}>{tr.donem[d]}</button>
+        ))}
+      </div>
+      <div className="seg" role="group" aria-label={tr.seferler.baslik}>
+        {turler.map((t) => (
+          <button key={t ?? 'tumu'} aria-pressed={t === tur} onClick={() => setTur(t)}>{t ? tr.tur[t] : tr.genel.tumu}</button>
+        ))}
+      </div>
+    </div>
+  )
+
+  if (veri.durum !== 'hazir') {
+    return (
+      <>
+        {filtre}
+        <p className="bos">{veri.durum === 'hata' ? tr.genel.hata : tr.genel.yukleniyor}</p>
+      </>
+    )
+  }
+
+  const { seferler, cariler, araclar, suruculer } = veri.veri
+  const donemdekiler = seferler.filter((s) => panoyaGirer(s, donem))
+  const ozet = panoOzeti(seferler, donem)
+  const onceki = panoOzeti(seferler, oncekiDonem(donemTuru, bugun))
+  const giderler = giderDagilimi(donemdekiler)
+  const guncel = seferler.filter((s) => s.yukler.some((y) => y.yuklemeTarihi >= donem.bas && y.yuklemeTarihi <= donem.bit)).slice(0, 4)
+
+  return (
+    <>
+      <h1 className="gizli">{tr.menu.pano}</h1>
+      {filtre}
+      <h2 className="h"><i />{tr.pano.gostergeler}</h2>
+      <Gostergeler ozet={ozet} onceki={onceki} />
+      <h2 className="h"><i />{tr.pano.performans}</h2>
+      <div className="c4">
+        <section className="card ch" data-testid="grafik">
+          <h3>
+            {tr.pano.gelirGider}
+            <small>
+              <span style={{ color: 'var(--g)' }}>●</span> {tr.pano.gelirKisa} <span style={{ color: 'var(--red)' }}>●</span> {tr.pano.giderKisa} · {tr.pano.milyonTl} · {donem.bit.slice(0, 4)}
+            </small>
+          </h3>
+          <div className="alan"><CizgiGrafik veri={aylikGelirGider(seferler, Number(donem.bit.slice(0, 4)))} /></div>
+        </section>
+        <section className="card ch" data-testid="grafik">
+          <h3>{tr.pano.guzergahlar}<small>{tr.pano.sefer}</small></h3>
+          <div className="alan"><SutunGrafik veri={enYogunGuzergahlar(donemdekiler, 5)} /></div>
+        </section>
+        <section className="card ch" data-testid="grafik">
+          <h3>{tr.pano.giderDagilimi}</h3>
+          <div className="alan">
+            <HalkaGrafik
+              dilimler={giderler.map((g) => ({ ad: g.tur === 'tedarikci' ? tr.pano.tedarikciNavlunu : tr.masraf[g.tur], yuzde: g.yuzde, renk: giderRengi[g.tur] }))}
+              orta={kisaPara(ozet.gider)}
+              altYazi={tr.pano.giderKisa.toLocaleLowerCase('tr')}
+            />
+          </div>
+        </section>
+        <section className="card ch" data-testid="grafik">
+          <h3>{tr.pano.musteriler}<small>{tr.pano.gelirKisa.toLocaleLowerCase('tr')}</small></h3>
+          <div className="alan"><YatayCubuk veri={enCokMusteriler(donemdekiler, cariler, 5)} yaz={kisaPara} /></div>
+        </section>
+      </div>
+      <h2 className="h"><i />{tr.pano.guncelSeferler}</h2>
+      <div className="card" style={{ overflow: 'hidden' }} data-testid="guncel-seferler">
+        <SeferTablosu seferler={guncel} sozluk={{ cariler, araclar, suruculer }} bosYazi={tr.genel.veriYok} />
+      </div>
+    </>
+  )
+}
