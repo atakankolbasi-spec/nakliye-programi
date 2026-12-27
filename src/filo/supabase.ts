@@ -118,9 +118,13 @@ export function supabaseSuruculer(sb: SupabaseClient, kimlikGorur: boolean): Sur
       const satirlar = await hepsiniOku<SurucuSatiri>(sb, 'suruculer', SURUCU_ALANLARI)
       const kimlikler = new Map<string, KimlikSatiri>()
       if (kimlikGorur && satirlar.length > 0) {
-        const { data, error } = await sb.rpc('surucu_kimlikleri')
-        if (error) throw hataCevir(error)
-        for (const k of (data ?? []) as KimlikSatiri[]) kimlikler.set(k.id, k)
+        // Sunucu tek yanıtta en çok 1000 satır verir; kimlikler de sayfa sayfa okunur.
+        for (let bas = 0; ; bas += SAYFA) {
+          const { data, error } = await sb.rpc('surucu_kimlikleri').order('id').range(bas, bas + SAYFA - 1)
+          if (error) throw hataCevir(error)
+          for (const k of (data ?? []) as KimlikSatiri[]) kimlikler.set(k.id, k)
+          if ((data ?? []).length < SAYFA) break
+        }
       }
       return satirlar.map((s) => satirdanSurucu(s, kimlikler.get(s.id))).sort(adaGore)
     },

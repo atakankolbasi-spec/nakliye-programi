@@ -67,12 +67,17 @@ with g as (update public.suruculer set silindi_at = now() where id = :'s1' retur
 select test.hata_bekle('görüntüleyici TC noyu doğrudan okuyamaz', 'select tc_no from public.suruculer', 'permission denied');
 select test.hata_bekle('görüntüleyici ehliyet noyu doğrudan okuyamaz', 'select ehliyet_no from public.suruculer', 'permission denied');
 select test.hata_bekle('görüntüleyici yıldızla da okuyamaz', 'select * from public.suruculer', 'permission denied');
+select test.hata_bekle('görüntüleyici kimliğe göre süzemez', $$select id from public.suruculer where tc_no = '10000000146'$$, 'permission denied');
+select test.hata_bekle('görüntüleyici kimliğe göre sıralayamaz', 'select id from public.suruculer order by tc_no', 'permission denied');
 select test.esit('görüntüleyici kimlik işlevinden boş liste alır', (select count(*) from public.surucu_kimlikleri())::text, '0');
 select test.giris(:'h1');
 select test.hata_bekle('yönetici de TC noyu doğrudan okuyamaz', 'select tc_no from public.suruculer', 'permission denied');
 select test.esit('yönetici kimliği işlevle görür', (select tc_no || '/' || ehliyet_no from public.surucu_kimlikleri() where id = :'s1'), '10000000146/E-445566');
 select test.giris(:'h2');
 select test.esit('operasyon kimliği işlevle görür', (select count(*) from public.surucu_kimlikleri())::text, '2');
+select test.hata_bekle('yazan kişi kimliği yazarken geri okuyamaz', format($$update public.suruculer set telefon = telefon where id = %L returning tc_no$$, :'s1'), 'permission denied');
+select test.hata_bekle('yazan kişi eklerken kimliği geri okuyamaz', $$insert into public.suruculer (ad, tc_no) values ('Geri Okuma', '10000000146') returning tc_no$$, 'permission denied');
+select test.hata_bekle('kimlik başka alana kopyalanamaz', format('update public.suruculer set notlar = tc_no where id = %L', :'s1'), 'permission denied');
 update public.suruculer set tc_no = '10000000078' where id = :'s2';
 select test.esit('operasyon kimlik bilgisini yazar', (select tc_no from public.surucu_kimlikleri() where id = :'s2'), '10000000078');
 
@@ -141,7 +146,8 @@ select test.hata_bekle('çok uzun marka reddedilir', format($$insert into public
 select test.hata_bekle('araçta çok uzun not reddedilir', format($$insert into public.araclar (tur, plaka, notlar) values ('cekici', '34 NOT 01', %L)$$, repeat('n', 1001)));
 select test.hata_bekle('kısa sürücü adı reddedilir', $$insert into public.suruculer (ad) values ('A')$$);
 select test.hata_bekle('kırpılmamış sürücü adı reddedilir', $$insert into public.suruculer (ad) values (' Boşluklu Ad ')$$);
-select test.hata_bekle('çok uzun TC no reddedilir', format($$insert into public.suruculer (ad, tc_no) values ('Uzun Kimlik', %L)$$, repeat('1', 21)));
+select test.hata_bekle('12 rakamlı TC no reddedilir', $$insert into public.suruculer (ad, tc_no) values ('Uzun Kimlik', '100000001466')$$);
+select test.hata_bekle('harf içeren TC no reddedilir', $$insert into public.suruculer (ad, tc_no) values ('Harfli Kimlik', '1000000014a')$$);
 select test.hata_bekle('çok uzun telefon reddedilir', format($$insert into public.suruculer (ad, telefon) values ('Uzun Telefon', %L)$$, repeat('5', 41)));
 select test.esit('reddedilen araçlar eklenmedi', (select count(*) from public.araclar)::text, '3');
 select test.esit('reddedilen sürücüler eklenmedi', (select count(*) from public.suruculer)::text, '2');

@@ -8,6 +8,7 @@ describe('plaka', () => {
     expect(plakaDuzelt('  34  abc   123 ')).toBe('34 ABC 123')
     expect(plakaDuzelt('34-ABC-123')).toBe('34 ABC 123')
     expect(plakaDuzelt('06 a 1234')).toBe('06 A 1234')
+    expect(plakaDuzelt('34a12345')).toBe('34 A 12345')
     expect(plakaDuzelt('35izm35')).toBe('35 IZM 35')
     expect(plakaDuzelt('34 ıi 34')).toBe('34 II 34')
   })

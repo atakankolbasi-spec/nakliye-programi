@@ -38,7 +38,7 @@ create table public.suruculer (
   ad text not null check (ad = btrim(ad) and length(ad) between 2 and 120),
   telefon text not null default '' check (length(telefon) <= 40),
   -- Kimlik bilgileri: yalnızca yönetici ve operasyon okur (aşağıdaki surucu_kimlikleri işlevi).
-  tc_no text not null default '' check (length(tc_no) <= 20),
+  tc_no text not null default '' check (tc_no = '' or tc_no ~ '^[0-9]{11}$'),
   ehliyet_no text not null default '' check (length(ehliyet_no) <= 30),
   notlar text not null default '' check (length(notlar) <= 1000),
   silindi_at timestamptz,

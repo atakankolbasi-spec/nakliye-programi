@@ -29,7 +29,15 @@ function taklit(yanit: { satirlar?: unknown[]; rpc?: unknown[]; hata?: { code?: 
       cagri.push(kayit)
       return zincir(kayit)
     },
-    rpc: (ad: string) => (cagri.push({ rpc: ad }), Promise.resolve({ data: yanit.rpc ?? [], error: null })),
+    rpc: (ad: string) => {
+      cagri.push({ rpc: ad })
+      // Sunucu gibi: istenen aralık kadar satır döner.
+      const z = {
+        order: () => z,
+        range: (bas: number, bit: number) => Promise.resolve({ data: (yanit.rpc ?? []).slice(bas, bit + 1), error: null }),
+      }
+      return z
+    },
   }
   return { sb: sb as unknown as SupabaseClient, cagri }
 }
@@ -79,6 +87,16 @@ describe('supabase sürücüler', () => {
     expect(liste[0]).toMatchObject({ ad: 'Mehmet Yılmaz', tcNo: '10000000146', ehliyetNo: 'E-445566' })
     expect(cagri[0]?.alanlar).toBe('id, ad, telefon, notlar, silindi_at')
     expect(cagri[1]).toEqual({ rpc: 'surucu_kimlikleri' })
+  })
+  it('1000 sürücüden fazlasında kimlikleri sayfa sayfa okur; hiçbiri boş kalmaz', async () => {
+    const satirlar = Array.from({ length: 1001 }, (_, i) => ({ ...surucuSatiri, id: `s${i}` }))
+    const { sb, cagri } = taklit({ satirlar: [], rpc: satirlar.map((s) => ({ id: s.id, tc_no: '10000000146', ehliyet_no: '' })) })
+    // Tablo okuması taklitte tek sayfa döndüğü için satırları elle veriyoruz.
+    ;(sb as unknown as { from: unknown }).from = () => { const z = { select: () => z, order: () => z, range: (bas: number, bit: number) => Promise.resolve({ data: satirlar.slice(bas, bit + 1), error: null }) }; return z }
+    const liste = await supabaseSuruculer(sb, true).liste()
+    expect(liste).toHaveLength(1001)
+    expect(liste.filter((s) => s.tcNo === '')).toEqual([])
+    expect(cagri.filter((c) => c.rpc)).toHaveLength(2)
   })
   it('kimlik görmeyen için işlevi çağırmaz, kimlik alanlarını göndermez', async () => {
     const { sb, cagri } = taklit({ satirlar: [surucuSatiri] })

@@ -21,7 +21,7 @@ const kirp = (m: string): string => m.replace(/\s+/g, ' ').trim()
  */
 export function plakaDuzelt(ham: string): string {
   const p = kirp(ham.replace(/[iıİ]/g, 'I').toUpperCase().replace(/[-._/]+/g, ' '))
-  const tr = /^(\d{2})([A-Z]{1,3})(\d{2,4})$/.exec(p.replace(/ /g, ''))
+  const tr = /^(\d{2})([A-Z]{1,3})(\d{2,5})$/.exec(p.replace(/ /g, ''))
   return tr ? `${tr[1]} ${tr[2]} ${tr[3]}` : p
 }
 /** Karşılaştırma için plaka: yalnızca harf ve rakam. Aynı firmada iki araç aynı düz plakayı taşıyamaz. */
