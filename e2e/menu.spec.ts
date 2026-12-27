@@ -20,11 +20,16 @@ test('üst menü: öğeler, etkin sayfa, firma bilgisi', async ({ page }) => {
   await expect(bant.getByRole('button')).toHaveCount(0)
 })
 
-test('henüz yapılmamış sayfalar "yakında" gösterir', async ({ page }) => {
-  for (const [yol, ad] of [['/demo/filo', 'Filo'], ['/demo/suruculer', 'Sürücüler']]) {
-    await page.goto(yol)
-    await expect(page.getByRole('heading', { name: ad })).toBeVisible()
-    await expect(page.getByRole('main')).toContainText('Bu bölüm hazırlanıyor')
+test('Filo ve Sürücüler menüden açılır; artık "hazırlanıyor" yazmaz', async ({ page }) => {
+  await page.goto('/demo')
+  const menu = page.getByRole('navigation', { name: 'Ana menü' })
+  for (const [ad, yol, ilkSatir] of [['Filo', '/demo/filo', '34 ABC 123'], ['Sürücüler', '/demo/suruculer', 'Ali Kaya']] as const) {
+    await menu.getByRole('link', { name: ad }).click()
+    await expect(page).toHaveURL(new RegExp(`${yol}$`))
+    await expect(page.getByRole('heading', { name: ad, level: 1 })).toBeAttached()
+    await expect(menu.getByRole('link', { name: ad })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('row', { name: new RegExp(ilkSatir) })).toBeVisible()
+    await expect(page.getByRole('main')).not.toContainText('Bu bölüm hazırlanıyor')
   }
 })
 

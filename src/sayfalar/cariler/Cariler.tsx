@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useCariler } from '../../cari/CariBaglami'
 import { cariAra, gorunenAd } from '../../cari/kural'
 import { cariOzeti } from '../../cari/ozet'
 import type { CariGirdi, CariKaydi, CariTuru } from '../../cari/tipler'
+import { useKart } from '../../kabuk/kart'
 import { Simge } from '../../kabuk/Simge'
 import { tr } from '../../metin/tr'
 import { hataMetni } from '../../oturum/hataMetni'
 import { useKaynak, useVeri } from '../../veri/KaynakBaglami'
 import { kisaPara } from '../pano/AnaPano'
-import { CariKarti, type KartModu } from './CariKarti'
+import { CariKarti } from './CariKarti'
 
 const SAYFA_BOYU = 10
 const turler: CariTuru[] = ['musteri', 'tedarikci', 'ikisi']
@@ -27,7 +28,6 @@ export function Cariler() {
   const [silinenler, setSilinenler] = useState(false)
   const [sayfa, setSayfa] = useState(1)
   const [secili, setSecili] = useState<Set<string>>(new Set())
-  const [kart, setKart] = useState<{ mod: KartModu; cari?: CariKaydi } | null>(null)
   /** Silme onayı bekleyen cariler: tek satır ya da 'toplu'. */
   const [silinecek, setSilinecek] = useState<string | 'toplu' | null>(null)
 
@@ -57,44 +57,14 @@ export function Cariler() {
     await yukle()
     setMesgul(false)
   }
-  /** Kartı açan düğme; kart kapanınca klavye odağı oraya döner. */
-  const tetikleyen = useRef<HTMLElement | null>(null)
-  const yeniDugme = useRef<HTMLButtonElement>(null)
-  const [kapatIstegi, setKapatIstegi] = useState(0)
-  const acik = kart !== null
-  const kartAc = (mod: KartModu, cari?: CariKaydi) => {
-    if (!acik) tetikleyen.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setKart({ mod, cari })
-  }
-  const odakDon = useCallback(() => {
-    const hedef = tetikleyen.current?.isConnected ? tetikleyen.current : yeniDugme.current
-    hedef?.focus()
-  }, [])
+  const { kart, ac: kartAc, kapat: kartKapat, kapatIstegi, yeniDugme, odakYoksaDon } = useKart<CariKaydi>()
   const kaydet = async (g: CariGirdi) => {
-    if (kart?.mod === 'duzenle' && kart.cari) await kaynak.guncelle(kart.cari.id, g)
+    if (kart?.mod === 'duzenle' && kart.kayit) await kaynak.guncelle(kart.kayit.id, g)
     else await kaynak.ekle(g)
-    setKart(null)
+    kartKapat()
     await yukle()
-    // Kartı açan düğme liste yenilenince kaybolduysa (boş liste düğmesi) odak "Yeni Cari"ye gider.
-    if (!document.activeElement || document.activeElement === document.body) requestAnimationFrame(odakDon)
+    odakYoksaDon()
   }
-  const kartKapat = useCallback(() => setKart(null), [])
-  // Kart açıkken tarayıcının geri tuşu sayfadan çıkmaz; kartı kapatmayı dener (değişiklik varsa sorar).
-  useEffect(() => {
-    if (!acik) return
-    const isaretle = () => window.history.pushState({ ...(window.history.state as object | null), cariKarti: true }, '')
-    const geri = () => {
-      isaretle()
-      setKapatIstegi((n) => n + 1)
-    }
-    isaretle()
-    window.addEventListener('popstate', geri)
-    return () => {
-      window.removeEventListener('popstate', geri)
-      if ((window.history.state as { cariKarti?: boolean } | null)?.cariKarti) window.history.back()
-      odakDon()
-    }
-  }, [acik, odakDon])
 
   const ozet = useMemo(() => cariOzeti(seferler.durum === 'hazir' ? seferler.veri.satirlar : [], veri.bugun()), [seferler, veri])
   const etkinler = useMemo(() => (liste ?? []).filter((c) => !c.silindi), [liste])
@@ -281,8 +251,8 @@ export function Cariler() {
       </div>
 
       {kart && (
-        <CariKarti key={`${kart.mod}-${kart.cari?.id ?? 'yeni'}`} mod={kart.mod} cari={kart.cari} duzenlenebilir={yazabilir && !kart.cari?.silindi}
-          kapatIstegi={kapatIstegi} kaydet={kaydet} duzenle={() => kartAc('duzenle', kart.cari)} kapat={kartKapat} />
+        <CariKarti key={`${kart.mod}-${kart.kayit?.id ?? 'yeni'}`} mod={kart.mod} cari={kart.kayit} duzenlenebilir={yazabilir && !kart.kayit?.silindi}
+          kapatIstegi={kapatIstegi} kaydet={kaydet} duzenle={() => kartAc('duzenle', kart.kayit)} kapat={kartKapat} />
       )}
     </>
   )

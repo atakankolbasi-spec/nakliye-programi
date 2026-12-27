@@ -3,15 +3,17 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { bellekCariler } from './cari/bellek'
 import { CariSaglayici } from './cari/CariBaglami'
 import { demoCariler } from './cari/demoCariler'
+import { bellekAraclar, bellekSuruculer } from './filo/bellek'
+import { demoAraclar, demoSuruculer } from './filo/demoFilo'
+import { FiloSaglayici } from './filo/FiloBaglami'
 import { Kabuk } from './kabuk/Kabuk'
-import { tr } from './metin/tr'
 import { OturumSaglayici, useOturum } from './oturum/OturumBaglami'
 import { ortamSec, type Ortam } from './oturum/secim'
 import { denemeDurumu, yazabilir, yerelBugun } from './oturum/yetki'
 import { Bulunamadi } from './sayfalar/Bulunamadi'
-import { Yakinda } from './sayfalar/Yakinda'
 import { Kullanicilar } from './sayfalar/ayarlar/Kullanicilar'
 import { Cariler } from './sayfalar/cariler/Cariler'
+import { Filo } from './sayfalar/filo/Filo'
 import { DavetKabul } from './sayfalar/giris/DavetKabul'
 import { FirmaKur } from './sayfalar/giris/FirmaKur'
 import { Giris } from './sayfalar/giris/Giris'
@@ -21,6 +23,7 @@ import { SifremiUnuttum } from './sayfalar/giris/SifremiUnuttum'
 import { SifreYenile } from './sayfalar/giris/SifreYenile'
 import { AnaPano } from './sayfalar/pano/AnaPano'
 import { SeferListesi } from './sayfalar/seferler/SeferListesi'
+import { Suruculer } from './sayfalar/suruculer/Suruculer'
 import { bosKaynak } from './veri/bos'
 import { demoKaynak } from './veri/demo'
 import { KaynakSaglayici } from './veri/KaynakBaglami'
@@ -28,12 +31,18 @@ import { KaynakSaglayici } from './veri/KaynakBaglami'
 /** Örnek veriyle, giriş gerektirmeyen gezinti. `?bugun=YYYY-AA-GG` örnek verinin "bugün"ünü değiştirir (test için). */
 function DemoKabugu() {
   const kaynak = useMemo(() => demoKaynak(new URLSearchParams(window.location.search).get('bugun') ?? undefined), [])
-  // Örnek cariler yalnızca bellekte durur; sayfa yenilenince baştaki haline döner.
+  // Örnek kayıtlar yalnızca bellekte durur; sayfa yenilenince baştaki haline döner.
   const cariler = useMemo(() => bellekCariler(undefined, { firmaId: 'demo', yazabilir: true }, demoCariler), [])
+  const filo = useMemo(() => {
+    const kim = { firmaId: 'demo', yazabilir: true, kimlikGorur: true }
+    return { araclar: bellekAraclar(undefined, kim, demoAraclar), suruculer: bellekSuruculer(undefined, kim, demoSuruculer) }
+  }, [])
   return (
     <KaynakSaglayici kaynak={kaynak}>
       <CariSaglayici kaynak={cariler} yazabilir>
-        <Kabuk kok="/demo" demo />
+        <FiloSaglayici {...filo} yazabilir kimlikGorur>
+          <Kabuk kok="/demo" demo />
+        </FiloSaglayici>
       </CariSaglayici>
     </KaynakSaglayici>
   )
@@ -49,13 +58,22 @@ function KorumaliKabuk({ ortam }: { ortam: Ortam }) {
   // Ekrandaki düğmeler buna göre gizlenir; asıl engel veritabanı kurallarındadır.
   const yazar = !!firma && yazabilir(rol) && !denemeDurumu(firma, yerelBugun()).saltOkunur
   const cariler = useMemo(() => (firma ? ortam.cariler({ firmaId: firma.id, yazabilir: yazar }) : null), [ortam, firma, yazar])
+  // Sürücülerin kimlik bilgisini rol belirler; firma salt okunur olsa da yönetici ve operasyon görür.
+  const kimlikGorur = yazabilir(rol)
+  const filo = useMemo(() => {
+    if (!firma) return null
+    const kim = { firmaId: firma.id, yazabilir: yazar, kimlikGorur }
+    return { araclar: ortam.araclar(kim), suruculer: ortam.suruculer(kim) }
+  }, [ortam, firma, yazar, kimlikGorur])
   if (yukleniyor) return null
   if (!oturum) return <Navigate to="/giris" replace state={{ donus: konum.pathname + konum.search }} />
-  if (!kaynak || !cariler) return <Navigate to="/firma-kur" replace />
+  if (!kaynak || !cariler || !filo) return <Navigate to="/firma-kur" replace />
   return (
     <KaynakSaglayici kaynak={kaynak}>
       <CariSaglayici kaynak={cariler} yazabilir={yazar}>
-        <Kabuk />
+        <FiloSaglayici {...filo} yazabilir={yazar} kimlikGorur={kimlikGorur}>
+          <Kabuk />
+        </FiloSaglayici>
       </CariSaglayici>
     </KaynakSaglayici>
   )
@@ -75,8 +93,8 @@ const sayfalar = (
     <Route index element={<AnaPano />} />
     <Route path="seferler" element={<SeferListesi />} />
     <Route path="cariler" element={<Cariler />} />
-    <Route path="filo" element={<Yakinda baslik={tr.menu.filo} />} />
-    <Route path="suruculer" element={<Yakinda baslik={tr.menu.suruculer} />} />
+    <Route path="filo" element={<Filo />} />
+    <Route path="suruculer" element={<Suruculer />} />
   </>
 )
 

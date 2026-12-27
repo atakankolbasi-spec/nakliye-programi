@@ -201,6 +201,16 @@ small.hata{color:var(--red);font-size:12px}
 .uyari-kutu b{font-size:17px;color:var(--g2)}.uyari-kutu p{color:#c9cdd4;line-height:1.5}
 .uyari-dugmeler{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .uyari-dugmeler .btn{height:42px;flex:1;justify-content:center;white-space:normal;min-width:150px}
+.dr{font-size:12px;border-radius:6px;padding:4px 10px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dr i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.dr.musait{color:var(--grn);background:rgba(61,220,151,.12)}.dr.seferde{color:var(--blu);background:rgba(78,168,255,.12)}.dr.bakimda{color:var(--org);background:rgba(255,159,67,.13)}
+.plaka{font-weight:700;font-size:14.5px;letter-spacing:.03em;border:1px solid #343a43;border-radius:7px;padding:4px 10px;background:#0b0d10;display:inline-block;white-space:nowrap;color:var(--yazi)}
+.sef b{font-weight:600;display:block}.sef small,.kayit-tablo td small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.yok{color:#5d636d}
+.dar-goster,.cari-ad small.dar-goster{display:none}
+.kayit-tablo tbody th{min-width:0}
+.kpi .v.kisa{font-size:20px;line-height:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bilgi{border:1px solid var(--ln);border-radius:10px;padding:11px 13px;color:#c9cdd4;font-size:13.5px;line-height:1.5;background:rgba(78,168,255,.05)}
 @media (max-width:1100px){.orta-gizle{display:none}}
 @media (max-width:700px){
   .dar-gizle{display:none}
@@ -222,5 +232,10 @@ small.hata{color:var(--red);font-size:12px}
   .cari-tablo .onay{flex-direction:column;gap:6px;width:100%}
   .cari-tablo .onay .btn{height:34px;padding:0 8px;justify-content:center;font-size:12.5px}
   .cari-tablo th,.cari-tablo td{padding-inline:10px}
+  small.dar-goster,.cari-ad small.dar-goster{display:block;color:var(--mut);font-size:12px;margin-top:4px;font-weight:400}
+  .kayit-tablo .durum-sutunu{width:104px}
+  .kayit-tablo .dr{font-size:11.5px;padding:3px 8px}
+  .plaka{font-size:13px;padding:3px 8px}
+  .k4.ikili .kpi .v.kisa{font-size:15px;line-height:25px}
 }
 @media (max-width:420px){.iki{grid-template-columns:1fr}}
