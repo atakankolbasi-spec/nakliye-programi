@@ -10,7 +10,8 @@
     "tip": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "sql-test": "bash supabase/test/calistir.sh"
+    "sql-test": "bash supabase/test/calistir.sh",
+    "canli": "NODE_USE_ENV_PROXY=1 vitest run --config vitest.canli.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
