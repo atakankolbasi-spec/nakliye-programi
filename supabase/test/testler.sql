@@ -102,6 +102,14 @@ select kod as d3 from public.davet_olustur('goruntuleyici') \gset
 select public.davet_iptal(:'d3');
 select test.sahip();
 update public.davetler set son_gecerlilik = now() - interval '1 minute' where kod = :'d2';
+select test.anonim();
+select test.esit('süresi dolmuş davetin bilgisi boş', (select count(*) from public.davet_bilgisi(:'d2'))::text, '0');
+select test.esit('iptal edilmiş davetin bilgisi boş', (select count(*) from public.davet_bilgisi(:'d3'))::text, '0');
+select test.giris(:'a1');
+select test.hata_bekle('kullanılmış davet iptal edilemez', format('select public.davet_iptal(%L)', :'d1'), 'davet_gecersiz');
+select test.sahip();
+delete from auth.users where id = :'c1';
+insert into auth.users (id, email) values (:'c1', 'cem@can.test');
 select test.giris(:'c1');
 select test.hata_bekle('süresi dolmuş davet kabul edilmez', format('select public.davet_kabul(%L, %L)', :'d2', 'Cem Can'), 'davet_gecersiz');
 select test.hata_bekle('iptal edilmiş davet kabul edilmez', format('select public.davet_kabul(%L, %L)', :'d3', 'Cem Can'), 'davet_gecersiz');

@@ -36,7 +36,7 @@ create table public.davetler (
   kod text primary key default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   firma_id uuid not null references public.firmalar (id) on delete cascade,
   rol public.uye_rolu not null,
-  olusturan uuid not null references auth.users (id) on delete cascade,
+  olusturan uuid references auth.users (id) on delete set null,
   olusturuldu timestamptz not null default now(),
   son_gecerlilik timestamptz not null default (now() + interval '7 days'),
   kullanan uuid references auth.users (id) on delete set null,
@@ -90,6 +90,10 @@ create policy uye_oku on public.firma_uyeleri for select to authenticated
 create policy davet_oku on public.davetler for select to authenticated
   using (firma_id = (select public.firmam()) and (select public.rolum()) = 'yonetici');
 
+-- Not: deneme süresi bitmiş ya da durdurulmuş firmada kilitlenen şey iş kayıtlarıdır
+-- (yazabilirim()). Kullanıcı yönetimi ve firma adı bilerek açık kalır.
+-- Not: bir firmanın tek yöneticisi olan kullanıcıyı Supabase panosundan silmeyin;
+-- firma yöneticisiz kalır.
 -- ── İşlemler ──────────────────────────────────────────────────────────────────
 create function public.ad_gecerli(p text) returns boolean
 language sql immutable set search_path = '' as $$
@@ -183,8 +187,14 @@ declare
   v_firma uuid := public.firmam();
 begin
   if auth.uid() is null then raise exception 'giris_gerekli'; end if;
-  if v_firma is null or public.rolum() is distinct from 'yonetici' then raise exception 'yetki_yok'; end if;
+  if v_firma is null then raise exception 'yetki_yok'; end if;
+  -- Önce firmanın üye satırlarını kilitle, yetkiyi kilitten SONRA oku: aynı anda rolü
+  -- düşürülen ya da çıkarılan bir yöneticinin bekleyen işlemi geçmesin.
   perform 1 from public.firma_uyeleri u where u.firma_id = v_firma for update;
+  if not exists (select 1 from public.firma_uyeleri u
+                  where u.firma_id = v_firma and u.kullanici_id = auth.uid() and u.rol = 'yonetici') then
+    raise exception 'yetki_yok';
+  end if;
   if not exists (select 1 from public.firma_uyeleri u where u.firma_id = v_firma and u.kullanici_id = p_kullanici) then
     raise exception 'yetki_yok';
   end if;
@@ -203,8 +213,14 @@ declare
   v_firma uuid := public.firmam();
 begin
   if auth.uid() is null then raise exception 'giris_gerekli'; end if;
-  if v_firma is null or public.rolum() is distinct from 'yonetici' then raise exception 'yetki_yok'; end if;
+  if v_firma is null then raise exception 'yetki_yok'; end if;
+  -- Önce firmanın üye satırlarını kilitle, yetkiyi kilitten SONRA oku: aynı anda rolü
+  -- düşürülen ya da çıkarılan bir yöneticinin bekleyen işlemi geçmesin.
   perform 1 from public.firma_uyeleri u where u.firma_id = v_firma for update;
+  if not exists (select 1 from public.firma_uyeleri u
+                  where u.firma_id = v_firma and u.kullanici_id = auth.uid() and u.rol = 'yonetici') then
+    raise exception 'yetki_yok';
+  end if;
   if not exists (select 1 from public.firma_uyeleri u where u.firma_id = v_firma and u.kullanici_id = p_kullanici) then
     raise exception 'yetki_yok';
   end if;

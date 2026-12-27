@@ -96,3 +96,16 @@ test('bekleyen davet iptal edilir ve link geçersiz olur', async ({ page }) => {
   await page.goto(link)
   await expect(page.getByRole('main')).toContainText('Bu davet geçersiz ya da süresi dolmuş')
 })
+
+test('davetli, giriş sayfasına sapsa bile yeni firma kurmaya değil davete geri yönlenir', async ({ page }) => {
+  await kayitOl(page)
+  await kullanicilaraGit(page)
+  const link = await davetUret(page, 'Operasyon')
+  await cikisYap(page)
+  await page.goto(link)
+  await page.getByRole('link', { name: 'Giriş yapın' }).click()
+  await expect(page).toHaveURL(/\/giris$/)
+  await page.getByRole('link', { name: 'Hesap açın' }).click()
+  await expect(page).toHaveURL(/\/davet\/[0-9a-f]+$/)
+  await expect(page.getByLabel('Firma adı')).toHaveCount(0)
+})

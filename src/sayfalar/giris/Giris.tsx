@@ -8,6 +8,9 @@ import { Alan, FormHatasi, Gonder, useIslem } from './parcalar'
 export function Giris() {
   const { kaynak, ayarla } = useOturum()
   const konum = useLocation()
+  // Davet linkinden gelen kişi "hesap aç" derse yeni firma kurmaya değil davete dönsün.
+  const donus = (konum.state as { donus?: string } | null)?.donus
+  const davetYolu = donus?.startsWith('/davet/') ? donus : undefined
   const [eposta, setEposta] = useState('')
   const [sifre, setSifre] = useState('')
   const [eksik, setEksik] = useState<{ eposta?: string; sifre?: string }>({})
@@ -38,7 +41,7 @@ export function Giris() {
       <div className="gk-alt">
         <span>
           {tr.giris.hesabinYokMu}{' '}
-          <Link className="baglanti" to="/kayit" state={konum.state}>{tr.giris.hesapAcin}</Link>
+          <Link className="baglanti" to={davetYolu ?? '/kayit'} state={konum.state}>{tr.giris.hesapAcin}</Link>
         </span>
         <Link className="baglanti" to="/sifremi-unuttum">{tr.giris.sifremiUnuttum}</Link>
       </div>
