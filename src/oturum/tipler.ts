@@ -53,6 +53,7 @@ export type HataKodu =
   | 'yetki_yok'
   | 'son_yonetici'
   | 'gecersiz_ad'
+  | 'gecersiz_kayit'
   | 'cok_deneme'
   | 'baglanti'
 

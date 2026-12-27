@@ -1,12 +1,17 @@
 import { useMemo } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { bellekCariler } from './cari/bellek'
+import { CariSaglayici } from './cari/CariBaglami'
+import { demoCariler } from './cari/demoCariler'
 import { Kabuk } from './kabuk/Kabuk'
 import { tr } from './metin/tr'
 import { OturumSaglayici, useOturum } from './oturum/OturumBaglami'
-import { oturumKaynagiSec } from './oturum/secim'
+import { ortamSec, type Ortam } from './oturum/secim'
+import { denemeDurumu, yazabilir, yerelBugun } from './oturum/yetki'
 import { Bulunamadi } from './sayfalar/Bulunamadi'
 import { Yakinda } from './sayfalar/Yakinda'
 import { Kullanicilar } from './sayfalar/ayarlar/Kullanicilar'
+import { Cariler } from './sayfalar/cariler/Cariler'
 import { DavetKabul } from './sayfalar/giris/DavetKabul'
 import { FirmaKur } from './sayfalar/giris/FirmaKur'
 import { Giris } from './sayfalar/giris/Giris'
@@ -23,24 +28,35 @@ import { KaynakSaglayici } from './veri/KaynakBaglami'
 /** Örnek veriyle, giriş gerektirmeyen gezinti. `?bugun=YYYY-AA-GG` örnek verinin "bugün"ünü değiştirir (test için). */
 function DemoKabugu() {
   const kaynak = useMemo(() => demoKaynak(new URLSearchParams(window.location.search).get('bugun') ?? undefined), [])
+  // Örnek cariler yalnızca bellekte durur; sayfa yenilenince baştaki haline döner.
+  const cariler = useMemo(() => bellekCariler(undefined, { firmaId: 'demo', yazabilir: true }, demoCariler), [])
   return (
     <KaynakSaglayici kaynak={kaynak}>
-      <Kabuk kok="/demo" demo />
+      <CariSaglayici kaynak={cariler} yazabilir>
+        <Kabuk kok="/demo" demo />
+      </CariSaglayici>
     </KaynakSaglayici>
   )
 }
 
 /** Giriş ve firma gerektiren sayfaların kabuğu. */
-function KorumaliKabuk() {
+function KorumaliKabuk({ ortam }: { ortam: Ortam }) {
   const { oturum, yukleniyor } = useOturum()
   const konum = useLocation()
   const kaynak = useMemo(() => (oturum?.firma ? bosKaynak(oturum) : null), [oturum])
+  const firma = oturum?.firma ?? null
+  const rol = oturum?.rol ?? null
+  // Ekrandaki düğmeler buna göre gizlenir; asıl engel veritabanı kurallarındadır.
+  const yazar = !!firma && yazabilir(rol) && !denemeDurumu(firma, yerelBugun()).saltOkunur
+  const cariler = useMemo(() => (firma ? ortam.cariler({ firmaId: firma.id, yazabilir: yazar }) : null), [ortam, firma, yazar])
   if (yukleniyor) return null
   if (!oturum) return <Navigate to="/giris" replace state={{ donus: konum.pathname + konum.search }} />
-  if (!kaynak) return <Navigate to="/firma-kur" replace />
+  if (!kaynak || !cariler) return <Navigate to="/firma-kur" replace />
   return (
     <KaynakSaglayici kaynak={kaynak}>
-      <Kabuk />
+      <CariSaglayici kaynak={cariler} yazabilir={yazar}>
+        <Kabuk />
+      </CariSaglayici>
     </KaynakSaglayici>
   )
 }
@@ -58,16 +74,16 @@ const sayfalar = (
   <>
     <Route index element={<AnaPano />} />
     <Route path="seferler" element={<SeferListesi />} />
-    <Route path="cariler" element={<Yakinda baslik={tr.menu.cariler} />} />
+    <Route path="cariler" element={<Cariler />} />
     <Route path="filo" element={<Yakinda baslik={tr.menu.filo} />} />
     <Route path="suruculer" element={<Yakinda baslik={tr.menu.suruculer} />} />
   </>
 )
 
 export function App() {
-  const oturumKaynagi = useMemo(oturumKaynagiSec, [])
+  const ortam = useMemo(ortamSec, [])
   return (
-    <OturumSaglayici kaynak={oturumKaynagi}>
+    <OturumSaglayici kaynak={ortam.oturum}>
       <BrowserRouter>
         <Routes>
           <Route path="/demo" element={<DemoKabugu />}>
@@ -82,7 +98,7 @@ export function App() {
           <Route path="/sifre-yenile" element={<SifreYenile />} />
           <Route path="/davet/:kod" element={<DavetKabul />} />
           <Route path="/firma-kur" element={<FirmaKur />} />
-          <Route path="/" element={<KorumaliKabuk />}>
+          <Route path="/" element={<KorumaliKabuk ortam={ortam} />}>
             {sayfalar}
             <Route path="ayarlar/kullanicilar" element={<Kullanicilar />} />
             <Route path="*" element={<Bulunamadi />} />

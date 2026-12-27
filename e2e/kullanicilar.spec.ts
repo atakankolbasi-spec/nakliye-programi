@@ -1,19 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
-import { cikisYap, girisYap, kayitOl } from './yardimci'
-
-const kullanicilaraGit = async (page: Page) => {
-  await page.getByRole('button', { name: 'Hesap menüsü' }).click()
-  await page.getByRole('menuitem', { name: 'Kullanıcılar' }).click()
-  await expect(page).toHaveURL(/\/ayarlar\/kullanicilar$/)
-  await expect(page.getByRole('heading', { name: 'Kullanıcılar', level: 1 })).toBeVisible()
-}
-const davetUret = async (page: Page, rol: string) => {
-  await page.getByLabel('Davet edilecek kişinin rolü').selectOption({ label: rol })
-  await page.getByRole('button', { name: 'Davet linki oluştur' }).click()
-  const link = await page.getByLabel('Davet linki').inputValue()
-  expect(link).toMatch(/\/davet\/[0-9a-f]{32,}$/)
-  return link
-}
+import { test, expect } from '@playwright/test'
+import { cikisYap, davetUret, girisYap, kayitOl, kullanicilaraGit } from './yardimci'
 
 test('davet: yönetici link üretir, davetli katılır, link ikinci kez kullanılamaz', async ({ page }) => {
   await kayitOl(page)

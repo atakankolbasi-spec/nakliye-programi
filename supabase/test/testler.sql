@@ -153,4 +153,3 @@ select test.giris(:'b1');
 select test.esit('A durdurulunca B etkilenmez', public.yazabilirim()::text, 'true');
 
 select test.sahip();
-select 'TOPLAM ' || gecen || ' kontrol geçti' from test.sayac;

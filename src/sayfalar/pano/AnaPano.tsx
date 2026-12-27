@@ -20,7 +20,7 @@ const giderRengi: Record<GiderTuru, string> = {
 }
 
 /** 912.000 → '₺ 912 B', 1.250.000 → '₺ 1,25 Mn' */
-function kisaPara(n: number): string {
+export function kisaPara(n: number): string {
   if (n >= 999_500) return `₺ ${(n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ${tr.pano.milyonKisa}`
   if (n >= 1e3) return `₺ ${Math.round(n / 1e3).toLocaleString('tr-TR')} ${tr.pano.binKisa}`
   return `₺ ${Math.round(n).toLocaleString('tr-TR')}`
