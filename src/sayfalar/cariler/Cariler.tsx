@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCariler } from '../../cari/CariBaglami'
 import { cariAra, gorunenAd } from '../../cari/kural'
 import { cariOzeti } from '../../cari/ozet'
@@ -57,13 +57,44 @@ export function Cariler() {
     await yukle()
     setMesgul(false)
   }
+  /** Kartı açan düğme; kart kapanınca klavye odağı oraya döner. */
+  const tetikleyen = useRef<HTMLElement | null>(null)
+  const yeniDugme = useRef<HTMLButtonElement>(null)
+  const [kapatIstegi, setKapatIstegi] = useState(0)
+  const acik = kart !== null
+  const kartAc = (mod: KartModu, cari?: CariKaydi) => {
+    if (!acik) tetikleyen.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setKart({ mod, cari })
+  }
+  const odakDon = useCallback(() => {
+    const hedef = tetikleyen.current?.isConnected ? tetikleyen.current : yeniDugme.current
+    hedef?.focus()
+  }, [])
   const kaydet = async (g: CariGirdi) => {
     if (kart?.mod === 'duzenle' && kart.cari) await kaynak.guncelle(kart.cari.id, g)
     else await kaynak.ekle(g)
     setKart(null)
     await yukle()
+    // Kartı açan düğme liste yenilenince kaybolduysa (boş liste düğmesi) odak "Yeni Cari"ye gider.
+    if (!document.activeElement || document.activeElement === document.body) requestAnimationFrame(odakDon)
   }
   const kartKapat = useCallback(() => setKart(null), [])
+  // Kart açıkken tarayıcının geri tuşu sayfadan çıkmaz; kartı kapatmayı dener (değişiklik varsa sorar).
+  useEffect(() => {
+    if (!acik) return
+    const isaretle = () => window.history.pushState({ ...(window.history.state as object | null), cariKarti: true }, '')
+    const geri = () => {
+      isaretle()
+      setKapatIstegi((n) => n + 1)
+    }
+    isaretle()
+    window.addEventListener('popstate', geri)
+    return () => {
+      window.removeEventListener('popstate', geri)
+      if ((window.history.state as { cariKarti?: boolean } | null)?.cariKarti) window.history.back()
+      odakDon()
+    }
+  }, [acik, odakDon])
 
   const ozet = useMemo(() => cariOzeti(seferler.durum === 'hazir' ? seferler.veri.satirlar : [], veri.bugun()), [seferler, veri])
   const etkinler = useMemo(() => (liste ?? []).filter((c) => !c.silindi), [liste])
@@ -132,7 +163,7 @@ export function Cariler() {
         </button>
         <button className="btn" disabled title={t.excelYakinda}>{t.excel}</button>
         {yazabilir && (
-          <button className="btn gold" onClick={() => setKart({ mod: 'yeni' })}><Simge ad="plus" />{t.yeni}</button>
+          <button ref={yeniDugme} className="btn gold" onClick={() => kartAc('yeni')}><Simge ad="plus" />{t.yeni}</button>
         )}
       </div>
 
@@ -149,7 +180,7 @@ export function Cariler() {
             <div className="bos-durum">
               <b>{t.bosBaslik}</b>
               <span>{yazabilir ? t.bosAciklama : t.bosSaltOkunur}</span>
-              {yazabilir && <button className="btn gold" onClick={() => setKart({ mod: 'yeni' })}><Simge ad="plus" />{t.ilkCari}</button>}
+              {yazabilir && <button className="btn gold" onClick={() => kartAc('yeni')}><Simge ad="plus" />{t.ilkCari}</button>}
             </div>
           )
         ) : (
@@ -214,10 +245,10 @@ export function Cariler() {
                             onay(() => void yap(() => kaynak.sil([c.id])))
                           ) : (
                             <span className="isl">
-                              <button aria-label={t.gor(ad)} title={t.gor(ad)} onClick={() => setKart({ mod: 'gor', cari: c })}><Simge ad="eye" /></button>
+                              <button aria-label={t.gor(ad)} title={t.gor(ad)} onClick={() => kartAc('gor', c)}><Simge ad="eye" /></button>
                               {yazabilir && !c.silindi && (
                                 <>
-                                  <button aria-label={t.duzenle(ad)} title={t.duzenle(ad)} onClick={() => setKart({ mod: 'duzenle', cari: c })}><Simge ad="edit" /></button>
+                                  <button aria-label={t.duzenle(ad)} title={t.duzenle(ad)} onClick={() => kartAc('duzenle', c)}><Simge ad="edit" /></button>
                                   <button className="sil" aria-label={t.sil(ad)} title={t.sil(ad)} onClick={() => setSilinecek(c.id)}><Simge ad="trash" /></button>
                                 </>
                               )}
@@ -251,7 +282,7 @@ export function Cariler() {
 
       {kart && (
         <CariKarti key={`${kart.mod}-${kart.cari?.id ?? 'yeni'}`} mod={kart.mod} cari={kart.cari} duzenlenebilir={yazabilir && !kart.cari?.silindi}
-          kaydet={kaydet} duzenle={() => setKart({ mod: 'duzenle', cari: kart.cari })} kapat={kartKapat} />
+          kapatIstegi={kapatIstegi} kaydet={kaydet} duzenle={() => kartAc('duzenle', kart.cari)} kapat={kartKapat} />
       )}
     </>
   )

@@ -76,6 +76,8 @@ test('eksik ve hatalı alanlar kaydedilmez, hatası alanın altında yazar', asy
   await expect(kart(page).getByText('Geçerli bir e-posta adresi yazın.')).toBeVisible()
   await expect(kart(page).getByText('Ünvan en az 2 karakter olmalı.')).toHaveCount(0)
   await kart(page).getByRole('button', { name: 'Vazgeç' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('Kaydedilmemiş değişiklikler var')
+  await page.getByRole('button', { name: 'Değişiklikleri sil ve kapat' }).click()
   await expect(kart(page)).toHaveCount(0)
   await expect(page.getByText('Henüz cari eklenmedi')).toBeVisible()
 })
@@ -367,3 +369,273 @@ test.describe('390 piksel telefon', () => {
     await yanaTasmaz(page, ['.cekmece', '.cekmece .govde'])
   })
 })
+
+// ── Kart: klavye odağı ve kaydedilmemiş değişiklik uyarısı (masaüstü ve telefon) ──
+for (const [ortam, ekran] of [['masaüstü', { width: 1280, height: 800 }], ['390 piksel telefon', { width: 390, height: 800 }]] as const) {
+  test.describe(`kart odağı ve vazgeçme uyarısı · ${ortam}`, () => {
+    test.use({ viewport: ekran })
+    const masaustu = ekran.width > 700
+    const uyari = (page: Page) => page.getByRole('alertdialog')
+    const yeniDugme = (page: Page) => page.getByRole('button', { name: 'Yeni Cari' })
+    const duzenleDugme = (page: Page, ad: string) => page.getByRole('button', { name: `${ad} carisini düzenle` })
+    const odakKartta = (page: Page) => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))
+    const odakUyarida = (page: Page) => page.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]'))
+    const hazirla = async (page: Page) => {
+      await kayitOl(page)
+      await carilereGit(page)
+      await cariEkle(page, 'Aras Tekstil', { 'Vade (gün)': '30' })
+    }
+    /** Uyarı açık, kart ve yazılanlar yerinde, odak güvenli düğmede. */
+    const uyariBekle = async (page: Page) => {
+      await expect(uyari(page)).toBeVisible()
+      await expect(uyari(page)).toContainText('Kaydedilmemiş değişiklikler var')
+      await expect(kart(page)).toBeVisible()
+      await expect(uyari(page).getByRole('button', { name: 'Düzenlemeye dön' })).toBeFocused()
+    }
+    const don = async (page: Page) => {
+      await uyari(page).getByRole('button', { name: 'Düzenlemeye dön' }).click()
+      await expect(uyari(page)).toHaveCount(0)
+      await expect(kart(page)).toBeVisible()
+      expect(await odakKartta(page)).toBe(true)
+    }
+
+    test('yeni kayıt: odak kartın içinde döner, değişiklik yokken kapanınca Yeni Cari düğmesine döner', async ({ page }) => {
+      await hazirla(page)
+      await yeniDugme(page).click()
+      await expect(kart(page).getByLabel('Ünvan')).toBeFocused()
+      // Geri sekme ilk öğeden (Kapat) son öğeye (Kaydet), ileri sekme son öğeden ilk öğeye atlar.
+      await kart(page).getByRole('button', { name: 'Kapat' }).focus()
+      await page.keyboard.press('Shift+Tab')
+      await expect(kart(page).getByRole('button', { name: 'Kaydet' })).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(kart(page).getByRole('button', { name: 'Kapat' })).toBeFocused()
+      // Tam iki tur: odak hiç arkadaki sayfaya çıkmaz.
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Tab')
+        expect(await odakKartta(page), `${i + 1}. sekme`).toBe(true)
+      }
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Shift+Tab')
+        expect(await odakKartta(page), `${i + 1}. geri sekme`).toBe(true)
+      }
+      // Değişiklik yok: Escape uyarısız kapatır.
+      await page.keyboard.press('Escape')
+      await expect(kart(page)).toHaveCount(0)
+      await expect(uyari(page)).toHaveCount(0)
+      await expect(yeniDugme(page)).toBeFocused()
+      // Vazgeç ve Kapat da uyarısız kapatır, odak geri döner.
+      for (const ad of ['Vazgeç', 'Kapat']) {
+        await yeniDugme(page).click()
+        await kart(page).getByRole('button', { name: ad }).click()
+        await expect(kart(page)).toHaveCount(0)
+        await expect(uyari(page)).toHaveCount(0)
+        await expect(yeniDugme(page)).toBeFocused()
+      }
+      if (masaustu) {
+        await yeniDugme(page).click()
+        await page.locator('.perde').click({ position: { x: 20, y: 20 } })
+        await expect(kart(page)).toHaveCount(0)
+        await expect(yeniDugme(page)).toBeFocused()
+      }
+    })
+
+    test('eski kayıt: düzenleme ve görüntüleme kartında odak içeride kalır, kapanınca açan düğmeye döner', async ({ page }) => {
+      await hazirla(page)
+      await duzenleDugme(page, 'Aras Tekstil').click()
+      await expect(kart(page).getByLabel('Ünvan')).toBeFocused()
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab')
+        expect(await odakKartta(page), `${i + 1}. sekme`).toBe(true)
+      }
+      await kart(page).getByRole('button', { name: 'Vazgeç' }).click()
+      await expect(kart(page)).toHaveCount(0)
+      await expect(duzenleDugme(page, 'Aras Tekstil')).toBeFocused()
+
+      const goz = page.getByRole('button', { name: 'Aras Tekstil carisini görüntüle' })
+      await goz.click()
+      await expect(kart(page).getByRole('heading', { name: 'Cari bilgileri' })).toBeVisible()
+      expect(await odakKartta(page)).toBe(true)
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Shift+Tab')
+        expect(await odakKartta(page), `${i + 1}. geri sekme`).toBe(true)
+      }
+      await page.keyboard.press('Escape')
+      await expect(kart(page)).toHaveCount(0)
+      await expect(goz).toBeFocused()
+
+      // Görüntülemeden düzenlemeye geçilip kapatılınca odak yine ilk açan düğmeye döner.
+      await goz.click()
+      await kart(page).getByRole('button', { name: 'Düzenle', exact: true }).click()
+      await expect(kart(page).getByRole('heading', { name: 'Cariyi düzenle' })).toBeVisible()
+      await expect(kart(page).getByLabel('Ünvan')).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(kart(page)).toHaveCount(0)
+      await expect(goz).toBeFocused()
+    })
+
+    test('kaydet: uyarı çıkmaz, odak açan düğmeye döner (yeni ve eski kayıt)', async ({ page }) => {
+      await hazirla(page)
+      await yeniDugme(page).click()
+      await kart(page).getByLabel('Ünvan').fill('Nova Kimya')
+      await kart(page).getByRole('button', { name: 'Kaydet' }).click()
+      await expect(kart(page)).toHaveCount(0)
+      await expect(uyari(page)).toHaveCount(0)
+      await expect(satir(page, /Nova Kimya/)).toBeVisible()
+      await expect(yeniDugme(page)).toBeFocused()
+
+      await duzenleDugme(page, 'Aras Tekstil').click()
+      await kart(page).getByLabel('Şehir', { exact: true }).fill('Bursa')
+      await kart(page).getByRole('button', { name: 'Kaydet' }).click()
+      await expect(kart(page)).toHaveCount(0)
+      await expect(uyari(page)).toHaveCount(0)
+      await expect(duzenleDugme(page, 'Aras Tekstil')).toBeFocused()
+      await duzenleDugme(page, 'Aras Tekstil').click()
+      await expect(kart(page).getByLabel('Şehir', { exact: true })).toHaveValue('Bursa')
+    })
+
+    test('yeni kayıt: yazılanlar varken Escape, Vazgeç, Kapat ve arka plan uyarır; vazgeçilirse kayıt eklenmez', async ({ page }) => {
+      await hazirla(page)
+      await yeniDugme(page).click()
+      await kart(page).getByLabel('Ünvan').fill('Yarım Kalan Cari')
+
+      await page.keyboard.press('Escape')
+      await uyariBekle(page)
+      // Uyarı açıkken Escape düzenlemeye döndürür, kartı kapatmaz.
+      await page.keyboard.press('Escape')
+      await expect(uyari(page)).toHaveCount(0)
+      await expect(kart(page).getByLabel('Ünvan')).toHaveValue('Yarım Kalan Cari')
+      expect(await odakKartta(page)).toBe(true)
+
+      await kart(page).getByRole('button', { name: 'Vazgeç' }).click()
+      await uyariBekle(page)
+      await don(page)
+      await kart(page).getByRole('button', { name: 'Kapat' }).click()
+      await uyariBekle(page)
+      await don(page)
+      if (masaustu) {
+        await page.locator('.perde').click({ position: { x: 20, y: 20 } })
+        await uyariBekle(page)
+        await don(page)
+      }
+      await expect(kart(page).getByLabel('Ünvan')).toHaveValue('Yarım Kalan Cari')
+
+      // Uyarıda odak iki düğme arasında döner.
+      await page.keyboard.press('Escape')
+      await uyariBekle(page)
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Tab')
+        expect(await odakUyarida(page), `${i + 1}. sekme`).toBe(true)
+      }
+      await uyari(page).getByRole('button', { name: 'Değişiklikleri sil ve kapat' }).click()
+      await expect(kart(page)).toHaveCount(0)
+      await expect(uyari(page)).toHaveCount(0)
+      await expect(satirlar(page)).toHaveCount(1)
+      await expect(page.getByText('Yarım Kalan Cari')).toHaveCount(0)
+      await expect(yeniDugme(page)).toBeFocused()
+      // Yeniden açılan kart boştur.
+      await yeniDugme(page).click()
+      await expect(kart(page).getByLabel('Ünvan')).toHaveValue('')
+    })
+
+    test('eski kayıt: değişiklik varken kapatma uyarır; vazgeçilirse kayıt değişmez', async ({ page }) => {
+      await hazirla(page)
+      await duzenleDugme(page, 'Aras Tekstil').click()
+      await kart(page).getByLabel('Vade (gün)').fill('90')
+      await kart(page).getByRole('button', { name: 'Adres ekle' }).click()
+
+      for (const kapat of [() => page.keyboard.press('Escape'), () => kart(page).getByRole('button', { name: 'Vazgeç' }).click(), () => kart(page).getByRole('button', { name: 'Kapat' }).click()]) {
+        await kapat()
+        await uyariBekle(page)
+        await don(page)
+      }
+      if (masaustu) {
+        await page.locator('.perde').click({ position: { x: 20, y: 20 } })
+        await uyariBekle(page)
+        await don(page)
+      }
+      await expect(kart(page).getByLabel('Vade (gün)')).toHaveValue('90')
+
+      await page.keyboard.press('Escape')
+      await uyariBekle(page)
+      await uyari(page).getByRole('button', { name: 'Değişiklikleri sil ve kapat' }).click()
+      await expect(kart(page)).toHaveCount(0)
+      await expect(duzenleDugme(page, 'Aras Tekstil')).toBeFocused()
+      await page.reload()
+      await duzenleDugme(page, 'Aras Tekstil').click()
+      await expect(kart(page).getByLabel('Vade (gün)')).toHaveValue('30')
+      await expect(kart(page).getByLabel('1. adresin adı')).toHaveCount(0)
+
+      // Değiştirip eski haline getirilen alan "değişiklik" sayılmaz.
+      await kart(page).getByLabel('Vade (gün)').fill('45')
+      await kart(page).getByLabel('Vade (gün)').fill('30')
+      await page.keyboard.press('Escape')
+      await expect(kart(page)).toHaveCount(0)
+      await expect(uyari(page)).toHaveCount(0)
+    })
+
+    test('ayrılma: geri tuşu ve sayfadan çıkış kaydedilmemiş değişiklikte uyarır', async ({ page }) => {
+      const cikisEngelli = () => page.evaluate(() => {
+        const e = new Event('beforeunload', { cancelable: true })
+        window.dispatchEvent(e)
+        return e.defaultPrevented
+      })
+      await hazirla(page)
+      expect(await cikisEngelli()).toBe(false)
+      // Değişiklik yokken geri tuşu yalnızca kartı kapatır; sayfada kalınır.
+      await yeniDugme(page).click()
+      expect(await cikisEngelli()).toBe(false)
+      await page.goBack()
+      await expect(kart(page)).toHaveCount(0)
+      await expect(page).toHaveURL(/\/cariler$/)
+      await expect(satir(page, /Aras Tekstil/)).toBeVisible()
+
+      // Değişiklik varken geri tuşu uyarır; kart ve yazılanlar yerinde kalır.
+      await yeniDugme(page).click()
+      await kart(page).getByLabel('Ünvan').fill('Yarım Kalan Cari')
+      expect(await cikisEngelli()).toBe(true)
+      await page.goBack()
+      await uyariBekle(page)
+      await expect(page).toHaveURL(/\/cariler$/)
+      await don(page)
+      await expect(kart(page).getByLabel('Ünvan')).toHaveValue('Yarım Kalan Cari')
+      await page.goBack()
+      await uyariBekle(page)
+      await uyari(page).getByRole('button', { name: 'Değişiklikleri sil ve kapat' }).click()
+      await expect(kart(page)).toHaveCount(0)
+      await expect(page).toHaveURL(/\/cariler$/)
+      expect(await cikisEngelli()).toBe(false)
+      await expect(satirlar(page)).toHaveCount(1)
+
+      // Kaydettikten sonra geri tuşu Cariler'den önceki sayfaya götürür (kart kalıntısı bırakmaz).
+      await cariEkle(page, 'Nova Kimya')
+      expect(await cikisEngelli()).toBe(false)
+      await page.goBack()
+      await expect(page).not.toHaveURL(/\/cariler$/)
+    })
+
+    test('yalnızca klavyeyle: aç, yaz, Enter ile kaydet; düzenlemede Escape ile uyarıdan vazgeç', async ({ page }) => {
+      await hazirla(page)
+      await yeniDugme(page).focus()
+      await page.keyboard.press('Enter')
+      await expect(kart(page).getByLabel('Ünvan')).toBeFocused()
+      await page.keyboard.type('Ege Gıda')
+      await page.keyboard.press('Enter')
+      await expect(kart(page)).toHaveCount(0)
+      await expect(satir(page, /Ege Gıda/)).toBeVisible()
+      await expect(yeniDugme(page)).toBeFocused()
+
+      await duzenleDugme(page, 'Ege Gıda').focus()
+      await page.keyboard.press('Enter')
+      await expect(kart(page).getByLabel('Ünvan')).toBeFocused()
+      await page.keyboard.type(' Paz.')
+      await page.keyboard.press('Escape')
+      await uyariBekle(page)
+      await page.keyboard.press('Tab')
+      await expect(uyari(page).getByRole('button', { name: 'Değişiklikleri sil ve kapat' })).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(kart(page)).toHaveCount(0)
+      await expect(duzenleDugme(page, 'Ege Gıda')).toBeFocused()
+      await expect(page.getByText('Ege Gıda Paz.')).toHaveCount(0)
+    })
+  })
+}

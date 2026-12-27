@@ -196,6 +196,11 @@ background:radial-gradient(720px 440px at 15% 0,rgba(226,184,102,.16),transparen
 .adres{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;border:1px solid var(--ln);border-radius:11px;padding:10px}
 .adres input{height:40px;padding:0 12px}.adres .tam{grid-column:1/-1}
 small.hata{color:var(--red);font-size:12px}
+.uyari-perde{position:absolute;inset:0;background:rgba(0,0,0,.62);display:grid;place-items:center;padding:18px;z-index:2}
+.uyari-kutu{padding:20px;max-width:400px;width:100%;display:grid;gap:10px;border-color:rgba(226,184,102,.4);box-shadow:0 24px 70px rgba(0,0,0,.7)}
+.uyari-kutu b{font-size:17px;color:var(--g2)}.uyari-kutu p{color:#c9cdd4;line-height:1.5}
+.uyari-dugmeler{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.uyari-dugmeler .btn{height:42px;flex:1;justify-content:center;white-space:normal;min-width:150px}
 @media (max-width:1100px){.orta-gizle{display:none}}
 @media (max-width:700px){
   .dar-gizle{display:none}
