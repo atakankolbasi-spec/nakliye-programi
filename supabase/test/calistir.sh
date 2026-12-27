@@ -10,6 +10,7 @@ for f in supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -f "$f"; done
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/testler.sql | grep -v '^$'
 
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/cariler.sql | grep -v '^$'
+psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/filo.sql | grep -v '^$'
 
 # Yarış testi: yöneticiliği az önce alınan kişinin, kilitte bekleyen işlemi tamamlanmamalı.
 psql -q -v ON_ERROR_STOP=1 <<'SQL'

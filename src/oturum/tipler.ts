@@ -54,6 +54,7 @@ export type HataKodu =
   | 'son_yonetici'
   | 'gecersiz_ad'
   | 'gecersiz_kayit'
+  | 'plaka_kayitli'
   | 'cok_deneme'
   | 'baglanti'
 

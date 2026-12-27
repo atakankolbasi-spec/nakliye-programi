@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
 import { bosCari } from '../src/cari/kural'
 import { supabaseCariler } from '../src/cari/supabase'
+import { bosArac, bosSurucu } from '../src/filo/kural'
+import { supabaseAraclar, supabaseSuruculer } from '../src/filo/supabase'
 import { supabaseOturum } from '../src/oturum/supabase'
 import type { HataKodu } from '../src/oturum/tipler'
 
@@ -114,6 +116,54 @@ describe('gerçek Supabase projesi', () => {
     expect((await cariA.liste()).find((x) => x.id === yeni.id)?.silindi).toBe(true)
     await cariA.geriAl([yeni.id])
     expect((await cariA.liste()).find((x) => x.id === yeni.id)?.silindi).toBe(false)
+  })
+
+  // 0003_filo_suruculer.sql uygulanmadan bu adım geçmez. Başta C operasyondur.
+  it('filo ve sürücüler: firma ayrımı, roller, plaka tekliği, kimlik gizliliği', async () => {
+    const [aracA, aracB, aracC] = [supabaseAraclar(sbA), supabaseAraclar(sbB), supabaseAraclar(sbC)]
+    const plaka = `DMN ${ek}`.slice(0, 20)
+    const arac = await aracA.ekle({ ...bosArac(), plaka, marka: 'Duman' })
+    expect(arac).toMatchObject({ durum: 'musait', silindi: false })
+    expect((await aracA.liste()).map((x) => x.id)).toContain(arac.id)
+    // Aynı plaka aynı firmada ikinci kez olmaz; başka firmada olur.
+    expect(await hata(aracA.ekle({ ...bosArac(), plaka: plaka.toLowerCase(), tur: 'dorse' }))).toBe('plaka_kayitli')
+    const baska = await aracB.ekle({ ...bosArac(), plaka })
+    expect((await aracB.liste()).map((x) => x.id)).not.toContain(arac.id)
+    expect(await hata(aracB.guncelle(arac.id, { ...bosArac(), plaka: 'ELE 1' }))).toBe('yetki_yok')
+    expect(await hata(aracB.sil([arac.id]))).toBe('yetki_yok')
+    expect((await aracC.guncelle(arac.id, { ...bosArac(), plaka, durum: 'bakimda' })).durum).toBe('bakimda')
+    expect((await sbA.from('araclar').insert({ tur: 'cekici', plaka: 'FRM 1', firma_id: '00000000-0000-0000-0000-000000000000' })).error).not.toBeNull()
+    await sbA.from('araclar').delete().eq('id', arac.id)
+    expect((await aracA.liste()).find((x) => x.id === arac.id)?.durum).toBe('bakimda')
+    expect((await createClient(URL, ANAHTAR).from('araclar').select('id')).data ?? []).toEqual([])
+
+    const surucu = await supabaseSuruculer(sbA, true).ekle({ ...bosSurucu(), ad: `Duman Sürücü ${ek}`, tcNo: '10000000146', ehliyetNo: 'E-1' })
+    expect((await supabaseSuruculer(sbC, true).liste()).find((x) => x.id === surucu.id)).toMatchObject({ tcNo: '10000000146', ehliyetNo: 'E-1' })
+    expect((await supabaseSuruculer(sbB, true).liste()).map((x) => x.id)).not.toContain(surucu.id)
+    expect(await hata(supabaseSuruculer(sbB, true).guncelle(surucu.id, { ...bosSurucu(), ad: 'Ele Geçirildi' }))).toBe('yetki_yok')
+    // Kimlik alanları tablodan doğrudan okunamaz; başka firma işlevden de alamaz.
+    expect((await sbA.from('suruculer').select('tc_no')).error).not.toBeNull()
+    expect((await sbA.from('suruculer').select('*')).error).not.toBeNull()
+    expect(((await sbB.rpc('surucu_kimlikleri')).data as { id: string }[]).map((x) => x.id)).not.toContain(surucu.id)
+    expect((await createClient(URL, ANAHTAR).rpc('surucu_kimlikleri')).error).not.toBeNull()
+
+    // Görüntüleyici: okur, kimliği göremez, yazamaz.
+    await a.rolDegistir(cKimlik, 'goruntuleyici')
+    expect((await aracC.liste()).map((x) => x.id)).toContain(arac.id)
+    expect(await hata(aracC.ekle({ ...bosArac(), plaka: 'YTK 1' }))).toBe('yetki_yok')
+    expect(await hata(aracC.sil([arac.id]))).toBe('yetki_yok')
+    expect((await supabaseSuruculer(sbC, false).liste()).find((x) => x.id === surucu.id)).toMatchObject({ ad: `Duman Sürücü ${ek}`, tcNo: '', ehliyetNo: '' })
+    expect(((await sbC.rpc('surucu_kimlikleri')).data ?? []) as unknown[]).toEqual([])
+    expect((await sbC.from('suruculer').select('tc_no')).error).not.toBeNull()
+    expect(await hata(supabaseSuruculer(sbC, true).guncelle(surucu.id, { ...bosSurucu(), ad: 'Yetkisiz', tcNo: '10000000078' }))).toBe('yetki_yok')
+    expect((await supabaseSuruculer(sbA, true).liste()).find((x) => x.id === surucu.id)).toMatchObject({ ad: `Duman Sürücü ${ek}`, tcNo: '10000000146' })
+    await a.rolDegistir(cKimlik, 'operasyon')
+
+    // Deneme kayıtları silinmiş olarak bırakılır (kalıcı silme yoktur).
+    await aracA.sil([arac.id])
+    await aracB.sil([baska.id])
+    await supabaseSuruculer(sbA, true).sil([surucu.id])
+    expect((await aracA.liste()).find((x) => x.id === arac.id)?.silindi).toBe(true)
   })
 
   it('istemci tablolara doğrudan yazamaz; deneme süresini uzatamaz', async () => {
