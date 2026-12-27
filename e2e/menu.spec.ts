@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test('üst menü: öğeler, etkin sayfa, firma bilgisi', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/demo')
   const menu = page.getByRole('navigation', { name: 'Ana menü' })
   await expect(menu.getByRole('link')).toHaveText(['Ana Pano', 'Seferler', 'Cariler', 'Filo', 'Sürücüler'])
   await expect(menu.getByText('Raporlar')).toBeVisible()
@@ -21,7 +21,7 @@ test('üst menü: öğeler, etkin sayfa, firma bilgisi', async ({ page }) => {
 })
 
 test('henüz yapılmamış sayfalar "yakında" gösterir', async ({ page }) => {
-  for (const [yol, ad] of [['/cariler', 'Cariler'], ['/filo', 'Filo'], ['/suruculer', 'Sürücüler']]) {
+  for (const [yol, ad] of [['/demo/cariler', 'Cariler'], ['/demo/filo', 'Filo'], ['/demo/suruculer', 'Sürücüler']]) {
     await page.goto(yol)
     await expect(page.getByRole('heading', { name: ad })).toBeVisible()
     await expect(page.getByRole('main')).toContainText('Bu bölüm hazırlanıyor')
@@ -29,15 +29,15 @@ test('henüz yapılmamış sayfalar "yakında" gösterir', async ({ page }) => {
 })
 
 test('bilinmeyen adres: sayfa bulunamadı ve Ana Pano bağlantısı', async ({ page }) => {
-  await page.goto('/olmayan-sayfa')
+  await page.goto('/demo/olmayan-sayfa')
   await expect(page.getByRole('heading', { name: 'Sayfa bulunamadı' })).toBeVisible()
   await page.getByRole('main').getByRole('link', { name: 'Ana Pano' }).click()
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/demo$/)
   await expect(page.getByText('Toplam Gelir')).toBeVisible()
 })
 
 test('sayfa adresi doğrudan açılıp yenilenebilir', async ({ page }) => {
-  await page.goto('/seferler')
+  await page.goto('/demo/seferler')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Seferler' })).toBeVisible()
 })

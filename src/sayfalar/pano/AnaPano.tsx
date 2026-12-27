@@ -86,6 +86,12 @@ export function AnaPano() {
     <>
       <h1 className="gizli">{tr.menu.pano}</h1>
       {filtre}
+      {seferler.length === 0 && !tur && (
+        <div className="card karsilama">
+          <b>{tr.pano.bosBaslik}</b>
+          <span>{tr.pano.bosAciklama}</span>
+        </div>
+      )}
       <h2 className="h"><i />{tr.pano.gostergeler}</h2>
       <Gostergeler ozet={ozet} onceki={onceki} />
       <h2 className="h"><i />{tr.pano.performans}</h2>
