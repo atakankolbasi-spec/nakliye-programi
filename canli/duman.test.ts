@@ -100,6 +100,7 @@ describe('gerçek Supabase projesi', () => {
     const ham = await createClient(URL, ANAHTAR).from('cariler').select('id')
     expect(ham.error !== null || (ham.data ?? []).length === 0).toBe(true)
     // Operasyon yazar; görüntüleyici okur ama yazamaz.
+    await a.rolDegistir(cKimlik, 'operasyon')
     expect((await cariC.guncelle(yeni.id, { ...bosCari(), unvan: `Duman Cari ${ek}`, vadeGun: 60 })).vadeGun).toBe(60)
     await a.rolDegistir(cKimlik, 'goruntuleyici')
     expect((await cariC.liste()).map((x) => x.id)).toContain(yeni.id)
