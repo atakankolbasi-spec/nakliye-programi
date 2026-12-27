@@ -164,6 +164,8 @@ background:radial-gradient(720px 440px at 15% 0,rgba(226,184,102,.16),transparen
 .cari-tablo tbody th{text-transform:none;letter-spacing:0;background:none;color:var(--yazi);font-weight:400;font-size:inherit;padding:10px 14px;border-bottom:1px solid #191c21;white-space:normal;min-width:210px}
 .cari-tablo tbody tr:last-child th{border-bottom:0}
 .cari-ad{display:flex;align-items:center;gap:11px}
+.cari-ad>span:last-child{min-width:0}
+.cari-ad b,.cari-ad small{overflow-wrap:anywhere}
 .cari-ad b{font-weight:600;font-size:14.5px;display:block}
 .cari-ad small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .av2{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:11.5px;font-weight:800;background:#191d22;color:var(--g2);border:1px solid var(--ln);flex:none}
@@ -208,6 +210,12 @@ small.hata{color:var(--red);font-size:12px}
   .cekmece .govde{padding:16px}.cekmece header,.cekmece footer{padding-inline:16px}
   .cekmece footer .btn{flex:1;justify-content:center}
   .cari-tablo tbody th{min-width:0}
+  /* Telefonda sütun genişlikleri sabit: uzun ad satır atlar, tablo yana kaymaz. */
+  .cari-tablo{table-layout:fixed}
+  .cari-tablo .dar{width:40px}
+  .cari-tablo th:last-child,.cari-tablo td:last-child{width:134px}
+  .cari-tablo .onay{flex-direction:column;gap:6px;width:100%}
+  .cari-tablo .onay .btn{height:34px;padding:0 8px;justify-content:center;font-size:12.5px}
   .cari-tablo th,.cari-tablo td{padding-inline:10px}
 }
 @media (max-width:420px){.iki{grid-template-columns:1fr}}

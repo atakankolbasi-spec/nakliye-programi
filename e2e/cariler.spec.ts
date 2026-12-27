@@ -235,18 +235,135 @@ test('örnek veri gezintisinde cariler sefer ve ciro bilgisiyle görünür; ekle
   await expect(satirlar(page)).toHaveCount(9)
 })
 
-test('telefonda sayfa yana taşmaz, kart ekranı kaplar ve kaydedilebilir', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 })
-  await kayitOl(page)
-  await carilereGit(page)
-  await cariEkle(page, 'Marmara Ambalaj San. ve Tic. A.Ş.', { Yetkili: 'Selin Marmara', Şehir: 'Kocaeli' })
-  await expect(satir(page, /Marmara Ambalaj/)).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  await page.getByRole('button', { name: 'Marmara Ambalaj San. ve Tic. A.Ş. carisini sil' }).scrollIntoViewIfNeeded()
-  await expect(page.getByRole('button', { name: 'Marmara Ambalaj San. ve Tic. A.Ş. carisini sil' })).toBeInViewport({ ratio: 1 })
-  await expect(satir(page, /Marmara Ambalaj/)).toContainText('Müşteri')
-  await page.getByRole('button', { name: 'Yeni Cari' }).click()
-  const kutu = await kart(page).boundingBox()
-  expect(kutu?.width).toBe(390)
-  await expect(kart(page).getByRole('button', { name: 'Kaydet' })).toBeInViewport()
+test.describe('390 piksel telefon', () => {
+  test.use({ viewport: { width: 390, height: 800 } })
+  const GENISLIK = 390
+  /** Sayfa ve verilen kutular yana kaymıyor mu: içerik genişliği görünen genişliği aşmamalı. */
+  const yanaTasmaz = async (page: Page, secici: string[]) => {
+    const olcum = await page.evaluate((s) => ({
+      sayfa: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      govde: document.body.scrollWidth - document.documentElement.clientWidth,
+      kutular: s.map((x) => { const e = document.querySelector(x); return e ? e.scrollWidth - e.clientWidth : -999 }),
+    }), secici)
+    expect(olcum.sayfa, 'sayfa yana taşıyor').toBeLessThanOrEqual(0)
+    expect(olcum.govde, 'gövde yana taşıyor').toBeLessThanOrEqual(0)
+    for (const [i, fark] of olcum.kutular.entries()) {
+      expect(fark, `${secici[i]} bulunamadı`).not.toBe(-999)
+      expect(fark, `${secici[i]} yana kayıyor`).toBeLessThanOrEqual(0)
+    }
+    await page.mouse.wheel(300, 0)
+    expect(await page.evaluate(() => window.scrollX), 'sayfa yana kaydırılabiliyor').toBe(0)
+  }
+  /** Öğe yatayda tümüyle ekranın içinde mi (dikey konumdan bağımsız). */
+  const yataydaIcinde = async (hedef: ReturnType<Page['locator']>, ad: string) => {
+    const k = await hedef.boundingBox()
+    expect(k, `${ad} görünmüyor`).not.toBeNull()
+    expect(k!.x, `${ad} soldan taşıyor`).toBeGreaterThanOrEqual(0)
+    expect(k!.x + k!.width, `${ad} sağdan taşıyor`).toBeLessThanOrEqual(GENISLIK)
+  }
+  const uzun = 'Marmara Ambalaj Sanayi ve Dış Ticaret Anonim Şirketi'
+  const bitisik = 'Uluslararasınakliyatlojistikhizmetleritaşımacılık'
+
+  test('liste yana taşmaz; sil düğmesi yalnızca dikey kaydırmayla tümüyle görünür ve çalışır', async ({ page }) => {
+    await kayitOl(page)
+    await carilereGit(page)
+    await cariEkle(page, uzun, { 'Vergi dairesi': 'Gebze', 'Vergi / TC no': '6120458731', Yetkili: 'Selin Marmara', Şehir: 'Kocaeli' })
+    await cariEkle(page, bitisik, {}, 'Tedarikçi')
+    for (const ad of ['Aras Tekstil', 'Nova Kimya', 'Ege Gıda', 'Batum Trade']) await cariEkle(page, ad)
+    await expect(satirlar(page)).toHaveCount(6)
+    await yanaTasmaz(page, ['.tablo', '.fbar', '.k4'])
+
+    // Her satırın üç düğmesi de yatayda ekranın içinde.
+    for (const dugme of await page.locator('tbody .isl button').all()) await yataydaIcinde(dugme, (await dugme.getAttribute('aria-label')) ?? 'düğme')
+    await yataydaIcinde(page.getByRole('button', { name: 'Yeni Cari' }), 'Yeni Cari')
+
+    // Yalnızca dikey kaydırma: fare tekeriyle aşağı in, yatay konum hiç değişmesin.
+    const sil = page.getByRole('button', { name: `${bitisik} carisini sil` })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(sil).not.toBeInViewport({ ratio: 1 })
+    for (let i = 0; i < 20 && !(await sil.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight })); i++) {
+      await page.mouse.wheel(0, 150)
+    }
+    expect(await page.evaluate(() => window.scrollX)).toBe(0)
+    await expect(sil).toBeInViewport({ ratio: 1 })
+    await yataydaIcinde(sil, 'sil düğmesi')
+
+    // Kullanılabilir: dokun, onayla, cari listeden kalksın. Onay düğmeleri de taşmamalı.
+    await sil.click({ trial: true })
+    await sil.click()
+    await yataydaIcinde(page.getByRole('button', { name: 'Evet, sil' }), 'Evet, sil')
+    await yataydaIcinde(page.getByRole('button', { name: 'Vazgeç' }), 'Vazgeç')
+    await yanaTasmaz(page, ['.tablo'])
+    await page.getByRole('button', { name: 'Evet, sil' }).click()
+    await expect(satirlar(page)).toHaveCount(5)
+    await expect(page.getByText(bitisik)).toHaveCount(0)
+    await expect(satir(page, /Marmara Ambalaj/)).toContainText('Müşteri')
+
+    // Seçim çubuğu ve silinenler görünümü de taşmaz.
+    await page.getByRole('checkbox', { name: 'Aras Tekstil carisini seç' }).check()
+    await yataydaIcinde(page.getByRole('button', { name: 'Seçilenleri sil' }), 'Seçilenleri sil')
+    await yanaTasmaz(page, ['.tablo', '.secili'])
+    await page.getByRole('button', { name: /Silinenler/ }).click()
+    await yataydaIcinde(page.getByRole('button', { name: `${bitisik} carisini geri al` }), 'geri al')
+    await yanaTasmaz(page, ['.tablo'])
+  })
+
+  test('telefonda cari eklenir, listede görünür, kalıcıdır; kart ekranı kaplar ve Kaydet hemen görünür', async ({ page }) => {
+    await kayitOl(page)
+    await carilereGit(page)
+    await cariEkle(page, 'Marmara Ambalaj San. ve Tic. A.Ş.', { Yetkili: 'Selin Marmara', Şehir: 'Kocaeli' })
+    await expect(satir(page, /Marmara Ambalaj/)).toBeVisible()
+    await expect(satir(page, /Marmara Ambalaj/)).toContainText('Müşteri')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await page.reload()
+    await expect(satir(page, /Marmara Ambalaj/)).toBeVisible()
+
+    // Kart açılır açılmaz, hiçbir şey yazmadan ve kaydırmadan.
+    await page.getByRole('button', { name: 'Yeni Cari' }).click()
+    const kutu = await kart(page).boundingBox()
+    expect(kutu?.width).toBe(GENISLIK)
+    await expect(kart(page).getByRole('button', { name: 'Kaydet' })).toBeInViewport({ ratio: 1 })
+    await kart(page).getByRole('button', { name: 'Vazgeç' }).click()
+
+    // Telefonda düzenleme de kaydedilir.
+    await page.getByRole('button', { name: 'Marmara Ambalaj San. ve Tic. A.Ş. carisini düzenle' }).click()
+    await expect(kart(page).getByLabel('Yetkili')).toHaveValue('Selin Marmara')
+    await expect(kart(page).getByLabel('Şehir', { exact: true })).toHaveValue('Kocaeli')
+    await kart(page).getByLabel('Kısa ad').fill('Marmara')
+    await kart(page).getByRole('button', { name: 'Kaydet' }).click()
+    await expect(kart(page)).toHaveCount(0)
+    await expect(satir(page, /Marmara/)).toContainText('Marmara Ambalaj San. ve Tic. A.Ş.')
+  })
+
+  test('cari kartı ekranı tam kaplar, yana taşmaz; bütün alanlar ve düğmeler ekranın içindedir', async ({ page }) => {
+    await kayitOl(page)
+    await carilereGit(page)
+    await page.getByRole('button', { name: 'Yeni Cari' }).click()
+    await kart(page).getByLabel('Ünvan').fill(`${uzun} ${bitisik}`)
+    await kart(page).getByRole('button', { name: 'Adres ekle' }).click()
+    await kart(page).getByLabel('1. adresin adı').fill('Fabrika')
+    await kart(page).getByLabel('1. adresin açık adresi').fill('Gebze Organize Sanayi Bölgesi 1600. Sokak No:12 Kat:3 Daire:7, Gebze / Kocaeli')
+    await kart(page).getByLabel('Not').fill('n'.repeat(300))
+
+    const kutu = await kart(page).boundingBox()
+    expect(kutu).toMatchObject({ x: 0, width: GENISLIK })
+    await yanaTasmaz(page, ['.cekmece', '.cekmece .govde'])
+    for (const alan of await kart(page).locator('input, textarea, button').all()) {
+      await alan.scrollIntoViewIfNeeded()
+      await yataydaIcinde(alan, (await alan.getAttribute('aria-label')) ?? (await alan.textContent()) ?? 'alan')
+    }
+    expect(await kart(page).locator('.govde').evaluate((e) => e.scrollLeft)).toBe(0)
+    for (const ad of ['Vazgeç', 'Kaydet']) await expect(kart(page).getByRole('button', { name: ad })).toBeInViewport({ ratio: 1 })
+    await kart(page).getByRole('button', { name: 'Kaydet' }).click()
+    await expect(kart(page)).toHaveCount(0)
+    await yanaTasmaz(page, ['.tablo'])
+    // Kaydedilen kayıt listede; adresi ve notu saklanmış.
+    await expect(satirlar(page)).toHaveCount(1)
+    await expect(satir(page, /Marmara Ambalaj/)).toBeVisible()
+    await page.getByRole('button', { name: /carisini görüntüle/ }).click()
+    await expect(kart(page).getByLabel('1. adresin adı')).toHaveValue('Fabrika')
+    await expect(kart(page).getByLabel('1. adresin açık adresi')).toHaveValue(/Gebze Organize Sanayi/)
+    await expect(kart(page).getByLabel('Not')).toHaveValue('n'.repeat(300))
+    await yanaTasmaz(page, ['.cekmece', '.cekmece .govde'])
+  })
 })
