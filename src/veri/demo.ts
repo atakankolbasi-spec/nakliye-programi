@@ -6,8 +6,15 @@ import type { SeferFiltre, VeriKaynagi } from './kaynak'
 const VARSAYILAN_SAYFA_BOYU = 8
 const isoGun = /^\d{4}-\d{2}-\d{2}$/
 
-/** Arama için: Türkçe küçük harf (İ→i, I→ı) ve fazla boşluksuz. */
-export const sadelestir = (m: string): string => m.toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim()
+/** Arama için: küçük harf, I/ı/İ/i tek harf, aksansız (ü→u, ş→s), fazla boşluksuz. */
+export const sadelestir = (m: string): string =>
+  m
+    .toLocaleLowerCase('tr')
+    .replace(/ı/g, 'i')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 function aramaMetni(s: Sefer): string {
   const parcalar: string[] = [s.no]
@@ -43,7 +50,8 @@ function suz(f: SeferFiltre, durumDahil: boolean): Sefer[] {
 
 /** Bellek içi örnek veri. Hiçbir şey kaydetmez. */
 export function demoKaynak(bugun?: string): VeriKaynagi {
-  const gun = bugun && isoGun.test(bugun) && !Number.isNaN(Date.parse(bugun)) ? bugun : DEMO_BUGUN
+  const gecerli = (g: string) => isoGun.test(g) && new Date(`${g}T00:00:00Z`).toISOString().slice(0, 10) === g
+  const gun = bugun && gecerli(bugun) ? bugun : DEMO_BUGUN
   return {
     bugun: () => gun,
     firma: async () => ({ ...DEMO_FIRMA }),

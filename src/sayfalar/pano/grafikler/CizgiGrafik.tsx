@@ -20,28 +20,28 @@ export function CizgiGrafik({ veri }: { veri: { ay: number; gelir: number; gider
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr.pano.gelirGider}>
       <defs>
         <linearGradient id="gelirDolgu" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e2b866" stopOpacity=".38" />
-          <stop offset="1" stopColor="#e2b866" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--g)" stopOpacity=".38" />
+          <stop offset="1" stopColor="var(--g)" stopOpacity="0" />
         </linearGradient>
       </defs>
       {[0, 1, 2, 3, 4].map((k) => (
         <g key={k}>
-          <line x1={SOL} x2={W - 10} y1={y((tepe * k) / 4)} y2={y((tepe * k) / 4)} stroke="#1d2126" />
-          <text x={SOL - 6} y={y((tepe * k) / 4) + 3.500} fill="#6b717b" fontSize="9.500" textAnchor="end">
+          <line x1={SOL} x2={W - 10} y1={y((tepe * k) / 4)} y2={y((tepe * k) / 4)} stroke="var(--izgara)" />
+          <text x={SOL - 6} y={y((tepe * k) / 4) + 3.500} fill="var(--eksen)" fontSize="9.500" textAnchor="end">
             {(adim * k).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}
           </text>
         </g>
       ))}
       {veri.map((v, i) => (
-        <text key={v.ay} x={x(i)} y={H - 6} fill="#6b717b" fontSize="9.500" textAnchor="middle">
+        <text key={v.ay} x={x(i)} y={H - 6} fill="var(--eksen)" fontSize="9.500" textAnchor="middle">
           {tr.aylar[v.ay - 1]}
         </text>
       ))}
       <path d={`${yol((v) => v.gelir)} L${x(veri.length - 1).toFixed(1)},${H - ALT} L${x(0).toFixed(1)},${H - ALT}Z`} fill="url(#gelirDolgu)" />
-      <path d={yol((v) => v.gider)} fill="none" stroke="#ff5d73" strokeWidth="2" strokeDasharray="4 4" />
-      <path d={yol((v) => v.gelir)} fill="none" stroke="#e2b866" strokeWidth="2.600" />
+      <path d={yol((v) => v.gider)} fill="none" stroke="var(--red)" strokeWidth="2" strokeDasharray="4 4" />
+      <path d={yol((v) => v.gelir)} fill="none" stroke="var(--g)" strokeWidth="2.600" />
       {veri.map((v, i) => (
-        <circle key={v.ay} cx={x(i)} cy={y(v.gelir)} r="3" fill="#07080a" stroke="#f6dca0" strokeWidth="1.800" />
+        <circle key={v.ay} cx={x(i)} cy={y(v.gelir)} r="3" fill="var(--bg)" stroke="var(--g2)" strokeWidth="1.800" />
       ))}
     </svg>
   )

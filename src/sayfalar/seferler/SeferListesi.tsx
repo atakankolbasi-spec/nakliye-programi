@@ -30,7 +30,7 @@ export function SeferListesi() {
   const hepsi = Object.values(sayilar).reduce((a, b) => a + (b ?? 0), 0)
   const sekmeler: { anahtar: SeferDurumu | undefined; ad: string; adet: number }[] = [
     { anahtar: undefined, ad: tr.genel.tumu, adet: hepsi },
-    ...durumSirasi.filter((d) => d !== 'iptal' || (sayilar.iptal ?? 0) > 0).map((d) => ({ anahtar: d, ad: tr.durum[d], adet: sayilar[d] ?? 0 })),
+    ...durumSirasi.filter((d) => d !== 'iptal' || (sayilar.iptal ?? 0) > 0 || durum === 'iptal').map((d) => ({ anahtar: d, ad: tr.durum[d], adet: sayilar[d] ?? 0 })),
   ]
   const toplam = liste.durum === 'hazir' ? liste.veri.sayfa.toplam : 0
   const sonSayfa = Math.max(1, Math.ceil(toplam / SAYFA_BOYU))

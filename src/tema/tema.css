@@ -1,5 +1,5 @@
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--g:#e2b866;--g2:#f6dca0;--bg:#07080a;--c:#0f1114;--c2:#14171b;--ln:#22262c;--mut:#8b919b;--grn:#3ddc97;--red:#ff5d73;--blu:#4ea8ff;--vio:#a78bfa;--org:#ff9f43;--yazi:#eef0f3}
+:root{--g:#e2b866;--g2:#f6dca0;--bg:#07080a;--c:#0f1114;--c2:#14171b;--ln:#22262c;--mut:#8b919b;--grn:#3ddc97;--red:#ff5d73;--blu:#4ea8ff;--vio:#a78bfa;--org:#ff9f43;--yazi:#eef0f3;--izgara:#1d2126;--eksen:#6b717b;--blu2:#2a5fb8;--etiket:#dfe2e7}
 html,body,#root{min-height:100%}
 body{background:var(--bg);color:var(--yazi);font-family:"Inter Variable",Inter,"Helvetica Neue",Arial,sans-serif;font-size:13.5px;
 background-image:radial-gradient(900px 380px at 50% -160px,rgba(226,184,102,.13),transparent 70%);background-repeat:no-repeat;-webkit-font-smoothing:antialiased}

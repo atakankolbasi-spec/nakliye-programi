@@ -48,7 +48,7 @@ export function Gostergeler({ ozet, onceki }: { ozet: PanoOzeti; onceki: PanoOze
         {ozet.karOrani !== null && `${tr.pano.karOrani} ${ozet.karOrani < 0 ? '−' : ''}${yuzde(ozet.karOrani)}`}
       </Kutu>
       <Kutu ad={tr.pano.kmGelir} renk="var(--blu)" deger={ozet.kmBasinaGelir === null ? '—' : paraYaz(Math.round(ozet.kmBasinaGelir * 100) / 100, 'TRY')} simge="truck">
-        {ozet.km > 0 && `${ozet.km.toLocaleString('tr-TR')} km`}
+        {ozet.km > 0 && `${ozet.km.toLocaleString('tr-TR')} ${tr.pano.km}`}
       </Kutu>
     </div>
   )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { panoOzeti, panoyaGirer } from '../../alan/hesap'
+import { donemde, panoOzeti, panoyaGirer } from '../../alan/hesap'
 import type { SeferTuru } from '../../alan/tipler'
+import { Simge } from '../../kabuk/Simge'
 import { tr } from '../../metin/tr'
 import { useKaynak, useVeri } from '../../veri/KaynakBaglami'
 import { SeferTablosu, tarihYaz } from '../seferler/SeferSatiri'
@@ -15,13 +16,13 @@ import { aylikGelirGider, enCokMusteriler, enYogunGuzergahlar, giderDagilimi, ty
 const donemler: DonemTuru[] = ['bugun', 'hafta', 'ay', 'yil']
 const turler: (SeferTuru | undefined)[] = [undefined, 'yurtici', 'yurtdisi', 'transit']
 const giderRengi: Record<GiderTuru, string> = {
-  yakit: '#ff9f43', surucu: '#a78bfa', yol: '#4ea8ff', tedarikci: '#3ddc97', diger: '#ff5d73',
+  yakit: 'var(--org)', surucu: 'var(--vio)', yol: 'var(--blu)', tedarikci: 'var(--grn)', diger: 'var(--red)',
 }
 
 /** 912.000 → '₺ 912 B', 1.250.000 → '₺ 1,25 Mn' */
 function kisaPara(n: number): string {
-  if (n >= 1e6) return `₺ ${(n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} Mn`
-  if (n >= 1e3) return `₺ ${Math.round(n / 1e3).toLocaleString('tr-TR')} B`
+  if (n >= 999_500) return `₺ ${(n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ${tr.pano.milyonKisa}`
+  if (n >= 1e3) return `₺ ${Math.round(n / 1e3).toLocaleString('tr-TR')} ${tr.pano.binKisa}`
   return `₺ ${Math.round(n).toLocaleString('tr-TR')}`
 }
 
@@ -52,11 +53,16 @@ export function AnaPano() {
           <button key={d} aria-pressed={d === donemTuru} onClick={() => setDonemTuru(d)}>{tr.donem[d]}</button>
         ))}
       </div>
-      <div className="seg" role="group" aria-label={tr.seferler.baslik}>
+      <div className="seg" role="group" aria-label={tr.seferler.turEtiketi}>
         {turler.map((t) => (
           <button key={t ?? 'tumu'} aria-pressed={t === tur} onClick={() => setTur(t)}>{t ? tr.tur[t] : tr.genel.tumu}</button>
         ))}
       </div>
+      <span className="sp" />
+      <button className="btn gold" disabled title={tr.menu.yakinda}>
+        <Simge ad="plus" />
+        {tr.seferler.yeni}
+      </button>
     </div>
   )
 
@@ -74,7 +80,7 @@ export function AnaPano() {
   const ozet = panoOzeti(seferler, donem)
   const onceki = panoOzeti(seferler, oncekiDonem(donemTuru, bugun))
   const giderler = giderDagilimi(donemdekiler)
-  const guncel = seferler.filter((s) => s.yukler.some((y) => y.yuklemeTarihi >= donem.bas && y.yuklemeTarihi <= donem.bit)).slice(0, 4)
+  const guncel = seferler.filter((s) => donemde(s, donem)).slice(0, 4)
 
   return (
     <>
@@ -88,10 +94,10 @@ export function AnaPano() {
           <h3>
             {tr.pano.gelirGider}
             <small>
-              <span style={{ color: 'var(--g)' }}>●</span> {tr.pano.gelirKisa} <span style={{ color: 'var(--red)' }}>●</span> {tr.pano.giderKisa} · {tr.pano.milyonTl} · {donem.bit.slice(0, 4)}
+              <span style={{ color: 'var(--g)' }}>●</span> {tr.pano.gelirKisa} <span style={{ color: 'var(--red)' }}>●</span> {tr.pano.giderKisa} · {tr.pano.milyonTl} · {bugun.slice(0, 4)}
             </small>
           </h3>
-          <div className="alan"><CizgiGrafik veri={aylikGelirGider(seferler, Number(donem.bit.slice(0, 4)))} /></div>
+          <div className="alan"><CizgiGrafik veri={aylikGelirGider(seferler, Number(bugun.slice(0, 4)))} /></div>
         </section>
         <section className="card ch" data-testid="grafik">
           <h3>{tr.pano.guzergahlar}<small>{tr.pano.sefer}</small></h3>

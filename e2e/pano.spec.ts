@@ -21,6 +21,41 @@ test('aralık ayı toplamı örnek veriyle tutar', async ({ page }) => {
   expect(Math.abs(sayi(gelir) - sayi(gider) - sayi(kar))).toBeLessThanOrEqual(1)
 })
 
+test('bugün: planlanan sefer sayılmaz, tutarlar örnek veriyle birebir', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Bugün', exact: true }).click()
+  // 26.12: S-2410 (₺ 41.500 satış, ₺ 31.750 gider) sayılır; S-2409 planlandı olduğu için sayılmaz.
+  await expect(gosterge(page, 'Toplam Gelir')).toHaveText('₺ 41.500')
+  await expect(gosterge(page, 'Toplam Gider')).toHaveText('₺ 31.750')
+  await expect(gosterge(page, 'Net Kâr')).toHaveText('₺ 9.750')
+})
+
+test('dövizli sefer kurla TL’ye çevrilir', async ({ page }) => {
+  await page.goto('/?bugun=2026-12-23')
+  await page.getByRole('button', { name: 'Hafta', exact: true }).click()
+  await page.getByRole('button', { name: 'Yurtdışı', exact: true }).click()
+  // 21–27.12 yurtdışı: yalnız S-2406, € 3.900 satış ve € 2.580 gider, kur 36.
+  await expect(gosterge(page, 'Toplam Gelir')).toHaveText('₺ 140.400')
+  await expect(gosterge(page, 'Toplam Gider')).toHaveText('₺ 92.880')
+  await expect(gosterge(page, 'Net Kâr')).toHaveText('₺ 47.520')
+})
+
+test('yıl sonunu aşan haftada gelir-gider grafiği boş kalmaz', async ({ page }) => {
+  await page.goto('/?bugun=2026-12-29')
+  await page.getByRole('button', { name: 'Hafta', exact: true }).click()
+  await expect(page.getByRole('img', { name: 'Gelir ve Gider' })).toBeVisible()
+})
+
+test('Yeni Sefer düğmesi görünür ama henüz pasif', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Yeni Sefer' })).toBeDisabled()
+})
+
+test('geçersiz bugün parametresi yok sayılır', async ({ page }) => {
+  await page.goto('/?bugun=2026-02-31')
+  await expect(page.getByText('01.12.2026 – 31.12.2026')).toBeVisible()
+})
+
 test('dönem değişince göstergeler değişir', async ({ page }) => {
   await page.goto('/')
   const once = await gosterge(page, 'Toplam Gelir').innerText()

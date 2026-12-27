@@ -17,14 +17,14 @@ export function SutunGrafik({ veri }: { veri: { ad: string; adet: number }[] }) 
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr.pano.guzergahlar}>
       <defs>
         <linearGradient id="sutunDolgu" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4ea8ff" />
-          <stop offset="1" stopColor="#2a5fb8" />
+          <stop offset="0" stopColor="var(--blu)" />
+          <stop offset="1" stopColor="var(--blu2)" />
         </linearGradient>
       </defs>
       {[0, 1, 2, 3, 4].map((k) => (
         <g key={k}>
-          <line x1="22" x2={W - 5} y1={TABAN - (k * BOY) / 4} y2={TABAN - (k * BOY) / 4} stroke="#1d2126" />
-          <text x="16" y={TABAN + 3 - (k * BOY) / 4} fill="#6b717b" fontSize="9.500" textAnchor="end">
+          <line x1="22" x2={W - 5} y1={TABAN - (k * BOY) / 4} y2={TABAN - (k * BOY) / 4} stroke="var(--izgara)" />
+          <text x="16" y={TABAN + 3 - (k * BOY) / 4} fill="var(--eksen)" fontSize="9.500" textAnchor="end">
             {(tepe * k) / 4}
           </text>
         </g>
@@ -36,8 +36,8 @@ export function SutunGrafik({ veri }: { veri: { ad: string; adet: number }[] }) 
           <g key={v.ad}>
             <title>{`${v.ad}: ${v.adet}`}</title>
             <rect x={orta - 12} y={TABAN - h} width="24" height={h} rx="6" fill="url(#sutunDolgu)" />
-            <text x={orta} y={TABAN - h - 6} fill="#dfe2e7" fontSize="10" fontWeight="700" textAnchor="middle">{v.adet}</text>
-            <text x={orta} y={H - 10} fill="#8b919b" fontSize="8.500" textAnchor="middle">{kisalt(v.ad)}</text>
+            <text x={orta} y={TABAN - h - 6} fill="var(--etiket)" fontSize="10" fontWeight="700" textAnchor="middle">{v.adet}</text>
+            <text x={orta} y={H - 10} fill="var(--mut)" fontSize="8.500" textAnchor="middle">{kisalt(v.ad)}</text>
           </g>
         )
       })}

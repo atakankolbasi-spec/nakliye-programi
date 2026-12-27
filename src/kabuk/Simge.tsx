@@ -5,6 +5,7 @@ const yollar = {
   truck: <><path d="M2 6h11v10H2zM13 9h5l3 3.500V16h-8z" /><circle cx="6.500" cy="17.500" r="1.800" /><circle cx="17" cy="17.500" r="1.800" /></>,
   id: <><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="M5.500 16c.6-1.700 2-2.500 3.500-2.500s2.900.8 3.500 2.500M15 10h3.500M15 14h3.500" /></>,
   chart: <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />,
+  plus: <path d="M12 5v14M5 12h14" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.500-3.500" /></>,
   up: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
   down: <path d="M3 7l6 6 4-4 8 8M15 17h6v-6" />,

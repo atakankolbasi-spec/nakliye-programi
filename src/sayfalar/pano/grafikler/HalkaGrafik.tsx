@@ -24,8 +24,8 @@ export function HalkaGrafik({ dilimler, orta, altYazi }: { dilimler: Dilim[]; or
               strokeDasharray={`${uzunluk.toFixed(1)} ${CEVRE.toFixed(1)}`} strokeDashoffset={kaydirma.toFixed(1)} transform="rotate(-90 75 75)" />
           )
         })}
-        <text x="75" y="72" fill="#fff" fontSize="17" fontWeight="700" textAnchor="middle">{orta}</text>
-        <text x="75" y="88" fill="#8b919b" fontSize="9.500" textAnchor="middle">{altYazi}</text>
+        <text x="75" y="72" fill="var(--yazi)" fontSize="17" fontWeight="700" textAnchor="middle">{orta}</text>
+        <text x="75" y="88" fill="var(--mut)" fontSize="9.500" textAnchor="middle">{altYazi}</text>
       </svg>
       <div className="leg">
         {dilimler.map((d) => (

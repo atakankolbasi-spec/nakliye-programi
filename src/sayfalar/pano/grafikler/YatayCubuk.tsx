@@ -8,7 +8,7 @@ export function YatayCubuk({ veri, yaz }: { veri: { ad: string; gelir: number }[
   return (
     <div>
       {veri.map((v, i) => (
-        <div className="hb" key={v.ad}>
+        <div className="hb" key={`${i}-${v.ad}`}>
           <span title={v.ad}>{v.ad}</span>
           <div>
             <i style={{ width: `${(v.gelir / enBuyuk) * 100}%`, background: renkler[i % renkler.length] }} />
