@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
+import { bosCari } from '../src/cari/kural'
+import { supabaseCariler } from '../src/cari/supabase'
 import { supabaseOturum } from '../src/oturum/supabase'
 import type { HataKodu } from '../src/oturum/tipler'
 
@@ -17,9 +19,11 @@ const hata = async (p: PromiseLike<unknown>): Promise<HataKodu | 'hata yok'> =>
   Promise.resolve(p).then(() => 'hata yok' as const, (e) => (e as { kod: HataKodu }).kod)
 
 describe('gerçek Supabase projesi', () => {
-  const a = supabaseOturum(URL, ANAHTAR)
-  const b = supabaseOturum(URL, ANAHTAR)
-  const c = supabaseOturum(URL, ANAHTAR)
+  const [sbA, sbB, sbC] = [createClient(URL, ANAHTAR), createClient(URL, ANAHTAR), createClient(URL, ANAHTAR)]
+  const a = supabaseOturum(URL, ANAHTAR, sbA)
+  const b = supabaseOturum(URL, ANAHTAR, sbB)
+  const c = supabaseOturum(URL, ANAHTAR, sbC)
+  const [cariA, cariB, cariC] = [supabaseCariler(sbA), supabaseCariler(sbB), supabaseCariler(sbC)]
   let davetKodu = ''
   let cKimlik = ''
 
@@ -79,6 +83,37 @@ describe('gerçek Supabase projesi', () => {
     expect(await hata(a.rolDegistir(aKimlik, 'operasyon'))).toBe('son_yonetici')
     await a.rolDegistir(cKimlik, 'goruntuleyici')
     expect((await c.mevcut())?.rol).toBe('goruntuleyici')
+  })
+
+  // 0002_cariler.sql uygulanmadan bu adım geçmez.
+  it('cariler: firma ayrımı, roller, kalıcı silme yok', async () => {
+    const yeni = await cariA.ekle({ ...bosCari(), unvan: `Duman Cari ${ek}`, vadeGun: 45, adresler: [{ baslik: 'Depo', sehir: 'Bursa', adres: 'Deneme Cad.' }] })
+    expect(yeni).toMatchObject({ unvan: `Duman Cari ${ek}`, vadeGun: 45, silindi: false })
+    expect((await cariA.liste()).map((x) => x.id)).toContain(yeni.id)
+    // Başka firma görmez, değiştiremez, silemez.
+    expect((await cariB.liste()).map((x) => x.id)).not.toContain(yeni.id)
+    expect(await hata(cariB.guncelle(yeni.id, { ...bosCari(), unvan: 'Ele Geçirildi' }))).toBe('yetki_yok')
+    expect(await hata(cariB.sil([yeni.id]))).toBe('yetki_yok')
+    // Girişsiz kimse okuyamaz.
+    const ham = await createClient(URL, ANAHTAR).from('cariler').select('id')
+    expect(ham.error !== null || (ham.data ?? []).length === 0).toBe(true)
+    // Operasyon yazar; görüntüleyici okur ama yazamaz.
+    expect((await cariC.guncelle(yeni.id, { ...bosCari(), unvan: `Duman Cari ${ek}`, vadeGun: 60 })).vadeGun).toBe(60)
+    await a.rolDegistir(cKimlik, 'goruntuleyici')
+    expect((await cariC.liste()).map((x) => x.id)).toContain(yeni.id)
+    expect(await hata(cariC.ekle({ ...bosCari(), unvan: 'Yetkisiz Cari' }))).toBe('yetki_yok')
+    expect(await hata(cariC.guncelle(yeni.id, { ...bosCari(), unvan: 'Yetkisiz' }))).toBe('yetki_yok')
+    expect(await hata(cariC.sil([yeni.id]))).toBe('yetki_yok')
+    await a.rolDegistir(cKimlik, 'operasyon')
+    // Firma elle seçilemez, kalıcı silinemez.
+    expect((await sbA.from('cariler').insert({ tur: 'musteri', unvan: 'Firma Denemesi', firma_id: '00000000-0000-0000-0000-000000000000' })).error).not.toBeNull()
+    await sbA.from('cariler').delete().eq('id', yeni.id)
+    expect((await cariA.liste()).find((x) => x.id === yeni.id)).toMatchObject({ unvan: `Duman Cari ${ek}`, vadeGun: 60 })
+    // Sil ve geri al.
+    await cariA.sil([yeni.id])
+    expect((await cariA.liste()).find((x) => x.id === yeni.id)?.silindi).toBe(true)
+    await cariA.geriAl([yeni.id])
+    expect((await cariA.liste()).find((x) => x.id === yeni.id)?.silindi).toBe(false)
   })
 
   it('istemci tablolara doğrudan yazamaz; deneme süresini uzatamaz', async () => {

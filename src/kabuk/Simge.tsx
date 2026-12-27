@@ -9,6 +9,11 @@ const yollar = {
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.500-3.500" /></>,
   up: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
   down: <path d="M3 7l6 6 4-4 8 8M15 17h6v-6" />,
+  eye: <><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  edit: <path d="M4 20h4l10-10-4-4L4 16zM14 6l4 4" />,
+  trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
+  undo: <path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12h-2" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
   wallet: <><rect x="3" y="6" width="18" height="14" rx="2.500" /><path d="M3 10h18M16 15h2" /></>,
 }
 export type SimgeAdi = keyof typeof yollar

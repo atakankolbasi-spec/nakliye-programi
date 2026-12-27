@@ -22,5 +22,6 @@ describe('Supabase hatalarının çevirisi', () => {
     expect(hataCevir({ code: '42501', message: 'permission denied for table firmalar' }).kod).toBe('yetki_yok')
     expect(hataCevir({ message: 'fetch failed' }).kod).toBe('baglanti')
     expect(hataCevir(null).kod).toBe('baglanti')
+    expect(hataCevir({ code: '23514', message: 'violates check constraint' }).kod).toBe('gecersiz_kayit')
   })
 })

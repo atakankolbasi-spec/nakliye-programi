@@ -21,7 +21,7 @@ test('üst menü: öğeler, etkin sayfa, firma bilgisi', async ({ page }) => {
 })
 
 test('henüz yapılmamış sayfalar "yakında" gösterir', async ({ page }) => {
-  for (const [yol, ad] of [['/demo/cariler', 'Cariler'], ['/demo/filo', 'Filo'], ['/demo/suruculer', 'Sürücüler']]) {
+  for (const [yol, ad] of [['/demo/filo', 'Filo'], ['/demo/suruculer', 'Sürücüler']]) {
     await page.goto(yol)
     await expect(page.getByRole('heading', { name: ad })).toBeVisible()
     await expect(page.getByRole('main')).toContainText('Bu bölüm hazırlanıyor')

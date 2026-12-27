@@ -1,4 +1,4 @@
-import { createClient, type User } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import {
   OturumHatasi,
   type Davet,
@@ -25,6 +25,9 @@ const kimlikHatalari: Record<string, HataKodu> = {
   over_email_send_rate_limit: 'cok_deneme',
   over_request_rate_limit: 'cok_deneme',
   '42501': 'yetki_yok',
+  // Veritabanındaki alan sınırı (check) ya da boş bırakılamaz alan ihlali.
+  '23514': 'gecersiz_kayit',
+  '23502': 'gecersiz_kayit',
 }
 const mesajHatalari: [string, HataKodu][] = [
   ['Invalid login credentials', 'gecersiz_giris'],
@@ -52,8 +55,7 @@ interface UyelikSatiri {
 }
 
 /** Gerçek oturum: Supabase Auth + veritabanındaki firma/üye/davet kuralları. */
-export function supabaseOturum(url: string, anahtar: string): OturumKaynagi {
-  const sb = createClient(url, anahtar)
+export function supabaseOturum(url: string, anahtar: string, sb: SupabaseClient = createClient(url, anahtar)): OturumKaynagi {
   const at = (kod: HataKodu): never => {
     throw new OturumHatasi(kod)
   }

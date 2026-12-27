@@ -9,6 +9,8 @@ psql -q -v ON_ERROR_STOP=1 -f supabase/test/00_supabase_taklit.sql
 for f in supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -f "$f"; done
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/testler.sql | grep -v '^$'
 
+psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/cariler.sql | grep -v '^$'
+
 # Yarış testi: yöneticiliği az önce alınan kişinin, kilitte bekleyen işlemi tamamlanmamalı.
 psql -q -v ON_ERROR_STOP=1 <<'SQL'
 insert into auth.users (id, email) values
@@ -25,3 +27,4 @@ sleep 0.7
 yaris=$(psql -qAt -c "select test.giris('d0000000-0000-0000-0000-000000000002')" -c "select public.uye_cikar('d0000000-0000-0000-0000-000000000003')" 2>&1 || true)
 wait
 if [[ "$yaris" == *yetki_yok* ]]; then echo "ok  yarış: yetkisi alınan yöneticinin bekleyen işlemi reddedilir"; else echo "BAŞARISIZ: yarış — beklenen yetki_yok, gelen: $yaris"; exit 1; fi
+psql -qAt -c "select 'TOPLAM ' || gecen || ' kontrol geçti' from test.sayac"
