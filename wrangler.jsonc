@@ -1,0 +1,10 @@
+{
+  // Cloudflare yayın ayarı: derlenen dosyalar "dist" klasöründen sunulur.
+  // Program tek sayfalık olduğu için bilinmeyen adresler ana sayfaya düşer.
+  "name": "nakliye-programi",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
