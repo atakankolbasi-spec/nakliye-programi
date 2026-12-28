@@ -35,7 +35,7 @@ const mesajHatalari: [string, HataKodu][] = [
   ['Email not confirmed', 'eposta_onayi'],
 ]
 /** Veritabanı işlevlerinin `raise exception` ile verdiği anahtarlar. */
-const islevHatalari: HataKodu[] = ['giris_gerekli', 'zaten_uye', 'yetki_yok', 'davet_gecersiz', 'son_yonetici', 'gecersiz_ad']
+const islevHatalari: HataKodu[] = ['giris_gerekli', 'zaten_uye', 'yetki_yok', 'davet_gecersiz', 'son_yonetici', 'gecersiz_ad', 'gecersiz_kayit']
 
 /** Supabase'in (giriş ve veritabanı) hatasını ekranda gösterdiğimiz hata koduna çevirir. */
 export function hataCevir(h: HamHata): OturumHatasi {

@@ -1,7 +1,7 @@
 import { donemde, yuklemeTarihi } from '../alan/hesap'
-import type { Sefer, SeferDurumu } from '../alan/tipler'
+import type { Arac, Cari, Sefer, SeferDurumu, Surucu } from '../alan/tipler'
 import { DEMO_BUGUN, DEMO_FIRMA, araclar, cariler, seferler, suruculer } from './demoVeri'
-import type { SeferFiltre, VeriKaynagi } from './kaynak'
+import type { Sayfa, SeferFiltre, VeriKaynagi } from './kaynak'
 
 const VARSAYILAN_SAYFA_BOYU = 8
 const isoGun = /^\d{4}-\d{2}-\d{2}$/
@@ -16,37 +16,57 @@ export const sadelestir = (m: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
-function aramaMetni(s: Sefer): string {
+export interface SeferSozlugu {
+  cariler: Cari[]
+  araclar: Arac[]
+  suruculer: Surucu[]
+}
+
+function aramaMetni(s: Sefer, z: SeferSozlugu): string {
   const parcalar: string[] = [s.no]
   for (const y of s.yukler) {
-    parcalar.push(y.yuklemeYeri, y.teslimYeri, cariler.find((c) => c.id === y.musteriId)?.ad ?? '')
+    parcalar.push(y.yuklemeYeri, y.teslimYeri, z.cariler.find((c) => c.id === y.musteriId)?.ad ?? '')
   }
   if (s.arac.kaynak === 'ozmal') {
     const a = s.arac
     parcalar.push(
-      araclar.find((x) => x.id === a.cekiciId)?.plaka ?? '',
-      araclar.find((x) => x.id === a.dorseId)?.plaka ?? '',
-      suruculer.find((x) => x.id === a.surucuId)?.ad ?? '',
+      z.araclar.find((x) => x.id === a.cekiciId)?.plaka ?? '',
+      z.araclar.find((x) => x.id === a.dorseId)?.plaka ?? '',
+      z.suruculer.find((x) => x.id === a.surucuId)?.ad ?? '',
     )
   } else {
     const a = s.arac
-    parcalar.push(a.plaka, a.surucuAdi, cariler.find((c) => c.id === a.tedarikciId)?.ad ?? '')
+    parcalar.push(a.plaka, a.surucuAdi, z.cariler.find((c) => c.id === a.tedarikciId)?.ad ?? '')
   }
   return sadelestir(parcalar.join(' | '))
 }
 
-function suz(f: SeferFiltre, durumDahil: boolean): Sefer[] {
+/** Seferleri süzer ve yükleme tarihine göre yeniden eskiye sıralar. */
+export function seferSuz(liste: Sefer[], z: SeferSozlugu, f: SeferFiltre, durumDahil: boolean): Sefer[] {
   const ara = sadelestir(f.ara ?? '')
-  return seferler
+  return liste
     .filter(
       (s) =>
         (!f.donem || donemde(s, f.donem)) &&
         (!f.tur || s.tur === f.tur) &&
         (!durumDahil || !f.durum || s.durum === f.durum) &&
-        (ara === '' || aramaMetni(s).includes(ara)),
+        (ara === '' || aramaMetni(s, z).includes(ara)),
     )
     .sort((a, b) => yuklemeTarihi(b).localeCompare(yuklemeTarihi(a)) || b.no.localeCompare(a.no, 'tr', { numeric: true }))
 }
+/** Süzülmüş listeden istenen sayfa. sayfaBoyu verilmezse 8; 0 verilirse tümü. */
+export function seferSayfasi(hepsi: Sefer[], f: SeferFiltre): Sayfa<Sefer> {
+  const boy = f.sayfaBoyu === undefined ? VARSAYILAN_SAYFA_BOYU : Math.max(0, Math.floor(f.sayfaBoyu))
+  if (boy === 0) return { satirlar: hepsi, toplam: hepsi.length }
+  const sayfa = Math.max(1, Math.floor(f.sayfa ?? 1) || 1)
+  return { satirlar: hepsi.slice((sayfa - 1) * boy, sayfa * boy), toplam: hepsi.length }
+}
+export function durumSay(liste: Sefer[]): Partial<Record<SeferDurumu, number>> {
+  const say: Partial<Record<SeferDurumu, number>> = {}
+  for (const s of liste) say[s.durum] = (say[s.durum] ?? 0) + 1
+  return say
+}
+const suz = (f: SeferFiltre, durumDahil: boolean): Sefer[] => seferSuz(seferler, { cariler, araclar, suruculer }, f, durumDahil)
 
 /** Bellek içi örnek veri. Hiçbir şey kaydetmez. */
 export function demoKaynak(bugun?: string): VeriKaynagi {
@@ -58,17 +78,7 @@ export function demoKaynak(bugun?: string): VeriKaynagi {
     cariler: async () => cariler,
     araclar: async () => araclar,
     suruculer: async () => suruculer,
-    seferler: async (f = {}) => {
-      const hepsi = suz(f, true)
-      const boy = f.sayfaBoyu === undefined ? VARSAYILAN_SAYFA_BOYU : Math.max(0, Math.floor(f.sayfaBoyu))
-      if (boy === 0) return { satirlar: hepsi, toplam: hepsi.length }
-      const sayfa = Math.max(1, Math.floor(f.sayfa ?? 1) || 1)
-      return { satirlar: hepsi.slice((sayfa - 1) * boy, sayfa * boy), toplam: hepsi.length }
-    },
-    durumSayilari: async (f = {}) => {
-      const say: Partial<Record<SeferDurumu, number>> = {}
-      for (const s of suz(f, false)) say[s.durum] = (say[s.durum] ?? 0) + 1
-      return say
-    },
+    seferler: async (f = {}) => seferSayfasi(suz(f, true), f),
+    durumSayilari: async (f = {}) => durumSay(suz(f, false)),
   }
 }
