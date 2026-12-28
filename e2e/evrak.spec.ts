@@ -68,7 +68,9 @@ const belgeAc = async (page: Page, dugme: string) => {
 }
 /** Yazdırılan PDF'in sayfa sayısı ve ilk sayfanın boyutu (punto). */
 async function pdfOlc(page: Page) {
-  const ham = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1')
+  const veri = await page.pdf({ preferCSSPageSize: true, printBackground: true })
+  if (process.env.PDF_KAYDET) (await import('node:fs')).writeFileSync(`${process.env.PDF_KAYDET}-${Date.now()}.pdf`, veri)
+  const ham = veri.toString('latin1')
   const kutu = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/.exec(ham)
   return { sayfa: (ham.match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length, en: Math.round(Number(kutu?.[1])), boy: Math.round(Number(kutu?.[2])) }
 }
@@ -88,6 +90,17 @@ test('Ladelist: sefer bilgileri, her yük bir satır, toplamlar; navlun gizleneb
   await expect(satirlar.nth(1).locator('td')).toHaveText(['2', 'Anadolu Seramik', '', '', 'Eskişehir', 'Rotterdam', '04.01.2027', '10', '7.000', '12,00', '4,00', '€ 2.200'])
   await expect(l.getByTestId('ladelist-toplam').locator('td')).toHaveText(['Toplam · 2 yük · 2 müşteri — Doluluk 24 / 33 palet · 9,60 / 13,60 LDM', '24', '16.000', '28,80', '9,60', '€ 4.850'])
   await expect(l.locator('.not')).toContainText('Kapıkule çıkışlı. Yükler üst üste konulmaz.')
+
+  // Tablo kâğıdın içinde kalır: sağdaki navlun sütunu kesilmez.
+  const sigar = async () => {
+    const [kagit, tablo, baslik] = await Promise.all([l.boundingBox(), l.locator('table').boundingBox(), l.locator('.bas').boundingBox()])
+    expect(tablo!.x + tablo!.width).toBeLessThanOrEqual(baslik!.x + baslik!.width + 0.5)
+    expect(tablo!.x + tablo!.width).toBeLessThan(kagit!.x + kagit!.width)
+  }
+  await sigar()
+  await page.emulateMedia({ media: 'print' })
+  await sigar()
+  await page.emulateMedia({ media: null })
 
   await evrak(page).getByLabel('Navlunu göster').uncheck()
   await expect(l.getByRole('columnheader', { name: 'Navlun' })).toHaveCount(0)
@@ -170,7 +183,7 @@ test('yazdırma: yalnızca kâğıtlar basılır; Ladelist tek yatay A4, her CMR
   // Baskıda kâğıt küçültülmez ve beyazdır.
   expect(await page.locator('.kagit-sar').evaluate((e) => getComputedStyle(e).zoom)).toBe('1')
   expect(await page.getByTestId('cmr').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)')
-  await page.emulateMedia({ media: 'screen' })
+  await page.emulateMedia({ media: null })
 
   // Yazdır düğmesi tarayıcının yazdırma penceresini açar.
   await page.evaluate(() => { (window as unknown as { yazdirildi: number }).yazdirildi = 0; window.print = () => { (window as unknown as { yazdirildi: number }).yazdirildi++ } })
@@ -193,6 +206,56 @@ test('çok yüklü seferde Ladelist taşmaz, her yük için bir CMR sayfası ç�
   await evrak(page).getByRole('tab', { name: 'CMR (6)' }).click()
   await expect(page.getByTestId('cmr')).toHaveCount(6)
   expect(await pdfOlc(page)).toEqual({ sayfa: 6, en: 595, boy: 842 })
+})
+
+test('uzun gönderici, alıcı ve mal adlarında Ladelist tablosu kâğıttan taşmaz, CMR tek sayfada kalır', async ({ page }) => {
+  await kayitOl(page)
+  await ornekSefer(page)
+  await detay(page).getByRole('button', { name: 'Düzenle' }).click()
+  for (const n of [1, 2]) {
+    const kutu = yukKutusu(page, n)
+    if (n === 2) await kutu.getByText('CMR ve Ladelist bilgileri').click()
+    await kutu.getByLabel('Gönderici', { exact: true }).fill('Ege Tekstil Sanayi ve Dış Ticaret Anonim Şirketi Ankara Şubesi')
+    await kutu.getByLabel('Gönderici adresi').fill('Organize Sanayi Bölgesi 12. Cadde No 4 Kat 2 Daire 7 Sincan Ankara Türkiye '.repeat(2).trim())
+    await kutu.getByLabel('Alıcı', { exact: true }).fill('Holland Textiles International Trading and Logistics BV Rotterdam')
+    await kutu.getByLabel('Alıcı adresi').fill('Havenstraat 5 Gebouw C Verdieping 3 3024 Rotterdam Zuid-Holland Nederland '.repeat(2).trim())
+    await kutu.getByLabel('Malın cinsi').fill('Pamuklu dokuma kumaş topları, ham ve boyalı, karışık renk ve ebatlarda')
+    await kutu.getByLabel('Yükleme yeri').fill('Ankara Sincan Organize Sanayi Bölgesi Lojistik Merkezi')
+    await kutu.getByLabel('Teslim yeri').fill('Rotterdam Waalhaven Zuidzijde Container Terminal')
+  }
+  // En uzun not (1000 harf): Ladelist'te tamamı yazar, CMR'de kısaltılır.
+  await kart(page).getByLabel('Not', { exact: true }).fill('Kapıkule çıkışlı, yükler üst üste konulmaz. '.repeat(23).slice(0, 1000))
+  await kaydet(page)
+  await belgeAc(page, 'Ladelist')
+  const l = page.getByTestId('ladelist')
+  await expect(l.locator('tbody tr')).toHaveCount(3)
+  for (const ortam of [null, 'print'] as const) {
+    await page.emulateMedia({ media: ortam })
+    const [tablo, baslik] = await Promise.all([l.locator('table').boundingBox(), l.locator('.bas').boundingBox()])
+    // Tablo, başlık çizgisiyle aynı hizada biter: sağdaki navlun sütunu kesilmez.
+    expect(tablo!.x + tablo!.width, ortam ?? 'ekran').toBeLessThanOrEqual(baslik!.x + baslik!.width + 0.5)
+    const kutular = (await l.locator('.kutular').boundingBox())!
+    expect(kutular.x + kutular.width, ortam ?? 'ekran').toBeLessThanOrEqual(baslik!.x + baslik!.width + 0.5)
+  }
+  await page.emulateMedia({ media: null })
+  await expect(l.locator('tbody tr').nth(0).locator('td').last()).toHaveText('€ 2.650')
+  // Bu kadar uzun yazıyla liste ikinci sayfaya geçebilir; yatay A4 kalır ve içerik kesilmez.
+  const liste = await pdfOlc(page)
+  expect([liste.en, liste.boy]).toEqual([842, 595])
+  expect(liste.sayfa).toBeLessThanOrEqual(2)
+  await expect(l.locator('.not')).toContainText('konulmaz. Kapıkule çıkışlı, yükler üst üste konulmaz.')
+  await evrak(page).getByRole('tab', { name: 'CMR (2)' }).click()
+  const cmr = page.getByTestId('cmr')
+  await expect(cmr).toHaveCount(2)
+  await page.emulateMedia({ media: 'print' })
+  for (const n of [0, 1]) {
+    const [kagit, cerceve] = await Promise.all([cmr.nth(n).boundingBox(), cmr.nth(n).locator('.cmr').boundingBox()])
+    expect(cerceve!.x + cerceve!.width).toBeLessThan(kagit!.x + kagit!.width)
+    // Dikey A4 (297 mm ≈ 1123 px) içinde kalır.
+    expect(kagit!.height).toBeLessThanOrEqual(1123)
+  }
+  await page.emulateMedia({ media: null })
+  expect(await pdfOlc(page)).toEqual({ sayfa: 2, en: 595, boy: 842 })
 })
 
 test('firma başlığı: yönetici adres ve telefonu yazar, belgelerde görünür ve kalıcıdır', async ({ page }) => {
@@ -219,6 +282,14 @@ test('firma başlığı: yönetici adres ve telefonu yazar, belgelerde görünü
   // Kayıtlı değer formda hazır gelir.
   await evrak(page).getByRole('button', { name: 'Firma başlığı' }).click()
   await expect(evrak(page).getByLabel('Firma adresi')).toHaveValue('Ostim OSB 12. Cad. No 4 Ankara')
+  // Esc önce formu kapatır (yazılan kaydedilmez); belge penceresi açık kalır.
+  await evrak(page).getByLabel('Firma adresi').fill('Yanlışlıkla yazıldı')
+  await page.keyboard.press('Escape')
+  await expect(evrak(page).getByLabel('Firma adresi')).toHaveCount(0)
+  await expect(l.locator('.bas .f span')).toHaveText('Ostim OSB 12. Cad. No 4 Ankara · Tel 0312 555 01 01')
+  await page.keyboard.press('Escape')
+  await expect(evrak(page)).toHaveCount(0)
+  await expect(detay(page)).toBeVisible()
 })
 
 test('operasyon ve görüntüleyici belgeleri açar ama firma başlığını değiştiremez; başka firma adresi görmez', async ({ page }) => {

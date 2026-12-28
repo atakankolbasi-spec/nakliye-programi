@@ -36,6 +36,9 @@ export function Evrak({ sefer, ilk, adlar, firma, firmaKaydet, kapat }: {
   const govde = useRef<HTMLDivElement>(null)
   const kapatDugme = useRef<HTMLButtonElement>(null)
   const belge = seferBelgesi(sefer, adlar, b.paletAdi)
+  /** Firma başlığı formu açık mı; Esc önce onu kapatır. */
+  const formAcik = useRef(false)
+  formAcik.current = baslik !== null
 
   // Kâğıt ekrana sığacak kadar küçültülür; yazdırırken gerçek boyutundadır.
   useLayoutEffect(() => {
@@ -58,7 +61,9 @@ export function Evrak({ sefer, ilk, adlar, firma, firmaKaydet, kapat }: {
     document.body.classList.add('evrak-acik')
     kapatDugme.current?.focus()
     const tus = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') kapat()
+      if (e.key !== 'Escape') return
+      if (formAcik.current) setBaslik(null)
+      else kapat()
     }
     window.addEventListener('keydown', tus)
     return () => {

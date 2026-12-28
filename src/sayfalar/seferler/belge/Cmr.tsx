@@ -49,7 +49,7 @@ export function Cmr({ sefer: s, belge, yuk: by, firma, navlun }: { sefer: SeferK
             </tbody>
           </table>
         </div>
-        {kutu(13, c.talimat, s.not && <p><small>{s.not}</small></p>)}
+        {kutu(13, c.talimat, s.not && <p><small className="kisalt">{s.not}</small></p>)}
         {kutu(19, c.ozel)}
         {kutu(14, c.odeme, navlun && <p data-testid="cmr-navlun">{b.navlun}: {paraYaz(y.navlun, s.paraBirimi)}<small>{b.vade(y.vadeGun)}</small></p>)}
         {kutu(21, c.duzenleme, adres(`${y.yuklemeYeri} · ${tarihYaz(y.yuklemeTarihi)}`))}
