@@ -195,3 +195,45 @@ for (const [sayfa, yol] of [['Cariler', '/demo/cariler'], ['Filo', '/demo/filo']
     })
   })
 }
+
+test.describe('sol menü (geniş ekran)', () => {
+  test('menü solda, alt alta durur; içerik onun sağından başlar ve yana taşmaz', async ({ page }) => {
+    await page.goto('/demo')
+    const menu = page.getByRole('navigation', { name: 'Ana menü' })
+    const kutu = (await menu.boundingBox())!
+    expect(kutu.x).toBeLessThan(40)
+    expect(kutu.x + kutu.width).toBeLessThanOrEqual(240)
+    const pano = (await menu.getByRole('link', { name: 'Ana Pano' }).boundingBox())!
+    const sefer = (await menu.getByRole('link', { name: 'Seferler' }).boundingBox())!
+    expect(sefer.y).toBeGreaterThan(pano.y + pano.height - 1)
+    expect(Math.abs(sefer.x - pano.x)).toBeLessThan(2)
+    const bant = (await page.getByTestId('ust-bant').boundingBox())!
+    expect(bant.x).toBeGreaterThanOrEqual(236)
+    await yanaTasmaz(page, ['.wrap', '[data-testid=ust-bant]'])
+    await expect(page.getByText('Operasyon Platformu')).toBeVisible()
+  })
+
+  test('sayfa aşağı kaydırılınca menü yerinde kalır; menüden sayfa değişir', async ({ page }) => {
+    await page.goto('/demo')
+    const menu = page.getByRole('navigation', { name: 'Ana menü' })
+    const once = (await menu.boundingBox())!
+    await page.mouse.wheel(0, 900)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+    const sonra = (await menu.boundingBox())!
+    expect(Math.abs(sonra.y - once.y)).toBeLessThan(2)
+    await menu.getByRole('link', { name: 'Cariler' }).click()
+    await expect(page).toHaveURL(/\/demo\/cariler$/)
+    await expect(menu.getByRole('link', { name: 'Cariler' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  test('giriş yapan kullanıcıda firma adı menünün altında görünür, hesap menüsü açılır', async ({ page }) => {
+    await kayitOl(page)
+    const ust = page.locator('.top')
+    await expect(ust.locator('.who b')).toBeVisible()
+    const kim = (await ust.locator('.who').boundingBox())!
+    expect(kim.x + kim.width).toBeLessThanOrEqual(240)
+    await page.getByRole('button', { name: 'Hesap menüsü' }).click()
+    const cikis = page.getByRole('menuitem', { name: 'Çıkış' })
+    await expect(cikis).toBeInViewport({ ratio: 1 })
+  })
+})

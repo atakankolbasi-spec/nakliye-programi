@@ -8,11 +8,11 @@ import { useKok } from './Kabuk'
 import { Simge, type SimgeAdi } from './Simge'
 
 const ogeler: { yol: string; ad: string; simge: SimgeAdi }[] = [
-  { yol: '', ad: tr.menu.pano, simge: 'home' },
-  { yol: '/seferler', ad: tr.menu.seferler, simge: 'box' },
-  { yol: '/cariler', ad: tr.menu.cariler, simge: 'users' },
-  { yol: '/filo', ad: tr.menu.filo, simge: 'truck' },
-  { yol: '/suruculer', ad: tr.menu.suruculer, simge: 'id' },
+  { yol: '', ad: tr.menu.pano, simge: 'mEv' },
+  { yol: '/seferler', ad: tr.menu.seferler, simge: 'mTir' },
+  { yol: '/cariler', ad: tr.menu.cariler, simge: 'mKisiler' },
+  { yol: '/filo', ad: tr.menu.filo, simge: 'mKamyon' },
+  { yol: '/suruculer', ad: tr.menu.suruculer, simge: 'mSofor' },
 ]
 
 const basHarfler = (ad: string) =>
@@ -22,11 +22,14 @@ export function Logo() {
   const [ilk, ...kalan] = urunAdi.split(' ')
   return (
     <div className="logo">
-      <i aria-hidden="true">◆</i>
+      <svg viewBox="0 0 76 30" aria-hidden="true">
+        <path d="M4 26C22 12 42 6 72 3 58 9 52 16 50 26H40c2-7 6-12 12-16C36 12 20 18 4 26z" fill="#e9c68c" />
+      </svg>
       <div>
         {ilk}
         {kalan.length > 0 && <span> {kalan.join(' ')}</span>}
       </div>
+      <small>{tr.menu.altBaslik}</small>
     </div>
   )
 }
@@ -95,7 +98,7 @@ export function UstMenu({ demo = false }: { demo?: boolean }) {
           </NavLink>
         ))}
         <span className="pasif" aria-disabled="true">
-          <Simge ad="chart" />
+          <Simge ad="mGrafik" />
           {tr.menu.raporlar} <small>{tr.menu.yakinda}</small>
         </span>
       </nav>
