@@ -2,10 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ParaBirimi, SeferDurumu, SeferTuru } from '../alan/tipler'
 import { hataCevir } from '../oturum/supabase'
 import { OturumHatasi } from '../oturum/tipler'
-import { seferDogrula, seferTemizle } from './kural'
+import { cmrNoYaz, seferDogrula, seferTemizle } from './kural'
 import type { SeferGirdi, SeferKaydi, SeferKaynagi, YukGirdi, YukKaydi } from './tipler'
 
-/** `sefer_yukleri` tablosunun satırı (supabase/migrations/0004_seferler.sql). Sayılar metin olarak da gelebilir. */
+/** `sefer_yukleri` tablosunun satırı (supabase/migrations/0004_seferler.sql ve 0005_belgeler.sql). Sayılar metin olarak da gelebilir. */
 export interface YukSatiri {
   id: string
   sira: number
@@ -23,6 +23,10 @@ export interface YukSatiri {
   gonderici: string
   alici: string
   mal_cinsi: string
+  gonderici_adres: string
+  alici_adres: string
+  ambalaj: string
+  cmr_sira: number
 }
 /** `seferler` tablosunun satırı, yükleriyle birlikte. */
 export interface SeferSatiri {
@@ -50,7 +54,7 @@ export interface SeferSatiri {
   sefer_yukleri: YukSatiri[]
 }
 
-const YUK_ALANLARI = 'id, sira, musteri_id, yukleme_yeri, yukleme_tarihi, teslim_yeri, teslim_tarihi, navlun, vade_gun, palet, kg, m3, ldm, gonderici, alici, mal_cinsi'
+const YUK_ALANLARI = 'id, sira, musteri_id, yukleme_yeri, yukleme_tarihi, teslim_yeri, teslim_tarihi, navlun, vade_gun, palet, kg, m3, ldm, gonderici, alici, mal_cinsi, gonderici_adres, alici_adres, ambalaj, cmr_sira'
 const SEFER_ALANLARI = `id, no, tur, durum, para_birimi, kur, km, arac_kaynak, cekici_id, dorse_id, surucu_id, tedarikci_id, ted_plaka, ted_surucu, alis_navlunu, masraf_yakit, masraf_yol, masraf_surucu, masraf_diger, notlar, silindi_at, sefer_yukleri(${YUK_ALANLARI})`
 const SAYFA = 500
 const n = (v: number | string | null): number => Number(v ?? 0)
@@ -58,6 +62,7 @@ const n = (v: number | string | null): number => Number(v ?? 0)
 export const satirdanYuk = (y: YukSatiri): YukKaydi => ({
   id: y.id, musteriId: y.musteri_id, yuklemeYeri: y.yukleme_yeri, yuklemeTarihi: y.yukleme_tarihi, teslimYeri: y.teslim_yeri, teslimTarihi: y.teslim_tarihi,
   navlun: n(y.navlun), vadeGun: y.vade_gun, palet: y.palet, kg: n(y.kg), m3: n(y.m3), ldm: n(y.ldm), gonderici: y.gonderici, alici: y.alici, malCinsi: y.mal_cinsi,
+  gondericiAdres: y.gonderici_adres, aliciAdres: y.alici_adres, ambalaj: y.ambalaj, cmrNo: cmrNoYaz(y.cmr_sira),
 })
 export const satirdanSefer = (s: SeferSatiri): SeferKaydi => ({
   id: s.id, no: s.no, silindi: s.silindi_at !== null, tur: s.tur, durum: s.durum, paraBirimi: s.para_birimi, kur: n(s.kur), km: s.km,
@@ -76,6 +81,7 @@ export const sefertenSatir = (g: SeferGirdi) => ({
 export const yuktenSatir = (y: YukGirdi) => ({
   ...(y.id ? { id: y.id } : {}), musteri_id: y.musteriId, yukleme_yeri: y.yuklemeYeri, yukleme_tarihi: y.yuklemeTarihi, teslim_yeri: y.teslimYeri, teslim_tarihi: y.teslimTarihi,
   navlun: y.navlun, vade_gun: y.vadeGun, palet: y.palet, kg: y.kg, m3: y.m3, ldm: y.ldm, gonderici: y.gonderici, alici: y.alici, mal_cinsi: y.malCinsi,
+  gonderici_adres: y.gondericiAdres, alici_adres: y.aliciAdres, ambalaj: y.ambalaj,
 })
 
 /** Gerçek sefer kaynağı. Firma ayrımı, yazma yetkisi, numara ve yük bütünlüğü veritabanı kurallarıyla sağlanır. */

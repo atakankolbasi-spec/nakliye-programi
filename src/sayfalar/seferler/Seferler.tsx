@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { panoOzeti, paraYaz, yuklemeTarihi } from '../../alan/hesap'
 import type { Sefer, SeferDurumu } from '../../alan/tipler'
 import { useCariler } from '../../cari/CariBaglami'
@@ -7,12 +7,15 @@ import { useKart } from '../../kabuk/kart'
 import { Simge, type SimgeAdi } from '../../kabuk/Simge'
 import { tr } from '../../metin/tr'
 import { kayittanSefer, olcuYaz, seferToplami } from '../../sefer/kural'
+import { useOturum } from '../../oturum/OturumBaglami'
+import type { BelgeFirmasi } from '../../sefer/belge'
 import { useSeferler } from '../../sefer/SeferBaglami'
 import type { SeferGirdi, SeferKaydi } from '../../sefer/tipler'
 import { durumSay, seferSuz } from '../../veri/demo'
 import { useKaynak } from '../../veri/KaynakBaglami'
 import { BosListe, useListe } from '../filo/parcalar'
 import { durumBilgisi, durumSirasi } from './durum'
+import { Evrak, type BelgeTuru } from './belge/Evrak'
 import { SeferDetay, seferGuzergahi, type Adlar } from './SeferDetay'
 import { SeferKarti } from './SeferKarti'
 import { tarihYaz } from './SeferSatiri'
@@ -42,6 +45,21 @@ export function Seferler() {
   const [silinenler, setSilinenler] = useState(false)
   const [sayfa, setSayfa] = useState(1)
   const [seciliId, setSeciliId] = useState<string | null>(null)
+  const [belge, setBelge] = useState<BelgeTuru | null>(null)
+  const [firma, setFirma] = useState<BelgeFirmasi>({ ad: '', adres: '', telefon: '' })
+  const oturum = useOturum()
+  useEffect(() => {
+    let gecerli = true
+    void veri.firma().then((f) => gecerli && setFirma({ ad: f.ad, adres: f.adres ?? '', telefon: f.telefon ?? '' }), () => undefined)
+    return () => {
+      gecerli = false
+    }
+  }, [veri])
+  const belgeKapat = useCallback(() => setBelge(null), [])
+  // Belge başlığını yalnızca yönetici değiştirir (asıl engel veritabanı kuralındadır).
+  const firmaKaydet = oturum.oturum?.firma && oturum.oturum.rol === 'yonetici'
+    ? async (adres: string, telefon: string) => oturum.ayarla(await oturum.kaynak.firmaBilgisiGuncelle(adres, telefon))
+    : undefined
   const { kart, ac: kartAc, kapat: kartKapat, kapatIstegi, yeniDugme, odakYoksaDon } = useKart<SeferKaydi>()
 
   const adlar: Adlar = useMemo(() => ({
@@ -55,6 +73,8 @@ export function Seferler() {
     suruculer: (suruculer ?? []).map((s) => ({ id: s.id, ad: s.ad })),
   }), [cariler, araclar, suruculer])
 
+  /** Belgelerde kısa ad değil, carinin tam ünvanı yazılır. */
+  const belgeAdlari = useMemo(() => ({ ...adlar, cari: (id: string) => cariler?.find((x) => x.id === id)?.unvan ?? tr.kayit.yok }), [adlar, cariler])
   const kayitlar = useMemo(() => new Map((liste ?? []).map((s) => [s.id, s])), [liste])
   const etkinler = useMemo(() => (liste ?? []).filter((s) => !s.silindi).map(kayittanSefer), [liste])
   const gorunen = useMemo(() => (liste ?? []).filter((s) => s.silindi === silinenler).map(kayittanSefer), [liste, silinenler])
@@ -85,11 +105,12 @@ export function Seferler() {
   useEffect(() => {
     if (!secili) return
     const tus = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !kart) setSeciliId(null)
+      // Belge penceresi açıkken Esc yalnızca onu kapatır.
+      if (e.key === 'Escape' && !kart && !belge) setSeciliId(null)
     }
     document.addEventListener('keydown', tus)
     return () => document.removeEventListener('keydown', tus)
-  }, [secili, kart])
+  }, [secili, kart, belge])
 
   /** Süzgeç değişince ayrıntı paneli kapanır: listede görünmeyen bir sefer açık kalmasın. */
   const suzgecDegisti = () => {
@@ -214,13 +235,15 @@ export function Seferler() {
           <>
             <div className="sefer-perde" onClick={() => setSeciliId(null)} />
             <SeferDetay sefer={secili} adlar={adlar} yazabilir={yazabilir} mesgul={mesgul} kapat={() => setSeciliId(null)}
-              duzenle={() => kartAc('duzenle', secili)}
+              duzenle={() => kartAc('duzenle', secili)} belgeAc={setBelge}
               durumDegistir={(yeni) => void yap(() => kaynak.durumDegistir(secili.id, yeni))}
               sil={() => { setSeciliId(null); void yap(() => kaynak.sil([secili.id])) }}
               geriAl={() => { setSeciliId(null); void yap(() => kaynak.geriAl([secili.id])) }} />
           </>
         )}
       </div>
+
+      {secili && belge && <Evrak sefer={secili} ilk={belge} adlar={belgeAdlari} firma={firma} firmaKaydet={firmaKaydet} kapat={belgeKapat} />}
 
       {kart && cariler && araclar && suruculer && (
         <SeferKarti key={`${kart.mod}-${kart.kayit?.id ?? 'yeni'}`} sefer={kart.kayit} bugun={bugun} cariler={cariler} araclar={araclar} suruculer={suruculer}

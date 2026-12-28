@@ -4,7 +4,8 @@ import { satirdanSefer, sefertenSatir, yuktenSatir, type SeferSatiri, type YukSa
 
 const yuk = (sira: number, ek: Partial<YukSatiri> = {}): YukSatiri => ({
   id: `y${sira}`, sira, musteri_id: 'm1', yukleme_yeri: 'Ankara', yukleme_tarihi: '2026-12-28', teslim_yeri: 'Rotterdam', teslim_tarihi: '2027-01-04',
-  navlun: '2650.00', vade_gun: 45, palet: 14, kg: '9000.00', m3: '16.80', ldm: '5.60', gonderici: 'Ege Tekstil A.Ş.', alici: 'Holland Textiles BV', mal_cinsi: 'Kumaş', ...ek,
+  navlun: '2650.00', vade_gun: 45, palet: 14, kg: '9000.00', m3: '16.80', ldm: '5.60', gonderici: 'Ege Tekstil A.Ş.', alici: 'Holland Textiles BV', mal_cinsi: 'Kumaş',
+  gonderici_adres: 'OSB 12. Cad. No 4 Ankara', alici_adres: 'Havenstraat 5 Rotterdam', ambalaj: 'Palet', cmr_sira: sira + 6, ...ek,
 })
 const satir: SeferSatiri = {
   id: 's1', no: 'SF-1050', tur: 'yurtdisi', durum: 'yolda', para_birimi: 'EUR', kur: '36.5000', km: 3100, arac_kaynak: 'ozmal',
@@ -24,6 +25,7 @@ describe('sefer satırı çevirisi', () => {
     expect(s.yukler[0]).toEqual({
       id: 'y1', musteriId: 'm1', yuklemeYeri: 'Ankara', yuklemeTarihi: '2026-12-28', teslimYeri: 'Rotterdam', teslimTarihi: '2027-01-04',
       navlun: 2650, vadeGun: 45, palet: 14, kg: 9000, m3: 16.8, ldm: 5.6, gonderici: 'Ege Tekstil A.Ş.', alici: 'Holland Textiles BV', malCinsi: 'Kumaş',
+      gondericiAdres: 'OSB 12. Cad. No 4 Ankara', aliciAdres: 'Havenstraat 5 Rotterdam', ambalaj: 'Palet', cmrNo: 'CMR-0007',
     })
     expect(satirdanSefer({ ...satir, silindi_at: '2026-12-01T10:00:00Z' }).silindi).toBe(true)
   })
@@ -39,6 +41,9 @@ describe('sefer satırı çevirisi', () => {
     const y = { ...bosYuk('2026-12-28'), musteriId: 'm1', yuklemeYeri: 'Ankara', teslimYeri: 'Konya', malCinsi: 'Kumaş' }
     expect('id' in yuktenSatir(y)).toBe(false)
     expect(yuktenSatir({ ...y, id: 'y9' })).toMatchObject({ id: 'y9', musteri_id: 'm1', yukleme_yeri: 'Ankara', teslim_yeri: 'Konya', mal_cinsi: 'Kumaş' })
+    expect(yuktenSatir({ ...y, gondericiAdres: 'OSB', aliciAdres: 'Havenstraat 5', ambalaj: 'Koli' })).toMatchObject({ gonderici_adres: 'OSB', alici_adres: 'Havenstraat 5', ambalaj: 'Koli' })
+    // CMR numarasını veritabanı verir; istemci göndermez.
+    expect(Object.keys(yuktenSatir({ ...y, id: 'y9', cmrNo: 'CMR-0001' } as never))).not.toContain('cmr_sira')
     expect(Object.keys(yuktenSatir(y))).not.toContain('firma_id')
     expect(Object.keys(yuktenSatir(y))).not.toContain('sefer_id')
   })

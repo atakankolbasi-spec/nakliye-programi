@@ -24,6 +24,25 @@ describe('bellekteki seferler', () => {
     expect(new Set(b.yukler.map((y) => y.id)).size).toBe(2)
     expect((await k.liste()).map((s) => s.no)).toEqual(['SF-1001', 'SF-1002'])
   })
+  it('her yük sıradaki CMR numarasını alır; düzenlemede korunur, çıkarılanın numarası yeniden verilmez', async () => {
+    const d = depo()
+    const k = bellekSeferler(d, { firmaId: 'A', yazabilir: true })
+    const s = await k.ekle(girdi({ yukler: [yuk(), yuk({ musteriId: 'm2' })] }))
+    expect(s.yukler.map((y) => y.cmrNo)).toEqual(['CMR-0001', 'CMR-0002'])
+    const [y1, y2] = s.yukler
+    // Sıra değişir, biri çıkar, yenisi eklenir.
+    const g = await k.guncelle(s.id, girdi({ yukler: [{ ...y2, ambalaj: 'Koli' }, yuk({ musteriId: 'm3' })] }))
+    expect(g.yukler.map((y) => y.cmrNo)).toEqual(['CMR-0002', 'CMR-0003'])
+    expect(g.yukler[0]).toMatchObject({ id: y2.id, ambalaj: 'Koli' })
+    // Gönderilen numara dikkate alınmaz; kayıttaki korunur.
+    const h = await k.guncelle(s.id, girdi({ yukler: [{ ...g.yukler[0], cmrNo: 'CMR-9999' } as YukGirdi] }))
+    expect(h.yukler[0].cmrNo).toBe('CMR-0002')
+    expect((await k.ekle(girdi())).yukler[0].cmrNo).toBe('CMR-0004')
+    expect(y1.cmrNo).toBe('CMR-0001')
+    // Sayaç firmaya özeldir ve depoda saklanır.
+    expect((await bellekSeferler(d, { firmaId: 'B', yazabilir: true }).ekle(girdi())).yukler[0].cmrNo).toBe('CMR-0001')
+    expect((await bellekSeferler(d, { firmaId: 'A', yazabilir: true }).ekle(girdi())).yukler[0].cmrNo).toBe('CMR-0005')
+  })
   it('silinen seferin numarası yeniden verilmez', async () => {
     const k = bellekSeferler(depo(), { firmaId: 'A', yazabilir: true })
     await k.ekle(girdi())

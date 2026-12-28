@@ -17,6 +17,9 @@ export interface FirmaBilgisi {
   ad: string
   kullanici: string
   rol: string
+  /** Belge başlığı için; boş olabilir. */
+  adres?: string
+  telefon?: string
 }
 
 /** Ekranların veriye ulaştığı tek kapı. Demo ve Supabase aynı arayüzü uygular. */
