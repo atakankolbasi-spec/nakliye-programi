@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { TELEFON, yanaTasmaz } from './telefon'
+import { kayitOl } from './yardimci'
 
 test('pano üst bandı: karşılama, özet satırı, tır görseli ve dönem düğmeleri', async ({ page }) => {
   await page.goto('/demo')
@@ -78,5 +79,87 @@ test.describe('390 piksel telefon', () => {
     await page.goto('/demo')
     await page.getByRole('navigation', { name: 'Ana menü' }).getByRole('link', { name: 'Filo' }).click()
     await expect(page).toHaveURL(/\/demo\/filo$/)
+  })
+})
+
+test.describe('sefer haritası ve sefer akışı', () => {
+  test('harita açık seferlerin yolunu çizer; konumların tahmini olduğunu yazar', async ({ page }) => {
+    await page.goto('/demo')
+    const kart = page.getByTestId('harita-kart')
+    await expect(kart.getByRole('heading', { name: 'Sefer haritası' })).toBeVisible()
+    await expect(kart.getByRole('img', { name: 'Açık seferlerin haritası' })).toBeVisible()
+    await expect(kart.getByText('Konumlar tarihe göre tahminidir')).toBeVisible()
+    // Örnek veride açık 4 sefer var: 2 yolda, 1 yüklendi, 1 planlandı.
+    await expect(kart.getByTestId('rota')).toHaveCount(4)
+    await expect(kart.getByTestId('arac-noktasi')).toHaveCount(2)
+    await expect(kart.getByTestId('harita-sayi')).toHaveText(['2 yolda', '1 yüklendi', '1 planlandı', '7 müsait araç'])
+    const yollar = await kart.locator('path').evaluateAll((p) => p.map((x) => x.getAttribute('d') ?? '').join(' '))
+    expect(yollar).not.toMatch(/NaN|Infinity|undefined/)
+  })
+
+  test('ilk yoldaki sefer seçili gelir; akıştan başka sefer seçilince harita kartı değişir', async ({ page }) => {
+    await page.goto('/demo')
+    const secili = page.getByTestId('secili-sefer')
+    await expect(secili).toContainText('S-2412')
+    await expect(secili).toContainText('İstanbul → Münih')
+    await expect(secili).toContainText('34 ABC 123')
+    const akis = page.getByTestId('sefer-akisi')
+    await expect(akis.getByRole('button', { name: /S-2412/ })).toHaveAttribute('aria-pressed', 'true')
+    await akis.getByRole('button', { name: /S-2410/ }).click()
+    await expect(akis.getByRole('button', { name: /S-2410/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(akis.getByRole('button', { name: /S-2412/ })).toHaveAttribute('aria-pressed', 'false')
+    await expect(secili).toContainText('S-2410')
+    await expect(secili).toContainText('İzmir → Ankara')
+    await expect(secili).toContainText('35 OZY 10')
+  })
+
+  test('akış açık seferleri durum ve ilerleme ile listeler; tür süzgecine uyar', async ({ page }) => {
+    await page.goto('/demo')
+    const akis = page.getByTestId('sefer-akisi')
+    const satirlar = akis.getByRole('button')
+    await expect(satirlar).toHaveCount(4)
+    await expect(satirlar.first()).toContainText('Yolda')
+    await expect(akis.getByRole('button', { name: /S-2411/ })).toContainText('Yüklendi')
+    await expect(akis.getByRole('button', { name: /S-2409/ })).toContainText('Planlandı')
+    for (const s of await satirlar.all()) await expect(s.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /^\d+$/)
+    await page.getByRole('button', { name: 'Transit', exact: true }).click()
+    await expect(satirlar).toHaveCount(1)
+    await expect(satirlar.first()).toContainText('S-2409')
+    await expect(page.getByTestId('secili-sefer')).toContainText('S-2409')
+    await expect(page.getByTestId('harita-kart').getByTestId('rota')).toHaveCount(1)
+  })
+
+  test('dönem değişse de harita aynı kalır: açık seferler bugünü gösterir', async ({ page }) => {
+    await page.goto('/demo')
+    await page.getByRole('button', { name: 'Bugün', exact: true }).click()
+    await expect(page.getByTestId('harita-kart').getByTestId('rota')).toHaveCount(4)
+  })
+
+  test('hiç seferi olmayan yeni firmada boş durum yazısı çıkar, hata olmaz', async ({ page }) => {
+    const hatalar: string[] = []
+    page.on('pageerror', (e) => hatalar.push(e.message))
+    await kayitOl(page)
+    await expect(page.getByTestId('harita-kart').getByText('Açık sefer yok')).toBeVisible()
+    await expect(page.getByTestId('sefer-akisi').getByText('Yolda ya da hazırlanan sefer yok')).toBeVisible()
+    await expect(page.getByTestId('harita-kart').getByTestId('rota')).toHaveCount(0)
+    await expect(page.getByTestId('secili-sefer')).toHaveCount(0)
+    expect(await page.getByRole('main').innerText()).not.toMatch(/NaN|Infinity|undefined/)
+    expect(hatalar).toEqual([])
+  })
+
+  test.describe('390 piksel telefon', () => {
+    test.use({ viewport: TELEFON })
+    test('harita ve akış yana taşmaz; akıştan seçim çalışır', async ({ page }) => {
+      await page.goto('/demo')
+      await expect(page.getByTestId('harita-kart').getByTestId('rota')).toHaveCount(4)
+      await yanaTasmaz(page, ['[data-testid=harita-kart]', '[data-testid=sefer-akisi]'])
+      const dugme = page.getByTestId('sefer-akisi').getByRole('button', { name: /S-2410/ })
+      await dugme.scrollIntoViewIfNeeded()
+      const k = await dugme.boundingBox()
+      expect(k!.x).toBeGreaterThanOrEqual(0)
+      expect(k!.x + k!.width).toBeLessThanOrEqual(TELEFON.width)
+      await dugme.click()
+      await expect(page.getByTestId('secili-sefer')).toContainText('S-2410')
+    })
   })
 })

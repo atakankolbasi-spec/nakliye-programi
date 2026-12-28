@@ -302,3 +302,49 @@ background:color-mix(in srgb,currentColor 16%,transparent);border:1px solid colo
   .kpi.yeni{padding:16px}.kpi.yeni .v{font-size:22px}.kpi.yeni.altin .v{font-size:32px}
   .pano-k4 .kpi.yeni:not(.altin) .egilim{display:none}
 }
+
+/* ── Sefer haritası ve sefer akışı ── */
+.harita-satiri{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.harita-kart,.akis{padding:18px 20px;min-width:0;display:flex;flex-direction:column}
+.harita-kart header,.akis header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.harita-kart h3,.akis h3{font-size:17px;font-weight:700}
+.harita-kart header small,.akis header small{color:var(--mut);font-size:11.5px;text-align:right}
+.harita-alan{position:relative;flex:1;min-height:400px;border-radius:14px;overflow:hidden;background:radial-gradient(600px 300px at 60% 60%,rgba(226,184,102,.07),transparent 70%),#0a0c0f;border:1px solid #191c21}
+.harita-alan svg{position:absolute;inset:0;width:100%;height:100%}
+.harita-alan .ulke{fill:#15191e;stroke:#262c34;stroke-width:.8}
+.harita-alan .turkiye{fill:#221d14;stroke:#6b5425;stroke-width:1}
+.harita-alan .tam{fill:none;stroke:rgba(255,255,255,.24);stroke-width:1.6;stroke-dasharray:3 6}
+.harita-alan .gidilen{fill:none;stroke:url(#rota-altin);stroke-width:3;stroke-linecap:round}
+.harita-alan .uc{fill:#0b0d10;stroke:#aab0ba;stroke-width:1.6}
+.harita-alan .secili .tam{stroke:rgba(246,220,160,.6)}.harita-alan .secili .uc{stroke:#fff;stroke-width:2}
+.harita-alan .hale{fill:#fbe6b5;opacity:.2}.harita-alan .arac{fill:#fbe6b5}
+.harita-alan .yer{fill:#fff;font-size:13px;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#0a0c0f;stroke-width:4px;letter-spacing:.03em}
+.harita-bos{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.secili-sefer{position:absolute;right:14px;top:14px;max-width:min(300px,calc(100% - 28px));background:rgba(10,12,15,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:13px 15px;display:grid;gap:4px}
+.secili-sefer .ust{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.secili-sefer .tg{margin-left:0}
+.secili-sefer .durum{margin-left:auto;font-size:11px;font-weight:700;color:var(--g2)}
+.secili-sefer .guz{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.secili-sefer .alt{color:#b6bbc4;font-size:12px}.secili-sefer .alt.uyari{color:var(--org)}
+.harita-sayilar{position:absolute;left:14px;right:14px;bottom:14px;display:flex;flex-wrap:wrap;gap:6px;list-style:none}
+.harita-sayilar li{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:99px;font-size:11.5px;font-weight:600;color:#d6d9df;background:rgba(10,12,15,.82);border:1px solid rgba(255,255,255,.1);white-space:nowrap}
+.harita-sayilar i{width:8px;height:8px;border-radius:50%}
+.akis ul{list-style:none;display:grid;gap:8px}
+.akis button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 12px;border-radius:14px;border:1px solid #1d2126;background:#0c0e11}
+.akis button:hover{border-color:#30353d}
+.akis button[aria-pressed=true]{border-color:rgba(226,184,102,.55);background:rgba(226,184,102,.07)}
+.akis .ik{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,currentColor 15%,transparent);border:1px solid color-mix(in srgb,currentColor 36%,transparent)}
+.akis .ik .simge{width:21px;height:21px}
+.akis .ak-orta{flex:1;min-width:0;display:grid;gap:3px;color:var(--yazi)}
+.akis .ust{display:flex;align-items:center;gap:2px}.akis .guz{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.akis .alt{color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.akis .cubuk{height:4px;border-radius:4px;background:#1b1f24;overflow:hidden;margin-top:3px}.akis .cubuk i{display:block;height:100%;border-radius:4px;background:currentColor}
+.akis .ak-orta .cubuk{color:var(--g)}
+.akis .dr2{flex:none;font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent);white-space:nowrap}
+@media (max-width:1100px){.harita-satiri{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .harita-kart,.akis{padding:14px}
+  .harita-alan{min-height:380px}
+  .secili-sefer{left:10px;right:auto;top:10px;padding:10px 12px}.secili-sefer .guz{font-size:14px}
+  .harita-sayilar{left:10px;right:10px;bottom:10px}.harita-sayilar li{padding:5px 9px;font-size:10.5px}
+  .akis .ik{width:38px;height:38px}.akis button{gap:10px;padding:10px}
+}
