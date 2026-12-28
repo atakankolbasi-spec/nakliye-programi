@@ -4,7 +4,7 @@ import { aracAra } from '../../filo/kural'
 import { filoOzeti } from '../../filo/ozet'
 import type { AracGirdi, AracKaydi, AracTuru, GorunenDurum } from '../../filo/tipler'
 import { useKart } from '../../kabuk/kart'
-import { Simge } from '../../kabuk/Simge'
+import { Simge, type SimgeAdi } from '../../kabuk/Simge'
 import { tr } from '../../metin/tr'
 import { useKaynak, useVeri } from '../../veri/KaynakBaglami'
 import { AracKarti } from './AracKarti'
@@ -53,8 +53,9 @@ export function Filo() {
     setSilinecek(null)
     void yap(is)
   }
-  const kpi = (sinif: string, baslik: string, deger: number, alt: string, testId: string) => (
-    <div className="card kpi" data-testid={testId}>
+  const kpi = (sinif: string, baslik: string, deger: number, alt: string, testId: string, simge: SimgeAdi) => (
+    <div className={`card kpi kutu ${sinif}`} data-testid={testId}>
+      <span className="ik"><Simge ad={simge} /></span>
       <div><div className={`l ${sinif}`}>{baslik}</div><div className="v">{liste ? deger : '—'}</div><div className="d">{alt}</div></div>
     </div>
   )
@@ -64,10 +65,10 @@ export function Filo() {
     <>
       <h1 className="gizli">{t.baslik}</h1>
       <div className="k4 ikili">
-        {kpi('altin', t.kart.toplam, etkinler.length, turAlt(etkinler), 'toplam-arac')}
-        {kpi('yesil', tr.aracDurumu.musait, durumdakiler('musait').length, turAlt(durumdakiler('musait')), 'musait-arac')}
-        {kpi('mavi', tr.aracDurumu.seferde, durumdakiler('seferde').length, t.kart.seferdeAlt(ozet.acikSefer), 'seferde-arac')}
-        {kpi('turuncu', tr.aracDurumu.bakimda, durumdakiler('bakimda').length, t.kart.bakimdaAlt, 'bakimda-arac')}
+        {kpi('altin', t.kart.toplam, etkinler.length, turAlt(etkinler), 'toplam-arac', 'truck')}
+        {kpi('yesil', tr.aracDurumu.musait, durumdakiler('musait').length, turAlt(durumdakiler('musait')), 'musait-arac', 'check')}
+        {kpi('mavi', tr.aracDurumu.seferde, durumdakiler('seferde').length, t.kart.seferdeAlt(ozet.acikSefer), 'seferde-arac', 'box')}
+        {kpi('turuncu', tr.aracDurumu.bakimda, durumdakiler('bakimda').length, t.kart.bakimdaAlt, 'bakimda-arac', 'wrench')}
       </div>
 
       <div className="card fbar">

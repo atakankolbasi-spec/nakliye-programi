@@ -163,3 +163,35 @@ test.describe('sefer haritası ve sefer akışı', () => {
     })
   })
 })
+
+for (const [sayfa, yol] of [['Cariler', '/demo/cariler'], ['Filo', '/demo/filo'], ['Sürücüler', '/demo/suruculer']] as const) {
+  test(`${sayfa}: üstteki dört kutu simgeli yeni biçimde`, async ({ page }) => {
+    await page.goto(yol)
+    const kutular = page.locator('.k4 .kpi')
+    await expect(kutular).toHaveCount(4)
+    for (const k of await kutular.all()) {
+      await expect(k).toHaveClass(/kutu/)
+      await expect(k.locator('.ik svg')).toBeVisible()
+      await expect(k.locator('.v')).toBeVisible()
+    }
+    const renkler = await kutular.evaluateAll((l) => l.map((e) => getComputedStyle(e.querySelector('.ik')!).color))
+    expect(new Set(renkler).size).toBe(4)
+  })
+
+  test.describe(`${sayfa} 390 piksel telefon`, () => {
+    test.use({ viewport: TELEFON })
+    test('kutular yana taşmaz, simge ve değer ekranın içinde', async ({ page }) => {
+      await page.goto(yol)
+      await expect(page.locator('.k4 .kpi .ik svg').first()).toBeVisible()
+      await yanaTasmaz(page, ['.k4'])
+      for (const k of await page.locator('.k4 .kpi').all()) {
+        const kutu = await k.boundingBox()
+        for (const ic of [k.locator('.ik'), k.locator('.v')]) {
+          const b = await ic.boundingBox()
+          expect(b!.x).toBeGreaterThanOrEqual(kutu!.x)
+          expect(b!.x + b!.width).toBeLessThanOrEqual(kutu!.x + kutu!.width + 0.5)
+        }
+      }
+    })
+  })
+}

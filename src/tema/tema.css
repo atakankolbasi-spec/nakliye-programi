@@ -348,3 +348,21 @@ background:color-mix(in srgb,currentColor 16%,transparent);border:1px solid colo
   .harita-sayilar{left:10px;right:10px;bottom:10px}.harita-sayilar li{padding:5px 9px;font-size:10.5px}
   .akis .ik{width:38px;height:38px}.akis button{gap:10px;padding:10px}
 }
+
+/* ── Cariler, Filo, Sürücüler: simgeli özet kutuları ── */
+.kpi.kutu{justify-content:flex-start;gap:14px;padding:16px 18px;min-width:0}
+.kpi.kutu>div{min-width:0;flex:1}
+.kpi.kutu .ik{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;
+background:color-mix(in srgb,currentColor 15%,transparent);border:1px solid color-mix(in srgb,currentColor 38%,transparent);box-shadow:0 6px 18px color-mix(in srgb,currentColor 16%,transparent)}
+.kpi.kutu .ik .simge{width:22px;height:22px;stroke-width:2}
+.kpi.kutu.altin .ik{color:var(--g)}.kpi.kutu.yesil .ik{color:var(--grn)}.kpi.kutu.mavi .ik{color:var(--blu)}.kpi.kutu.turuncu .ik{color:var(--org)}
+.kpi.kutu .l{color:#c5c9d0;font-size:12.5px}
+.kpi.kutu .v{font-size:28px;font-weight:800;letter-spacing:-.03em}
+.kpi.kutu .d{overflow-wrap:anywhere}
+@media (max-width:700px){
+  .k4.ikili .kpi.kutu{gap:9px;padding:12px 11px;align-items:flex-start}
+  .kpi.kutu .ik{width:34px;height:34px;border-radius:10px}.kpi.kutu .ik .simge{width:17px;height:17px}
+  .kpi.kutu .l{font-size:11px}
+  .k4.ikili .kpi.kutu .v{font-size:20px}
+  .k4.ikili .kpi.kutu .v.kisa{font-size:15px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;margin:6px 0 4px}
+}

@@ -14,6 +14,9 @@ const yollar = {
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
   undo: <path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12h-2" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  check: <path d="M5 12.500l4.500 4.500L19 7" />,
+  clock: <><circle cx="12" cy="12" r="8.500" /><path d="M12 7.500V12l3 2" /></>,
+  wrench: <path d="M14.500 6.500a4 4 0 0 0-5.200 5.200L4 17v3h3l5.300-5.300a4 4 0 0 0 5.200-5.200l-2.500 2.500-2-2z" />,
   wallet: <><rect x="3" y="6" width="18" height="14" rx="2.500" /><path d="M3 10h18M16 15h2" /></>,
 }
 export type SimgeAdi = keyof typeof yollar
