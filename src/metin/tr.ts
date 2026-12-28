@@ -30,6 +30,11 @@ export const tr = {
   },
   donem: { bugun: 'Bugün', hafta: 'Hafta', ay: 'Ay', yil: 'Yıl', etiket: 'Dönem' },
   pano: {
+    merkez: 'Operasyon merkezi',
+    selam: (saat: number, ad: string) => `${saat < 12 ? 'Günaydın' : saat < 18 ? 'İyi günler' : 'İyi akşamlar'}${ad ? `, ${ad}` : ''}`,
+    buHafta: 'Bu hafta',
+    ozet: (donem: string, sefer: number) => `${donem} · ${sefer} sefer · `,
+    yolda: (n: number) => `${n} araç şu an yolda`,
     gostergeler: 'Temel göstergeler',
     performans: 'Performans',
     guncelSeferler: 'Güncel seferler',
@@ -371,5 +376,6 @@ export const tr = {
     fatura_bekliyor: 'Fatura bekliyor', kapandi: 'Kapandı', iptal: 'İptal',
   } satisfies Record<SeferDurumu, string>,
   masraf: { yakit: 'Yakıt', yol: 'Yol / köprü', surucu: 'Sürücü', diger: 'Diğer' } satisfies Record<MasrafTuru, string>,
+  aylarUzun: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
   aylar: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
 }
