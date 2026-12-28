@@ -8,6 +8,8 @@ import { SeferTablosu, tarihYaz } from '../seferler/SeferSatiri'
 import { donemSec, oncekiDonem, type DonemTuru } from './donem'
 import { Gostergeler } from './Gostergeler'
 import { UstBant } from './UstBant'
+import { SeferAkisi } from './SeferAkisi'
+import { haritaSeferleri, SeferHaritasi } from './SeferHaritasi'
 import { CizgiGrafik } from './grafikler/CizgiGrafik'
 import { HalkaGrafik } from './grafikler/HalkaGrafik'
 import { SutunGrafik } from './grafikler/SutunGrafik'
@@ -31,6 +33,7 @@ export function AnaPano() {
   const bugun = kaynak.bugun()
   const [donemTuru, setDonemTuru] = useState<DonemTuru>('ay')
   const [tur, setTur] = useState<SeferTuru | undefined>()
+  const [seciliSefer, setSeciliSefer] = useState<string | undefined>()
 
   const veri = useVeri(
     async (k) => ({
@@ -81,6 +84,15 @@ export function AnaPano() {
   const guncel = donemSeferleri.slice(0, 4)
   const yil = Number(bugun.slice(0, 4))
   const aylik = aylikGelirGider(seferler, yil)
+  // Açık seferler dönemden bağımsızdır: önce yoldakiler, sonra yüklenenler, sonra planlananlar.
+  const sira = { yolda: 0, yuklendi: 1, planlandi: 2 } as Record<string, number>
+  const acik = seferler.filter((s) => s.durum in sira).sort((a, b) => sira[a.durum] - sira[b.durum])
+  const haritadakiler = haritaSeferleri(acik, bugun, (s) =>
+    s.arac.kaynak === 'ozmal'
+      ? { arac: araclar.find((a) => a.id === (s.arac as { cekiciId: string }).cekiciId)?.plaka ?? '', surucu: suruculer.find((x) => x.id === (s.arac as { surucuId: string }).surucuId)?.ad ?? '' }
+      : { arac: s.arac.plaka, surucu: s.arac.surucuAdi })
+  const seciliId = haritadakiler.some((x) => x.sefer.id === seciliSefer) ? seciliSefer : haritadakiler[0]?.sefer.id
+  const musait = araclar.filter((a) => a.tur === 'cekici' && a.durum === 'musait').length
 
   return (
     <>
@@ -100,6 +112,10 @@ export function AnaPano() {
       )}
       <h2 className="h"><i />{tr.pano.gostergeler}</h2>
       <Gostergeler ozet={ozet} onceki={onceki} aylik={aylik} />
+      <div className="harita-satiri">
+        <SeferHaritasi seferler={haritadakiler} seciliId={seciliId} musait={musait} />
+        <SeferAkisi seferler={haritadakiler.slice(0, 6)} seciliId={seciliId} sec={setSeciliSefer} bugun={bugun} />
+      </div>
       <h2 className="h"><i />{tr.pano.performans}</h2>
       <div className="c4">
         <section className="card ch" data-testid="grafik">
