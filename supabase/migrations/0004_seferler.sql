@@ -156,6 +156,9 @@ begin
       returning id into v_id;
   elsif not exists (select 1 from public.seferler s where s.id = v_id and s.firma_id = v_firma for update) then
     raise exception 'yetki_yok';
+  elsif exists (select 1 from public.seferler s where s.id = v_id and s.silindi_at is not null) then
+    -- Silinmiş sefer değiştirilemez; önce geri alınır.
+    raise exception 'gecersiz_kayit';
   end if;
 
   update public.seferler set

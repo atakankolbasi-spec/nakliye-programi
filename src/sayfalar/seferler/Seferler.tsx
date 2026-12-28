@@ -91,10 +91,19 @@ export function Seferler() {
     return () => document.removeEventListener('keydown', tus)
   }, [secili, kart])
 
-  const suzgecDegisti = () => setSayfa(1)
+  /** Süzgeç değişince ayrıntı paneli kapanır: listede görünmeyen bir sefer açık kalmasın. */
+  const suzgecDegisti = () => {
+    setSayfa(1)
+    setSeciliId(null)
+  }
   const kaydet = async (g: SeferGirdi) => {
     const kayit = kart?.mod === 'duzenle' && kart.kayit ? await kaynak.guncelle(kart.kayit.id, g) : await kaynak.ekle(g)
     kartKapat()
+    // Kaydedilen sefer listede görünsün diye süzgeçler sıfırlanır.
+    setAra('')
+    setDurum(undefined)
+    setSilinenler(false)
+    setSayfa(1)
     await yukle()
     setSeciliId(kayit.id)
     odakYoksaDon()
@@ -159,7 +168,7 @@ export function Seferler() {
           ))}
         </div>
         <span className="sp" />
-        <button className="btn" aria-pressed={silinenler} onClick={() => { setSilinenler(!silinenler); suzgecDegisti(); setSeciliId(null) }}>
+        <button className="btn" aria-pressed={silinenler} onClick={() => { setSilinenler(!silinenler); suzgecDegisti() }}>
           {tr.kayit.silinenler}{silinenSayisi > 0 && ` · ${silinenSayisi}`}
         </button>
         {yazabilir && (

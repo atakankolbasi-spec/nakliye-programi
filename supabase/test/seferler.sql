@@ -87,6 +87,7 @@ select test.esit('yönetici durumu değiştirir', (select durum::text from publi
 select test.hata_bekle('tanımsız durum reddedilir', format($$update public.seferler set durum = 'ucuyor' where id = %L$$, :'sf1'), 'invalid input value');
 update public.seferler set silindi_at = now() where id = :'sf2';
 select test.esit('silinen sefer kaybolmaz', (select (silindi_at is not null)::text from public.seferler where id = :'sf2'), 'true');
+select test.hata_bekle('silinmiş sefer değiştirilemez', format('select public.sefer_kaydet(%L, %L, %L)', :'sf2', :'sefer2', '[' || :'yuk3' || ']'), 'gecersiz_kayit');
 update public.seferler set silindi_at = null where id = :'sf2';
 select test.esit('silinen sefer geri alınır', (select (silindi_at is null)::text from public.seferler where id = :'sf2'), 'true');
 

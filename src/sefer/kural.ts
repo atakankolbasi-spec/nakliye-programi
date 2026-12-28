@@ -31,7 +31,7 @@ const yuvarla = (n: number, hane = 2): number => (Number.isFinite(n) ? Math.roun
 export function seferTemizle(g: SeferGirdi): SeferGirdi {
   const oz = g.aracKaynak === 'ozmal'
   return {
-    tur: g.tur, durum: g.durum, paraBirimi: g.paraBirimi, kur: g.paraBirimi === 'TRY' ? 1 : g.kur, km: g.km === null ? null : Math.round(g.km),
+    tur: g.tur, durum: g.durum, paraBirimi: g.paraBirimi, kur: g.paraBirimi === 'TRY' ? 1 : yuvarla(g.kur, 4), km: g.km === null ? null : Math.round(g.km),
     aracKaynak: g.aracKaynak,
     cekiciId: oz ? g.cekiciId : '', dorseId: oz ? g.dorseId : '', surucuId: oz ? g.surucuId : '',
     tedarikciId: oz ? '' : g.tedarikciId, tedPlaka: oz ? '' : plakaDuzelt(g.tedPlaka), tedSurucu: oz ? '' : kirp(g.tedSurucu), alisNavlunu: oz ? 0 : yuvarla(g.alisNavlunu),
@@ -130,12 +130,15 @@ export function kayittanSefer(k: SeferKaydi): Sefer {
 /**
  * Formda yazılan sayıyı okur: "2.650" → 2650, "5,6" → 5.6, "1.250,50" → 1250.5, "16.8" → 16.8.
  * Boş alan 0 sayılır; sayı olmayan metin NaN döner (form bunu hata olarak gösterir).
+ * Tek noktalı "36.525" belirsizdir: tutarlarda binlik ayracıdır (36525); kur, m³ ve LDM gibi
+ * küçük ölçülerde `kesirli` verilir ve nokta ondalık sayılır (36,525).
  */
-export function sayiOku(ham: string): number {
+export function sayiOku(ham: string, kesirli = false): number {
   const m = ham.replace(/\s+/g, '')
   if (m === '') return 0
   if (!/^\d[\d.,]*$/.test(m)) return Number.NaN
   if (m.includes(',')) return /^\d{1,3}(\.\d{3})*,\d+$|^\d+,\d+$/.test(m) ? Number(m.replace(/\./g, '').replace(',', '.')) : Number.NaN
+  if (kesirli && /^\d+\.\d+$/.test(m)) return Number(m)
   if (/^\d{1,3}(\.\d{3})+$/.test(m)) return Number(m.replace(/\./g, ''))
   return /^\d+(\.\d+)?$/.test(m) ? Number(m) : Number.NaN
 }

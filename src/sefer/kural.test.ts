@@ -130,6 +130,16 @@ describe('formdaki sayılar', () => {
   it('Türkçe yazılan sayıları okur', () => {
     expect([sayiOku('2650'), sayiOku('2.650'), sayiOku('5,6'), sayiOku('1.250,50'), sayiOku('16.8'), sayiOku(' 9 000 '), sayiOku('1.250.000'), sayiOku('0,5')]).toEqual([2650, 2650, 5.6, 1250.5, 16.8, 9000, 1250000, 0.5])
   })
+  it('kur ve küçük ölçülerde tek nokta ondalıktır; tutarlarda binlik ayracıdır', () => {
+    expect([sayiOku('36.525'), sayiOku('0.500'), sayiOku('2.650')]).toEqual([36525, 500, 2650])
+    expect([sayiOku('36.525', true), sayiOku('0.500', true), sayiOku('5.6', true), sayiOku('36,525', true), sayiOku('1.250,50', true), sayiOku('13', true)]).toEqual([36.525, 0.5, 5.6, 36.525, 1250.5, 13])
+    expect(sayiOku('1.250.000', true)).toBe(1250000)
+    expect(sayiOku('1.2.3', true)).toBeNaN()
+  })
+  it('kur dört haneye yuvarlanır; sıfıra yuvarlanan kur reddedilir', () => {
+    expect(seferTemizle(sefer({ paraBirimi: 'EUR', kur: 36.52549 })).kur).toBe(36.5255)
+    expect(seferDogrula(sefer({ paraBirimi: 'EUR', kur: 0.00004 })).kur).toBe('kur')
+  })
   it('boş alan sıfırdır; sayı olmayan metin geçersizdir', () => {
     expect(sayiOku('')).toBe(0)
     expect(sayiOku('   ')).toBe(0)

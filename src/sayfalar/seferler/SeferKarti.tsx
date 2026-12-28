@@ -70,12 +70,12 @@ const formKur = (g: SeferGirdi): Form => ({
 })
 /** Formu kayıt biçimine çevirir. Okunamayan sayı NaN kalır; doğrulama onu yakalar. */
 export const formdanGirdi = (x: Form): SeferGirdi => ({
-  tur: x.tur, durum: x.durum, paraBirimi: x.paraBirimi, kur: x.paraBirimi === 'TRY' ? 1 : sayiOku(x.kur), km: x.km.trim() === '' ? null : sayiOku(x.km),
+  tur: x.tur, durum: x.durum, paraBirimi: x.paraBirimi, kur: x.paraBirimi === 'TRY' ? 1 : sayiOku(x.kur, true), km: x.km.trim() === '' ? null : sayiOku(x.km),
   aracKaynak: x.aracKaynak, cekiciId: x.cekiciId, dorseId: x.dorseId, surucuId: x.surucuId, tedarikciId: x.tedarikciId, tedPlaka: x.tedPlaka, tedSurucu: x.tedSurucu,
   alisNavlunu: sayiOku(x.alisNavlunu), masraf: { yakit: sayiOku(x.yakit), yol: sayiOku(x.yol), surucu: sayiOku(x.surucuMasraf), diger: sayiOku(x.diger) }, not: x.not,
   yukler: x.yukler.map((y) => ({
     ...(y.id ? { id: y.id } : {}), musteriId: y.musteriId, yuklemeYeri: y.yuklemeYeri, yuklemeTarihi: y.yuklemeTarihi, teslimYeri: y.teslimYeri, teslimTarihi: y.teslimTarihi,
-    navlun: sayiOku(y.navlun), vadeGun: y.vadeGun.trim() === '' ? 30 : sayiOku(y.vadeGun), palet: sayiOku(y.palet), kg: sayiOku(y.kg), m3: sayiOku(y.m3), ldm: sayiOku(y.ldm),
+    navlun: sayiOku(y.navlun), vadeGun: y.vadeGun.trim() === '' ? 30 : sayiOku(y.vadeGun), palet: sayiOku(y.palet), kg: sayiOku(y.kg), m3: sayiOku(y.m3, true), ldm: sayiOku(y.ldm, true),
     gonderici: y.gonderici, alici: y.alici, malCinsi: y.malCinsi,
   })),
 })
@@ -110,6 +110,8 @@ export function SeferKarti({ sefer, bugun, cariler, araclar, suruculer, kapatIst
   const [sunucuHatasi, setSunucuHatasi] = useState<string | null>(null)
   const [mesgul, setMesgul] = useState(false)
   const [ilkHal] = useState(() => JSON.stringify(x))
+  /** Belge bilgileri açık olan yükler. Yazarken kendiliğinden kapanmasın diye ayrı tutulur. */
+  const [acikBelge, setAcikBelge] = useState(() => new Set(x.yukler.filter((y) => y.gonderici || y.alici || y.malCinsi).map((y) => y.anahtar)))
   const kirli = JSON.stringify(x) !== ilkHal
 
   const temizle = () => {
@@ -263,7 +265,8 @@ export function SeferKarti({ sefer, bugun, cariler, araclar, suruculer, kapatIst
               {sayi(f.m3, y.m3, a('m3'), (v) => yukYaz(i, 'm3', v))}
               {sayi(f.ldm, y.ldm, a('ldm'), (v) => yukYaz(i, 'ldm', v))}
             </div>
-            <details open={!!(y.gonderici || y.alici || y.malCinsi || hatalar[a('gonderici')] || hatalar[a('alici')] || hatalar[a('malCinsi')] || hatalar[a('vadeGun')]) || undefined}>
+            <details open={acikBelge.has(y.anahtar) || !!(hatalar[a('gonderici')] || hatalar[a('alici')] || hatalar[a('malCinsi')] || hatalar[a('vadeGun')])}
+              onToggle={(e) => { const acik = e.currentTarget.open; setAcikBelge((o) => { const n = new Set(o); if (acik) n.add(y.anahtar); else n.delete(y.anahtar); return n }) }}>
               <summary>{f.belgeBilgisi}</summary>
               <div className="yk-yer">
                 <Alan etiket={f.gonderici} value={y.gonderici} hata={hata(a('gonderici'))} autoComplete="off" onChange={(e) => yukYaz(i, 'gonderici', e.target.value)} />

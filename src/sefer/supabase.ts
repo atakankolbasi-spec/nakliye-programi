@@ -85,9 +85,12 @@ export function supabaseSeferler(sb: SupabaseClient): SeferKaynagi {
     const temiz = seferTemizle(g)
     const { data: yeniId, error } = await sb.rpc('sefer_kaydet', { p_id: id, p_sefer: sefertenSatir(temiz), p_yukler: temiz.yukler.map(yuktenSatir) })
     if (error) throw hataCevir(error)
-    const { data, error: okumaHatasi } = await sb.from('seferler').select(SEFER_ALANLARI).eq('id', yeniId as string).single()
-    if (okumaHatasi) throw hataCevir(okumaHatasi)
-    return satirdanSefer(data as unknown as SeferSatiri)
+    // Kayıt başarılı oldu; okuma bir kez aksarsa yeniden denenir (hata verip kullanıcıya ikinci kez kaydettirmemek için).
+    for (let deneme = 0; ; deneme++) {
+      const { data, error: okumaHatasi } = await sb.from('seferler').select(SEFER_ALANLARI).eq('id', yeniId as string).single()
+      if (!okumaHatasi) return satirdanSefer(data as unknown as SeferSatiri)
+      if (deneme >= 2) throw hataCevir(okumaHatasi)
+    }
   }
   /** Kural gereği değişmeyen satır hata vermez, boş döner; bunu "yetki yok" sayarız. */
   const isaretle = async (idler: string[], degisiklik: { durum: SeferDurumu } | { silindi_at: string | null }) => {
