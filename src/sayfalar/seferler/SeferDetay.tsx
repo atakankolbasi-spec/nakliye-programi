@@ -5,6 +5,7 @@ import { Simge } from '../../kabuk/Simge'
 import { tr } from '../../metin/tr'
 import { DURUM_SIRASI, SEFER_SINIRI, olcuYaz, seferToplami } from '../../sefer/kural'
 import type { SeferKaydi } from '../../sefer/tipler'
+import type { BelgeTuru } from './belge/Evrak'
 import { durumBilgisi } from './durum'
 import { tarihYaz } from './SeferSatiri'
 
@@ -21,7 +22,7 @@ export const seferGuzergahi = (s: SeferKaydi): string => {
 }
 
 /** Seçilen seferin ayrıntısı: araç, içindeki yükler, masraflar, net kâr ve işlemler. */
-export function SeferDetay({ sefer: s, adlar, yazabilir, mesgul, duzenle, durumDegistir, sil, geriAl, kapat }: {
+export function SeferDetay({ sefer: s, adlar, yazabilir, mesgul, duzenle, durumDegistir, sil, geriAl, belgeAc, kapat }: {
   sefer: SeferKaydi
   adlar: Adlar
   yazabilir: boolean
@@ -30,6 +31,7 @@ export function SeferDetay({ sefer: s, adlar, yazabilir, mesgul, duzenle, durumD
   durumDegistir(durum: SeferDurumu): void
   sil(): void
   geriAl(): void
+  belgeAc(tur: BelgeTuru): void
   kapat(): void
 }) {
   const [silOnay, setSilOnay] = useState(false)
@@ -96,8 +98,8 @@ export function SeferDetay({ sefer: s, adlar, yazabilir, mesgul, duzenle, durumD
       <div className="kz" data-testid="net-kar"><span>{d.netKar}</span><b className={t.kar < 0 ? 'neg' : 'altin'}>{paraYaz(t.kar, pb)}</b></div>
 
       <div className="hz">
-        <button type="button" className="btn" disabled title={d.yakinda}>{d.ladelist}</button>
-        <button type="button" className="btn" disabled title={d.yakinda}>{d.cmr(s.yukler.length)}</button>
+        <button type="button" className="btn" onClick={() => belgeAc('ladelist')}>{d.ladelist}</button>
+        <button type="button" className="btn" onClick={() => belgeAc('cmr')}>{d.cmr(s.yukler.length)}</button>
         <button type="button" className="btn" disabled title={d.yakinda}>{d.plan}</button>
       </div>
 

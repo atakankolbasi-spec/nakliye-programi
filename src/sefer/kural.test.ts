@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seferKar, seferSatis } from '../alan/hesap'
-import { bosSefer, bosYuk, kayittanSefer, noSayisi, noYaz, olcuYaz, sayiOku, sayiYaz, seferDogrula, seferTemizle, seferToplami } from './kural'
+import { bosSefer, bosYuk, kayittanSefer, noSayisi, noYaz, olcuYaz, sayiOku, sayiYaz, seferDogrula, seferTemizle, seferToplami, cmrNoYaz, ladelistNo } from './kural'
 import type { SeferGirdi, YukGirdi } from './tipler'
 
 const BUGUN = '2026-12-28'
@@ -115,12 +115,12 @@ describe('sefer numarası ve ortak biçim', () => {
   })
   it('kayıt, pano ve liste hesaplarının biçimine çevrilir; toplamlar aynı kalır', () => {
     const g = sefer({ paraBirimi: 'EUR', kur: 36, km: 3100, dorseId: 'd1', masraf: { yakit: 900, yol: 0, surucu: 400, diger: 0 }, yukler: [yuk({ id: 'y1', palet: 14 })] })
-    const s = kayittanSefer({ ...g, id: 'x', no: 'SF-1001', silindi: false, yukler: [{ ...g.yukler[0], id: 'y1' }] })
+    const s = kayittanSefer({ ...g, id: 'x', no: 'SF-1001', silindi: false, yukler: [{ ...g.yukler[0], id: 'y1', cmrNo: 'CMR-0001' }] })
     expect(s).toMatchObject({ id: 'x', no: 'SF-1001', km: 3100, arac: { kaynak: 'ozmal', cekiciId: 'c1', dorseId: 'd1', surucuId: 's1' } })
     expect(s.masraflar).toEqual([{ tur: 'yakit', tutar: 900 }, { tur: 'surucu', tutar: 400 }])
     expect(s.yukler[0]).toMatchObject({ id: 'y1', musteriId: 'm1', palet: 14 })
     expect([seferSatis(s), seferKar(s)]).toEqual([seferToplami(g).navlun, seferToplami(g).kar])
-    const t = kayittanSefer({ ...g, aracKaynak: 'tedarikci', tedarikciId: 't1', tedPlaka: '35 OZY 35', tedSurucu: 'Hasan Çelik', alisNavlunu: 1000, km: null, id: 'x', no: 'SF-1', silindi: false, yukler: [{ ...g.yukler[0], id: 'y1' }] })
+    const t = kayittanSefer({ ...g, aracKaynak: 'tedarikci', tedarikciId: 't1', tedPlaka: '35 OZY 35', tedSurucu: 'Hasan Çelik', alisNavlunu: 1000, km: null, id: 'x', no: 'SF-1', silindi: false, yukler: [{ ...g.yukler[0], id: 'y1', cmrNo: 'CMR-0001' }] })
     expect(t.arac).toEqual({ kaynak: 'tedarikci', tedarikciId: 't1', plaka: '35 OZY 35', surucuAdi: 'Hasan Çelik', alisNavlunu: 1000 })
     expect('km' in t).toBe(false)
   })
@@ -139,6 +139,17 @@ describe('formdaki sayılar', () => {
   it('kur dört haneye yuvarlanır; sıfıra yuvarlanan kur reddedilir', () => {
     expect(seferTemizle(sefer({ paraBirimi: 'EUR', kur: 36.52549 })).kur).toBe(36.5255)
     expect(seferDogrula(sefer({ paraBirimi: 'EUR', kur: 0.00004 })).kur).toBe('kur')
+  })
+  it('belge numaraları: CMR sırası dört haneli yazılır, Ladelist sefer numarasını taşır', () => {
+    expect([cmrNoYaz(1), cmrNoYaz(47), cmrNoYaz(12345)]).toEqual(['CMR-0001', 'CMR-0047', 'CMR-12345'])
+    expect([ladelistNo('SF-1001'), ladelistNo('S-2412')]).toEqual(['LL-1001', 'LL-2412'])
+  })
+  it('adresler ve ambalaj kırpılır; sınırı aşan reddedilir', () => {
+    const t = seferTemizle(sefer({ yukler: [yuk({ gondericiAdres: '  OSB  12. Cad. ', aliciAdres: ' Havenstraat 5 ', ambalaj: ' Palet ' })] })).yukler[0]
+    expect([t.gondericiAdres, t.aliciAdres, t.ambalaj]).toEqual(['OSB 12. Cad.', 'Havenstraat 5', 'Palet'])
+    expect(seferDogrula(sefer({ yukler: [yuk({ gondericiAdres: 'a'.repeat(200), aliciAdres: 'a'.repeat(200), ambalaj: 'a'.repeat(40) })] }))).toEqual({})
+    expect(seferDogrula(sefer({ yukler: [yuk({ gondericiAdres: 'a'.repeat(201), aliciAdres: 'a'.repeat(201), ambalaj: 'a'.repeat(41) })] })))
+      .toEqual({ 'yuk.0.gondericiAdres': 'uzun', 'yuk.0.aliciAdres': 'uzun', 'yuk.0.ambalaj': 'uzun' })
   })
   it('boş alan sıfırdır; sayı olmayan metin geçersizdir', () => {
     expect(sayiOku('')).toBe(0)

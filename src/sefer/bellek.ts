@@ -1,7 +1,7 @@
 import type { Sefer } from '../alan/tipler'
 import type { Depo } from '../oturum/bellek'
 import { OturumHatasi, type HataKodu } from '../oturum/tipler'
-import { ILK_SEFER_NO, noSayisi, noYaz, seferDogrula, seferTemizle } from './kural'
+import { cmrNoYaz, ILK_SEFER_NO, noSayisi, noYaz, seferDogrula, seferTemizle } from './kural'
 import type { SeferGirdi, SeferKaydi, SeferKaynagi, YukKaydi } from './tipler'
 
 export interface SeferKimligi {
@@ -11,6 +11,8 @@ export interface SeferKimligi {
 }
 type Durum = Record<string, SeferKaydi[]>
 const ANAHTAR = 'nakliye-sefer-v1'
+/** Firmaların son verdiği CMR sırası (firma kimliği → sayı). */
+const SAYAC_ANAHTARI = 'nakliye-cmr-v1'
 const at = (kod: HataKodu): never => {
   throw new OturumHatasi(kod)
 }
@@ -26,8 +28,8 @@ export function seferdenKayit(s: Sefer): SeferKaydi {
     aracKaynak: s.arac.kaynak, cekiciId: oz?.cekiciId ?? '', dorseId: oz?.dorseId ?? '', surucuId: oz?.surucuId ?? '',
     tedarikciId: ted?.tedarikciId ?? '', tedPlaka: ted?.plaka ?? '', tedSurucu: ted?.surucuAdi ?? '', alisNavlunu: ted?.alisNavlunu ?? 0,
     masraf, not: '',
-    yukler: s.yukler.map((y) => ({
-      id: y.id, musteriId: y.musteriId, yuklemeYeri: y.yuklemeYeri, yuklemeTarihi: y.yuklemeTarihi, teslimYeri: y.teslimYeri, teslimTarihi: y.teslimTarihi,
+    yukler: s.yukler.map((y, i) => ({
+      id: y.id, cmrNo: `${cmrNoYaz(noSayisi(s.no))}-${i + 1}`, gondericiAdres: '', aliciAdres: '', ambalaj: '', musteriId: y.musteriId, yuklemeYeri: y.yuklemeYeri, yuklemeTarihi: y.yuklemeTarihi, teslimYeri: y.teslimYeri, teslimTarihi: y.teslimTarihi,
       navlun: y.navlun, vadeGun: y.vadeGun, palet: y.palet ?? 0, kg: y.kg ?? 0, m3: y.m3 ?? 0, ldm: y.ldm ?? 0, gonderici: '', alici: '', malCinsi: '',
     })),
   }
@@ -60,11 +62,29 @@ export function bellekSeferler(depo: Depo | undefined, kim: SeferKimligi, tohum:
     if (Object.keys(seferDogrula(g)).length > 0) at('gecersiz_kayit')
     return seferTemizle(g)
   }
-  /** Kimliği gelen yük bu seferin olmalı; gelmeyene yeni kimlik verilir. */
+  /** Kimliği gelen yük bu seferin olmalı ve CMR numarasını korur; gelmeyene yeni kimlik ve sıradaki numara verilir. */
+  let sayacBellek: Record<string, number> = {}
+  /** Firmanın sıradaki CMR numarası; çıkarılan yükün numarası yeniden kullanılmaz. */
+  const siradakiCmr = (): number => {
+    let sayac = sayacBellek
+    try {
+      const ham = depo?.getItem(SAYAC_ANAHTARI)
+      const o: unknown = ham ? JSON.parse(ham) : null
+      if (o && typeof o === 'object' && !Array.isArray(o)) sayac = o as Record<string, number>
+    } catch {
+      // Bozuk kayıt: bellekteki sayaçla devam edilir.
+    }
+    const son = (Number(sayac[kim.firmaId]) || 0) + 1
+    sayacBellek = { ...sayac, [kim.firmaId]: son }
+    depo?.setItem(SAYAC_ANAHTARI, JSON.stringify(sayacBellek))
+    return son
+  }
   const yukleriKur = (g: SeferGirdi, eski: YukKaydi[]): YukKaydi[] =>
     g.yukler.map((y) => {
-      if (y.id && !eski.some((e) => e.id === y.id)) at('gecersiz_kayit')
-      return { ...y, id: y.id ?? crypto.randomUUID() }
+      const onceki = y.id ? eski.find((e) => e.id === y.id) : undefined
+      if (y.id && !onceki) at('gecersiz_kayit')
+      if (onceki) return { ...y, id: onceki.id, cmrNo: onceki.cmrNo }
+      return { ...y, id: crypto.randomUUID(), cmrNo: cmrNoYaz(siradakiCmr()) }
     })
   const degistir = (idler: string[], is: (s: SeferKaydi) => void) => {
     if (!kim.yazabilir) at('yetki_yok')

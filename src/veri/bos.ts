@@ -9,6 +9,8 @@ export function bosKaynak(oturum: Oturum): VeriKaynagi {
     bugun: yerelBugun,
     firma: async () => ({
       ad: oturum.firma?.ad ?? '',
+      adres: oturum.firma?.adres ?? '',
+      telefon: oturum.firma?.telefon ?? '',
       kullanici: oturum.kullanici.adSoyad,
       rol: oturum.rol ? tr.rol[oturum.rol] : '',
     }),

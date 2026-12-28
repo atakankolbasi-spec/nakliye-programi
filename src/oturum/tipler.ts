@@ -12,6 +12,9 @@ export interface Firma {
   durum: FirmaDurumu
   /** ISO gün; bu gün dahil yazılabilir. */
   denemeBitis: string
+  /** Belge başlığında yazılır; boş olabilir. */
+  adres: string
+  telefon: string
 }
 export interface Oturum {
   kullanici: Kullanici
@@ -74,6 +77,8 @@ export interface OturumKaynagi {
   sifreSifirlamaIste(eposta: string): Promise<void>
   sifreDegistir(yeni: string): Promise<void>
   firmaKur(firmaAdi: string, adSoyad: string): Promise<Oturum>
+  /** Belge başlığındaki adres ve telefon. Yalnızca yönetici değiştirir. */
+  firmaBilgisiGuncelle(adres: string, telefon: string): Promise<Oturum>
   uyeler(): Promise<Uye[]>
   rolDegistir(kullaniciId: string, rol: Rol): Promise<void>
   uyeCikar(kullaniciId: string): Promise<void>

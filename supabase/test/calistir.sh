@@ -6,12 +6,17 @@ DB=nakliye_test
 psql -q -d postgres -c "drop database if exists $DB" -c "create database $DB"
 export PGDATABASE=$DB PGOPTIONS='--client-min-messages=warning'
 psql -q -v ON_ERROR_STOP=1 -f supabase/test/00_supabase_taklit.sql
-for f in supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -f "$f"; done
+for f in supabase/migrations/*.sql; do
+  # 0005 mevcut kayıtları numaralar; bunu denemek için ondan önce eski düzende kayıt eklenir.
+  if [[ "$f" == *0005_belgeler.sql ]]; then psql -q -v ON_ERROR_STOP=1 -f supabase/test/0005_oncesi.sql; fi
+  psql -q -v ON_ERROR_STOP=1 -f "$f"
+done
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/testler.sql | grep -v '^$'
 
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/cariler.sql | grep -v '^$'
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/filo.sql | grep -v '^$'
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/seferler.sql | grep -v '^$'
+psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/belgeler.sql | grep -v '^$'
 
 # Yarış testi: yöneticiliği az önce alınan kişinin, kilitte bekleyen işlemi tamamlanmamalı.
 psql -q -v ON_ERROR_STOP=1 <<'SQL'

@@ -34,6 +34,9 @@ interface FormYuk {
   gonderici: string
   alici: string
   malCinsi: string
+  gondericiAdres: string
+  aliciAdres: string
+  ambalaj: string
 }
 interface Form {
   tur: SeferTuru
@@ -60,7 +63,7 @@ let sayac = 0
 const yukForm = (y: YukGirdi): FormYuk => ({
   anahtar: `y${++sayac}`, id: y.id, musteriId: y.musteriId, yuklemeYeri: y.yuklemeYeri, yuklemeTarihi: y.yuklemeTarihi, teslimYeri: y.teslimYeri, teslimTarihi: y.teslimTarihi,
   navlun: sayiYaz(y.navlun), vadeGun: String(y.vadeGun), palet: sayiYaz(y.palet), kg: sayiYaz(y.kg), m3: sayiYaz(y.m3), ldm: sayiYaz(y.ldm),
-  gonderici: y.gonderici, alici: y.alici, malCinsi: y.malCinsi,
+  gonderici: y.gonderici, alici: y.alici, malCinsi: y.malCinsi, gondericiAdres: y.gondericiAdres, aliciAdres: y.aliciAdres, ambalaj: y.ambalaj,
 })
 const formKur = (g: SeferGirdi): Form => ({
   tur: g.tur, durum: g.durum, paraBirimi: g.paraBirimi, kur: g.paraBirimi === 'TRY' ? '' : sayiYaz(g.kur), km: sayiYaz(g.km),
@@ -76,7 +79,7 @@ export const formdanGirdi = (x: Form): SeferGirdi => ({
   yukler: x.yukler.map((y) => ({
     ...(y.id ? { id: y.id } : {}), musteriId: y.musteriId, yuklemeYeri: y.yuklemeYeri, yuklemeTarihi: y.yuklemeTarihi, teslimYeri: y.teslimYeri, teslimTarihi: y.teslimTarihi,
     navlun: sayiOku(y.navlun), vadeGun: y.vadeGun.trim() === '' ? 30 : sayiOku(y.vadeGun), palet: sayiOku(y.palet), kg: sayiOku(y.kg), m3: sayiOku(y.m3, true), ldm: sayiOku(y.ldm, true),
-    gonderici: y.gonderici, alici: y.alici, malCinsi: y.malCinsi,
+    gonderici: y.gonderici, alici: y.alici, malCinsi: y.malCinsi, gondericiAdres: y.gondericiAdres, aliciAdres: y.aliciAdres, ambalaj: y.ambalaj,
   })),
 })
 /** Hesap için: okunamayan sayıları sıfır sayar (yazarken toplamlar kaybolmasın). */
@@ -111,7 +114,7 @@ export function SeferKarti({ sefer, bugun, cariler, araclar, suruculer, kapatIst
   const [mesgul, setMesgul] = useState(false)
   const [ilkHal] = useState(() => JSON.stringify(x))
   /** Belge bilgileri açık olan yükler. Yazarken kendiliğinden kapanmasın diye ayrı tutulur. */
-  const [acikBelge, setAcikBelge] = useState(() => new Set(x.yukler.filter((y) => y.gonderici || y.alici || y.malCinsi).map((y) => y.anahtar)))
+  const [acikBelge, setAcikBelge] = useState(() => new Set(x.yukler.filter((y) => y.gonderici || y.alici || y.malCinsi || y.gondericiAdres || y.aliciAdres || y.ambalaj).map((y) => y.anahtar)))
   const kirli = JSON.stringify(x) !== ilkHal
 
   const temizle = () => {
@@ -265,13 +268,16 @@ export function SeferKarti({ sefer, bugun, cariler, araclar, suruculer, kapatIst
               {sayi(f.m3, y.m3, a('m3'), (v) => yukYaz(i, 'm3', v))}
               {sayi(f.ldm, y.ldm, a('ldm'), (v) => yukYaz(i, 'ldm', v))}
             </div>
-            <details open={acikBelge.has(y.anahtar) || !!(hatalar[a('gonderici')] || hatalar[a('alici')] || hatalar[a('malCinsi')] || hatalar[a('vadeGun')])}
+            <details open={acikBelge.has(y.anahtar) || !!(hatalar[a('gonderici')] || hatalar[a('alici')] || hatalar[a('malCinsi')] || hatalar[a('vadeGun')] || hatalar[a('gondericiAdres')] || hatalar[a('aliciAdres')] || hatalar[a('ambalaj')])}
               onToggle={(e) => { const acik = e.currentTarget.open; setAcikBelge((o) => { const n = new Set(o); if (acik) n.add(y.anahtar); else n.delete(y.anahtar); return n }) }}>
               <summary>{f.belgeBilgisi}</summary>
               <div className="yk-yer">
                 <Alan etiket={f.gonderici} value={y.gonderici} hata={hata(a('gonderici'))} autoComplete="off" onChange={(e) => yukYaz(i, 'gonderici', e.target.value)} />
+                <Alan etiket={f.gondericiAdres} value={y.gondericiAdres} hata={hata(a('gondericiAdres'))} autoComplete="off" onChange={(e) => yukYaz(i, 'gondericiAdres', e.target.value)} />
                 <Alan etiket={f.alici} value={y.alici} hata={hata(a('alici'))} autoComplete="off" onChange={(e) => yukYaz(i, 'alici', e.target.value)} />
+                <Alan etiket={f.aliciAdres} value={y.aliciAdres} hata={hata(a('aliciAdres'))} autoComplete="off" onChange={(e) => yukYaz(i, 'aliciAdres', e.target.value)} />
                 <Alan etiket={f.malCinsi} value={y.malCinsi} hata={hata(a('malCinsi'))} autoComplete="off" onChange={(e) => yukYaz(i, 'malCinsi', e.target.value)} />
+                <Alan etiket={f.ambalaj} value={y.ambalaj} hata={hata(a('ambalaj'))} autoComplete="off" placeholder={f.ambalajOrnek} onChange={(e) => yukYaz(i, 'ambalaj', e.target.value)} />
                 <Alan etiket={f.vade} value={y.vadeGun} hata={hata(a('vadeGun'))} inputMode="numeric" autoComplete="off" onChange={(e) => yukYaz(i, 'vadeGun', e.target.value)} />
               </div>
             </details>

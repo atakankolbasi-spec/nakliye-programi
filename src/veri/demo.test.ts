@@ -8,7 +8,7 @@ describe('demo veri kaynağı', () => {
   it('en az 60 sefer, 12 çekici ve örnek firma içerir', async () => {
     expect((await k.seferler({ sayfaBoyu: 0 })).toplam).toBeGreaterThanOrEqual(60)
     expect((await k.araclar()).filter((a) => a.tur === 'cekici')).toHaveLength(12)
-    expect(await k.firma()).toEqual({ ad: 'ÖRNEK LOJİSTİK A.Ş.', kullanici: 'Ahmet Yıldız', rol: 'Yönetici' })
+    expect(await k.firma()).toEqual({ ad: 'ÖRNEK LOJİSTİK A.Ş.', kullanici: 'Ahmet Yıldız', rol: 'Yönetici', adres: 'Ostim OSB 12. Cad. No 4 Ankara', telefon: '0312 555 01 01' })
   })
   it('varsayılan sayfa 8 satırdır ve yeniden eskiye sıralıdır', async () => {
     const s = await k.seferler()

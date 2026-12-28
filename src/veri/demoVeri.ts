@@ -2,7 +2,7 @@ import type { Arac, Cari, Masraf, Sefer, SeferDurumu, SeferTuru, Surucu, Yuk } f
 
 /** Demo verisinin "bugün"ü. Bütün örnek tarihler buna göre yazılmıştır. */
 export const DEMO_BUGUN = '2026-12-26'
-export const DEMO_FIRMA = { ad: 'ÖRNEK LOJİSTİK A.Ş.', kullanici: 'Ahmet Yıldız', rol: 'Yönetici' }
+export const DEMO_FIRMA = { ad: 'ÖRNEK LOJİSTİK A.Ş.', kullanici: 'Ahmet Yıldız', rol: 'Yönetici', adres: 'Ostim OSB 12. Cad. No 4 Ankara', telefon: '0312 555 01 01' }
 
 export const cariler: Cari[] = [
   { id: 'm-aras', ad: 'Aras Tekstil', tur: 'musteri' },

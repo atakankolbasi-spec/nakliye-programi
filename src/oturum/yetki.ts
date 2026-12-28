@@ -38,3 +38,11 @@ export const adGecerli = (s: string): boolean => {
   return n >= 2 && n <= 120
 }
 export const epostaSade = (s: string): string => s.trim().toLowerCase()
+
+export const FIRMA_SINIRI = { adres: 200, telefon: 40 }
+/** Belge başlığındaki adres ve telefonu kırpar; sınırı aşıyorsa null. (supabase/migrations/0005_belgeler.sql) */
+export function firmaBilgisiTemizle(adres: string, telefon: string): { adres: string; telefon: string } | null {
+  const a = adres.replace(/\s+/g, ' ').trim()
+  const t = telefon.replace(/\s+/g, ' ').trim()
+  return a.length <= FIRMA_SINIRI.adres && t.length <= FIRMA_SINIRI.telefon ? { adres: a, telefon: t } : null
+}

@@ -21,6 +21,10 @@ export interface YukGirdi {
   gonderici: string
   alici: string
   malCinsi: string
+  /** Belgede adın altına yazılan adresler ve CMR'deki ambalaj türü (Palet, Koli…); boş olabilir. */
+  gondericiAdres: string
+  aliciAdres: string
+  ambalaj: string
 }
 export interface SeferMasrafi {
   yakit: number
@@ -50,6 +54,8 @@ export interface SeferGirdi {
 }
 export interface YukKaydi extends YukGirdi {
   id: string
+  /** Firmaya özel CMR numarası: CMR-0001… Yük eklenirken verilir, değişmez. */
+  cmrNo: string
 }
 export interface SeferKaydi extends SeferGirdi {
   id: string

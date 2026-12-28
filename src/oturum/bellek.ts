@@ -9,7 +9,7 @@ import {
   type Rol,
   type Uye,
 } from './tipler'
-import { adGecerli, epostaGecerli, epostaSade, gunEkle, sifreGecerli, yerelBugun } from './yetki'
+import { adGecerli, epostaGecerli, epostaSade, gunEkle, sifreGecerli, yerelBugun, firmaBilgisiTemizle } from './yetki'
 
 /** localStorage'ın kullandığımız kısmı. */
 export type Depo = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -52,7 +52,9 @@ export function bellekOturum(depo?: Depo, bugun: () => string = yerelBugun): Otu
     const k = d.kullanicilar.find((x) => x.id === d.aktif)
     if (!k) return null
     const u = d.uyeler.find((x) => x.kullaniciId === k.id)
-    const firma = u ? (d.firmalar.find((f) => f.id === u.firmaId) ?? null) : null
+    const ham = u ? (d.firmalar.find((f) => f.id === u.firmaId) ?? null) : null
+    // Eski sürümde kaydedilmiş firmada adres ve telefon yoktur.
+    const firma = ham ? { ...ham, adres: ham.adres ?? '', telefon: ham.telefon ?? '' } : null
     return {
       kullanici: { id: k.id, eposta: k.eposta, adSoyad: u?.adSoyad ?? k.adSoyad },
       firma,
@@ -76,7 +78,7 @@ export function bellekOturum(depo?: Depo, bugun: () => string = yerelBugun): Otu
   const firmaEkle = (d: Durum, kullaniciId: string, firmaAdi: string, adSoyad: string) => {
     if (!adGecerli(firmaAdi) || !adGecerli(adSoyad)) at('gecersiz_ad')
     if (d.uyeler.some((u) => u.kullaniciId === kullaniciId)) at('zaten_uye')
-    const firma: Firma = { id: kimlik(), ad: firmaAdi.trim(), durum: 'deneme', denemeBitis: gunEkle(bugun(), 14) }
+    const firma: Firma = { id: kimlik(), ad: firmaAdi.trim(), durum: 'deneme', denemeBitis: gunEkle(bugun(), 14), adres: '', telefon: '' }
     d.firmalar.push(firma)
     d.uyeler.push({ firmaId: firma.id, kullaniciId, rol: 'yonetici', adSoyad: adSoyad.trim() })
   }
@@ -138,6 +140,14 @@ export function bellekOturum(depo?: Depo, bugun: () => string = yerelBugun): Otu
     async firmaKur(firmaAdi, adSoyad) {
       const d = oku()
       firmaEkle(d, ben(d).id, firmaAdi, adSoyad)
+      yaz(d)
+      return oturum(d) as Oturum
+    },
+    async firmaBilgisiGuncelle(adres, telefon) {
+      const d = oku()
+      const y = yonetici(d)
+      const temiz = firmaBilgisiTemizle(adres, telefon) ?? at('gecersiz_kayit')
+      Object.assign(d.firmalar.find((f) => f.id === y.firmaId) ?? at('yetki_yok'), temiz)
       yaz(d)
       return oturum(d) as Oturum
     },

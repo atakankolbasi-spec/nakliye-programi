@@ -11,7 +11,7 @@ import {
   type Rol,
   type Uye,
 } from './tipler'
-import { adGecerli, epostaGecerli, sifreGecerli } from './yetki'
+import { adGecerli, epostaGecerli, firmaBilgisiTemizle, sifreGecerli } from './yetki'
 
 type HamHata = { message?: string; code?: string; status?: number } | null | undefined
 
@@ -51,7 +51,7 @@ export function hataCevir(h: HamHata): OturumHatasi {
 interface UyelikSatiri {
   rol: Rol
   ad_soyad: string
-  firmalar: { id: string; ad: string; durum: FirmaDurumu; deneme_bitis: string } | null
+  firmalar: { id: string; ad: string; durum: FirmaDurumu; deneme_bitis: string; adres: string; telefon: string } | null
 }
 
 /** Gerçek oturum: Supabase Auth + veritabanındaki firma/üye/davet kuralları. */
@@ -67,13 +67,13 @@ export function supabaseOturum(url: string, anahtar: string, sb: SupabaseClient 
   const oturumKur = async (k: User): Promise<Oturum> => {
     const { data, error } = await sb
       .from('firma_uyeleri')
-      .select('rol, ad_soyad, firmalar(id, ad, durum, deneme_bitis)')
+      .select('rol, ad_soyad, firmalar(id, ad, durum, deneme_bitis, adres, telefon)')
       .eq('kullanici_id', k.id)
       .maybeSingle()
     if (error) throw hataCevir(error)
     const u = data as unknown as UyelikSatiri | null
     const f = u?.firmalar
-    const firma: Firma | null = f ? { id: f.id, ad: f.ad, durum: f.durum, denemeBitis: f.deneme_bitis } : null
+    const firma: Firma | null = f ? { id: f.id, ad: f.ad, durum: f.durum, denemeBitis: f.deneme_bitis, adres: f.adres, telefon: f.telefon } : null
     const adSoyad = u?.ad_soyad ?? (typeof k.user_metadata?.ad_soyad === 'string' ? k.user_metadata.ad_soyad : '')
     return { kullanici: { id: k.id, eposta: k.email ?? '', adSoyad }, firma, rol: firma && u ? u.rol : null }
   }
@@ -135,6 +135,15 @@ export function supabaseOturum(url: string, anahtar: string, sb: SupabaseClient 
     async firmaKur(firmaAdi, adSoyad) {
       const k = await kullanici()
       await rpc('firma_olustur', { p_firma_adi: firmaAdi, p_ad_soyad: adSoyad })
+      return oturumKur(k)
+    },
+    async firmaBilgisiGuncelle(adres, telefon) {
+      const k = await kullanici()
+      const temiz = firmaBilgisiTemizle(adres, telefon) ?? at('gecersiz_kayit')
+      // Kural gereği değişmeyen satır hata vermez, boş döner; bunu "yetki yok" sayarız.
+      const { data, error } = await sb.from('firmalar').update(temiz).not('id', 'is', null).select('id')
+      if (error) throw hataCevir(error)
+      if ((data ?? []).length !== 1) at('yetki_yok')
       return oturumKur(k)
     },
     async uyeler(): Promise<Uye[]> {

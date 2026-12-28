@@ -21,6 +21,7 @@ const yollar = {
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
   undo: <path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12h-2" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  yazdir: <><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3" /><path d="M7 14h10v7H7z" /></>,
   check: <path d="M5 12.500l4.500 4.500L19 7" />,
   clock: <><circle cx="12" cy="12" r="8.500" /><path d="M12 7.500V12l3 2" /></>,
   wrench: <path d="M14.500 6.500a4 4 0 0 0-5.200 5.200L4 17v3h3l5.300-5.300a4 4 0 0 0 5.200-5.200l-2.500 2.500-2-2z" />,
