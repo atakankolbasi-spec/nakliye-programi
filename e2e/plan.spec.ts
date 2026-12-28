@@ -222,6 +222,7 @@ test('tek yük ve ölçüsü girilmemiş yük: ok yok, plan boş görünür; yal
   await expect(sira(page).first()).toContainText('3,50 m')
   await expect(plan(page).getByTestId('plan-dolu')).toHaveText('3,50 m dolu')
   await expect(plan(page).getByTestId('plan-uc')).toHaveText('13,60 m')
+  await expect(plan(page).getByTestId('plan-bas')).toHaveText('0 m')
   // Paletsiz 3,50 m'lik yük üç sırayı (9 yer) kaplar.
   expect(await yerler(izgara(page))).toBe('1'.repeat(9) + '.'.repeat(24))
   await expect(plan(page).getByTestId('plan-palet')).toContainText('9 / 33')
@@ -283,6 +284,33 @@ test('çok yüklü seferde plan çıktısı yatay A4 kalır, tablo sonraki sayfa
   expect(new Set(kutular)).toEqual(new Set(['842x595']))
   await page.emulateMedia({ media: 'print' })
   await expect(plan(page).getByTestId('plan-kagit').locator('tbody tr')).toHaveCount(17)
+})
+
+test('boş ve az dolu planda ölçü yazısı çubuğun içinde kalır', async ({ page }) => {
+  await kayitOl(page)
+  await ornekSefer(page, [{ ...cam, palet: '', kg: '', m3: '', ldm: '' }])
+  await planAc(page)
+  const icinde = async () => {
+    const [cubuk, dolu] = await Promise.all([plan(page).locator('.plan-cetvel').boundingBox(), plan(page).getByTestId('plan-dolu').boundingBox()])
+    expect(dolu!.x).toBeGreaterThanOrEqual(cubuk!.x - 0.5)
+    expect(dolu!.x + dolu!.width).toBeLessThanOrEqual(cubuk!.x + cubuk!.width + 0.5)
+  }
+  await expect(plan(page).getByTestId('plan-dolu')).toHaveText('0,00 m dolu')
+  await expect(plan(page).getByTestId('plan-bas')).toHaveText('')
+  await icinde()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await icinde()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+})
+
+test('demo: örnek seferlerin planı dolu görünür', async ({ page }) => {
+  await page.goto('/demo/seferler')
+  await page.getByRole('button', { name: 'S-2410 numaralı seferi aç' }).click()
+  await page.getByTestId('sefer-detay').getByRole('button', { name: 'Yükleme Planı', exact: true }).click()
+  const pl = page.getByRole('dialog', { name: 'S-2410 yükleme planı' })
+  await expect(pl.getByTestId('plan-palet')).toContainText('30 / 33')
+  await expect(pl.getByTestId('plan-sira').locator('li')).toHaveCount(3)
+  await expect(pl.getByTestId('plan-uygun')).toBeVisible()
 })
 
 test('roller: görüntüleyici planı görür ama sırayı değiştiremez; operasyon değiştirir; başka firma göremez', async ({ page }) => {
