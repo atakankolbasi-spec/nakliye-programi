@@ -10,6 +10,7 @@ export const urunAdi = 'ÜRÜN ADI'
 export const tr = {
   menu: {
     baslik: 'Ana menü',
+    altBaslik: 'Operasyon Platformu',
     pano: 'Ana Pano',
     seferler: 'Seferler',
     cariler: 'Cariler',

@@ -15,6 +15,16 @@ export function Kabuk({ kok = '', demo = false }: { kok?: string; demo?: boolean
   const durum = firma ? denemeDurumu(firma, yerelBugun()) : null
   return (
     <KokBaglami.Provider value={kok}>
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+        <defs>
+          <linearGradient id="altin" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fff3d4" />
+            <stop offset=".38" stopColor="#e9c68c" />
+            <stop offset=".7" stopColor="#b98a4a" />
+            <stop offset="1" stopColor="#f3dcae" />
+          </linearGradient>
+        </defs>
+      </svg>
       <UstMenu demo={demo} />
       {demo && (
         <div className="serit">

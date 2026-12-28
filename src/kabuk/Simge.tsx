@@ -1,4 +1,11 @@
 const yollar = {
+  // Sol menünün dolu, altın simgeleri (dolgu rengi Kabuk'taki "altin" geçişinden gelir).
+  mEv: <path className="dolu" d="M12 2.5 1.8 11.2h2.7V21h5.7v-6h3.6v6h5.7v-9.8h2.7z" />,
+  mTir: <g className="dolu"><path d="M1.5 5.5H14v11H1.5zM15 8.5h4.3l3.2 4v4H15z" /><circle cx="6" cy="18" r="2.3" stroke="#0b0c0f" /><circle cx="18.5" cy="18" r="2.3" stroke="#0b0c0f" /></g>,
+  mKisiler: <g className="dolu"><circle cx="8.5" cy="8" r="3.6" /><circle cx="17" cy="9" r="2.9" /><path d="M1.3 20.5c.5-4.7 3.4-6.8 7.2-6.8s6.7 2.1 7.2 6.8z" /><path d="M17.3 20.5c-.1-2.3-.8-4.2-2.1-5.5 3.9-.6 6.9 1.300 7.600 5.500z" /></g>,
+  mKamyon: <g className="dolu"><path fillRule="evenodd" d="M5.5 3h13A1.5 1.5 0 0 1 20 4.500V18H4V4.500A1.500 1.500 0 0 1 5.500 3zM6.500 6v5.500h11V6zM6 13.500v2h3v-2zM15 13.500v2h3v-2z" /><path d="M4.500 19h4v2.500h-4zM15.500 19h4v2.500h-4z" /></g>,
+  mSofor: <g className="dolu"><circle cx="12" cy="8" r="4.2" /><path d="M3.3 21.5c.7-5.2 4.3-7.7 8.7-7.7s8 2.500 8.700 7.700z" /></g>,
+  mGrafik: <path className="dolu" d="M3 13h4v8H3zM10 8h4v13h-4zM17 3h4v18h-4z" />,
   home: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   box: <><path d="M21 8l-9-5-9 5v8l9 5 9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></>,
   users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.900 2 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18.500 14.800c1.700.800 2.700 2.600 3 5.200" /></>,

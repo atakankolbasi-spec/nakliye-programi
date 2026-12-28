@@ -1,0 +1,74 @@
+/* Yeni görünüm katmanı: sol menü, altın çerçeveli kutular, büyük yazı. tema.css'in üstüne biner. */
+:root{--g:#d9b27a;--g2:#f0d6a8;--g3:#f6e2bd;--cerceve:linear-gradient(135deg,#f3dcae 0,#7a5f36 22%,#2b2823 50%,#6b5330 78%,#e3c08a 100%)}
+body{font-size:14.5px;letter-spacing:.03em;background-color:#050608;background-image:radial-gradient(900px 500px at 100% 0,rgba(217,160,90,.10),transparent 60%)}
+
+/* altın çerçeve */
+.card{border:1px solid transparent;border-radius:14px;
+  background:linear-gradient(180deg,rgba(24,25,29,.96),rgba(9,10,12,.98)) padding-box,var(--cerceve) border-box;
+  box-shadow:0 22px 50px -24px rgba(0,0,0,.9),0 0 34px -18px rgba(240,190,110,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+.hero{border:1px solid transparent;border-radius:16px;
+  background:radial-gradient(520px 260px at 74% 78%,rgba(255,170,80,.26),transparent 70%) padding-box,linear-gradient(90deg,#0c0e11 30%,#14110b) padding-box,var(--cerceve) border-box}
+.hero .selam{background:linear-gradient(180deg,#fff,#e9dcc4);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:40px;letter-spacing:.02em}
+.hero .oz{font-size:15px;color:#e3e5e8}.hero .et{font-size:13px}
+
+/* düğmeler */
+.btn{border-radius:9px;height:42px;font-weight:800;font-size:14px;letter-spacing:.05em;color:#f1f2f4;border:1px solid transparent;
+  background:linear-gradient(180deg,rgba(28,26,22,.95),rgba(10,10,11,.95)) padding-box,linear-gradient(135deg,#f3dcae,#6b5330 45%,#e3c08a) border-box}
+.btn.gold{color:#1b1408;border:1px solid transparent;background:linear-gradient(180deg,#f6dfb2,#c9995a) padding-box,linear-gradient(135deg,#fff3d4,#a87a3c) border-box;
+  box-shadow:0 0 34px -8px rgba(240,190,110,.75),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn.kirmizi{color:var(--red);background:linear-gradient(180deg,rgba(28,22,22,.95),rgba(10,10,11,.95)) padding-box,linear-gradient(135deg,rgba(255,93,115,.8),rgba(255,93,115,.3)) border-box}
+.btn.kare{width:42px}
+.btn[aria-pressed=true]{color:var(--g3);background:linear-gradient(180deg,rgba(60,50,36,.95),rgba(24,21,17,.95)) padding-box,linear-gradient(135deg,#f6e2bd,#8a6a3c 40%,#f0d6a8) border-box}
+.seg{border-radius:9px;border-color:#6b5330}.seg button{border-radius:6px;font-weight:700;font-size:13px}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:linear-gradient(135deg,#eccf9f,#c79d62);color:#1b1408;box-shadow:none}
+.inp{border-radius:9px}
+
+/* büyük yazı */
+th{font-size:12.5px;color:#f1f2f4;font-weight:700}
+.kpi .l,.kpi.yeni .l,.kpi.kutu .l{font-size:13px;color:#e3e5e8;font-weight:700;letter-spacing:.06em}
+.kpi.yeni .v{font-size:34px}.kpi.kutu .v{font-size:32px}
+.kpi.yeni .ik,.kpi.kutu .ik{color:var(--g2)}
+.av{background:linear-gradient(135deg,#e6c491,#b88a4f);color:#1b1408;font-size:13px}
+
+/* marka */
+.logo{letter-spacing:.1em}
+.logo svg{width:44px;height:18px;flex:none}
+.logo div{background:linear-gradient(180deg,#fff,#d9c7a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo span{color:inherit}
+.logo small{display:none}
+.simge .dolu{fill:url(#altin);stroke:none}
+.menu a[aria-current=page]{color:#fff;background:linear-gradient(180deg,rgba(60,50,36,.95),rgba(24,21,17,.95)) padding-box,linear-gradient(135deg,#f6e2bd,#8a6a3c 40%,#f0d6a8) border-box;border:1px solid transparent;
+  box-shadow:0 0 26px -6px rgba(240,190,110,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.menu a,.menu .pasif{border:1px solid transparent}
+
+/* geniş ekran: sol menü */
+@media (min-width:901px){
+  #root:has(>.top){padding-left:236px}
+  .top{position:fixed;left:0;top:0;bottom:0;width:236px;height:auto;margin:0;z-index:30;border:0;border-right:1px solid #2a2620;border-radius:0;
+    flex-direction:column;align-items:stretch;gap:2px;padding:22px 12px 14px;overflow-y:auto;backdrop-filter:none;-webkit-backdrop-filter:none;
+    background:linear-gradient(155deg,rgba(217,178,122,.16) 0,transparent 16%),linear-gradient(335deg,rgba(217,178,122,.12) 0,transparent 14%),linear-gradient(180deg,#0d0e11,#060709)}
+  .logo{flex-direction:column;gap:4px;font-size:24px;text-align:center;padding:4px 0 18px;white-space:normal}
+  .logo svg{width:76px;height:30px}
+  .logo small{display:block;font-size:10.5px;letter-spacing:.2em;color:#b9bdc4;font-weight:500;margin-top:2px;-webkit-text-fill-color:#b9bdc4}
+  .menu{flex-direction:column;margin:0;gap:2px}
+  .menu a,.menu .pasif{height:47px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:700;color:#f1f2f4;gap:12px}
+  .menu .simge{width:26px;height:26px;flex:none}
+  .menu .pasif small{margin-left:auto}
+  .right{margin:auto 0 0;padding:10px 8px;border:1px solid #4a4032;border-radius:10px;gap:10px;flex-direction:row-reverse;justify-content:flex-end;flex-wrap:wrap}
+  .who{display:block;text-align:left;margin:0;min-width:0;flex:1;white-space:normal;overflow-wrap:anywhere}.who b{font-size:13.5px}.who small{font-size:11px}
+  .right .rozet{order:3;width:100%;text-align:center}
+  .hesap-menu{top:auto;bottom:48px;left:0;right:auto}
+  .serit{margin:12px 22px 0}
+}
+@media (min-width:701px) and (max-width:900px){.logo small{display:none}}
+@media (max-width:700px){
+  .menu{border-color:#4a4032}
+  .menu a .simge{width:21px;height:21px}
+  .kpi.yeni .v{font-size:28px}.hero .selam{font-size:28px}
+}
+
+/* sol menü yer kapladığı için tablolar biraz sıkışır; durum etiketi kesilmesin */
+th{padding-left:10px;padding-right:10px}td{padding-left:10px;padding-right:10px}
+.st{min-width:0}
+.card:has(>table),.card:has(>.tablo){overflow-x:auto}
+.fbar .seg{max-width:100%;overflow-x:auto}
