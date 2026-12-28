@@ -36,6 +36,8 @@ select test.hata_bekle('fazla yük reddedilir', format('select public.sefer_bosa
 select test.hata_bekle('başka seferin yükü reddedilir', format('select public.sefer_bosaltma_sirala(%L, array[%L, %L, %L]::uuid[])', :'sf', :'a', :'b', :'d'), 'gecersiz_kayit');
 select test.hata_bekle('boş liste reddedilir', format('select public.sefer_bosaltma_sirala(%L, array[]::uuid[])', :'sf'), 'gecersiz_kayit');
 select test.hata_bekle('liste verilmezse reddedilir', format('select public.sefer_bosaltma_sirala(%L, null)', :'sf'), 'gecersiz_kayit');
+select test.hata_bekle('iç içe liste reddedilir', format('select public.sefer_bosaltma_sirala(%L, array[array[%L, %L, %L]]::uuid[])', :'sf', :'a', :'b', :'c'), 'gecersiz_kayit');
+select test.hata_bekle('tek yüklü seferde iç içe yinelenen liste reddedilir', format('select public.sefer_bosaltma_sirala(%L, array[array[%L, %L]]::uuid[])', :'sf2', :'d', :'d'), 'gecersiz_kayit');
 select test.hata_bekle('olmayan sefer reddedilir', format('select public.sefer_bosaltma_sirala(%L, array[%L]::uuid[])', gen_random_uuid(), :'a'), 'yetki_yok');
 select test.hata_bekle('sefer verilmezse reddedilir', format('select public.sefer_bosaltma_sirala(null, array[%L]::uuid[])', :'a'), 'yetki_yok');
 select test.esit('reddedilen istek sırayı bozmaz', (select string_agg(bosaltma_sira::text, ',' order by sira) from public.sefer_yukleri where sefer_id = :'sf'), '1,2,3');

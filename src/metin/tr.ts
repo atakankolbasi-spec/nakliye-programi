@@ -131,7 +131,7 @@ export const tr = {
       sigiyor: 'Sığıyor', sigmiyor: 'Sığmıyor', uygun: 'Uygun', uygunDegil: 'Uygun değil',
       dolu: (m: string) => `${m} m dolu`, doluSinir: (m: string, sinir: string) => `${m} / ${sinir} m dolu`, bosYer: (n: number) => `Boş · ${n} yer`, palet: (n: number) => `${n} palet`,
       paletYeri: 'Palet yeri', doluUzunluk: 'Dolu uzunluk', uzunluk: 'Uzunluk', agirlik: 'Ağırlık', yukAgirligi: 'Yük ağırlığı', hacim: 'Hacim',
-      yerBos: (n: number) => (n === 0 ? 'Tam dolu' : `${n} yer boş`), paletSigmaz: (n: number) => `${n} palet sığmıyor`,
+      yerBos: (n: number) => (n === 0 ? 'Tam dolu' : `${n} yer boş`), paletSigmaz: (n: number) => `${n} palet yeri eksik`,
       metreBos: (m: string) => `${m} m boş`, metreSigmaz: (m: string) => `${m} m fazla`,
       kgPay: (kg: string) => `${kg} kg pay var`, kgFazla: (kg: string) => `${kg} kg fazla`,
       bosaltma: 'Boşaltma Sırası', yukSayisi: (n: number) => `${n} yük`, olcuYok: 'Ölçü girilmemiş',
@@ -140,7 +140,7 @@ export const tr = {
       ipucu: 'Oklarla sırayı değiştirince plan kendiliğinden yenilenir.',
       kontrol: 'Kontrol',
       inis: 'İniş', musteri: 'Müşteri', uzunlukM: 'Uzunluk m', kagitAciklama: 'kutulardaki sayı iniş sırasıdır',
-      kagitToplam: (n: number) => `Toplam · ${n} yük`,
+      kagitToplam: (n: number) => `Toplam · ${n} yük`, yerOzet: (dolu: number, toplam: number) => `${dolu} / ${toplam} palet yeri`,
     },
     belge: {
       baslik: 'Belgeler', pencere: (no: string) => `${no} belgeleri`, belgeSec: 'Belge', ladelist: 'Ladelist', cmrSekme: (n: number) => `CMR (${n})`,

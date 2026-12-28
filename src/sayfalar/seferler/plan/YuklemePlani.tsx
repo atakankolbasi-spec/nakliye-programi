@@ -18,7 +18,7 @@ const m = (n: number) => olcuYaz(n, 2)
 /** Dorsenin üstten görünümü: 33 palet yeri, önden (solda) arka kapıya (sağda). */
 function Izgara({ plan }: { plan: Plan }) {
   return (
-    <div className="plan-izgara" role="img" aria-label={p.izgaraOzet(Math.min(plan.toplam.palet, DORSE.palet), DORSE.palet)} data-testid="plan-izgara">
+    <div className="plan-izgara" role="img" aria-label={p.izgaraOzet(Math.min(plan.toplam.yer, DORSE.palet), DORSE.palet)} data-testid="plan-izgara">
       {plan.yerler.map((y, i) => (
         <i key={i} className={y ? undefined : 'bosyer'} style={y ? renk(y) : undefined} data-yer={i + 1} data-sira={y?.sira ?? ''}>
           <small>{String(i + 1).padStart(2, '0')}</small>{y && <b>{y.sira}</b>}
@@ -50,9 +50,10 @@ function Yandan({ plan, ad }: { plan: Plan; ad(y: PlanYuku): string }) {
       {kutular.map(({ y, x: kx, gen }) => (
         <g key={y.yuk.id} style={renk(y)} data-sira={y.sira}>
           <rect x={kx + 1.5} y="24" width={Math.max(gen - 3, 1)} height="84" rx="3" className="blok" />
-          {/* Ad yalnızca kutuya sığıyorsa yazılır (büyük harfte harf başına yaklaşık 15 birim). */}
-          {gen > 34 && <text x={kx + gen / 2} y="62" className="no">{(ad(y).length + 4) * 15 < gen ? `${y.sira} · ${ad(y)}` : y.sira}</text>}
-          {gen > 70 && <text x={kx + gen / 2} y="92" className="uz">{m(y.uzunluk)} m</text>}
+          {/* Müşteri adı yalnızca kutuya sığıyorsa yazılır (büyük harfte harf başına yaklaşık 10,5 birim). */}
+          {ad(y).length * 10.5 + 12 < gen && <text x={kx + gen / 2} y="46" className="ad">{ad(y)}</text>}
+          {gen > 34 && <text x={kx + gen / 2} y="74" className="no">{y.sira}</text>}
+          {gen > 70 && <text x={kx + gen / 2} y="98" className="uz">{m(y.uzunluk)} m</text>}
         </g>
       ))}
       {bos > 6 && (
@@ -94,7 +95,8 @@ export function YuklemePlani({ sefer, adlar, belgeAdlari, firma, sirala, kapat }
 
   useEffect(() => {
     const stil = document.createElement('style')
-    stil.textContent = '@page{size:A4 landscape;margin:0}'
+    // Çok yüklü seferde tablo ikinci sayfaya geçebilir; kenar boşluğu sayfada verilir ki her sayfada olsun.
+    stil.textContent = '@page{size:A4 landscape;margin:9mm 10mm}'
     document.head.appendChild(stil)
     document.body.classList.add('evrak-acik')
     kapatDugme.current?.focus()
@@ -128,7 +130,7 @@ export function YuklemePlani({ sefer, adlar, belgeAdlari, firma, sirala, kapat }
   const kisaAd = (y: PlanYuku) => adlar.cari(y.yuk.musteriId)
   const olculer = (y: PlanYuku) => [y.yuk.palet > 0 && p.palet(y.yuk.palet), y.yuk.kg > 0 && `${olcuYaz(y.yuk.kg)} kg`, y.uzunluk > 0 && `${m(y.uzunluk)} m`].filter(Boolean) as string[]
   const kontroller: { ad: string; uygun: boolean; alt: string; deger: string; sinir: string; test: string }[] = [
-    { ad: p.paletYeri, uygun: plan.uygun.palet, alt: plan.uygun.palet ? p.yerBos(plan.bos.palet) : p.paletSigmaz(-plan.bos.palet), deger: String(plan.toplam.palet), sinir: String(DORSE.palet), test: 'palet' },
+    { ad: p.paletYeri, uygun: plan.uygun.palet, alt: plan.uygun.palet ? p.yerBos(plan.bos.palet) : p.paletSigmaz(-plan.bos.palet), deger: String(plan.toplam.yer), sinir: String(DORSE.palet), test: 'palet' },
     { ad: p.uzunluk, uygun: plan.uygun.uzunluk, alt: plan.uygun.uzunluk ? p.metreBos(m(plan.bos.uzunluk)) : p.metreSigmaz(m(-plan.bos.uzunluk)), deger: m(plan.toplam.uzunluk), sinir: `${m(DORSE.ldm)} m`, test: 'uzunluk' },
     { ad: p.agirlik, uygun: plan.uygun.kg, alt: plan.uygun.kg ? p.kgPay(olcuYaz(plan.bos.kg)) : p.kgFazla(olcuYaz(-plan.bos.kg)), deger: olcuYaz(plan.toplam.kg), sinir: `${olcuYaz(DORSE.kg)} kg`, test: 'agirlik' },
   ]
@@ -161,14 +163,14 @@ export function YuklemePlani({ sefer, adlar, belgeAdlari, firma, sirala, kapat }
                 <span className="z" data-testid="plan-uc">{doluYuzde > 80 ? '' : `${m(DORSE.ldm)} m`}</span>
               </div>
               <ul className="plan-gos">
-                {plan.sirali.map((y) => <li key={y.yuk.id} style={renk(y)}><i />{y.sira} · {kisaAd(y)}{y.yuk.palet > 0 && ` · ${p.palet(y.yuk.palet)}`}</li>)}
+                {plan.sirali.map((y) => <li key={y.yuk.id} style={renk(y)}><i />{y.sira} · {kisaAd(y)}{y.yuk.palet > 0 ? ` · ${p.palet(y.yuk.palet)}` : y.uzunluk > 0 ? ` · ${m(y.uzunluk)} m` : ''}</li>)}
                 {plan.bos.palet > 0 && <li><i className="bosyer" />{p.bosYer(plan.bos.palet)}</li>}
               </ul>
               <h4>{p.yandan}</h4>
               <Yandan plan={plan} ad={kisaAd} />
             </section>
             <div className="plan-dort">
-              <div className="card plan-kutu" data-testid="plan-palet"><Simge ad="box" /><div><b>{plan.toplam.palet} / {DORSE.palet}</b><span>{p.paletYeri}</span><small className={plan.uygun.palet ? undefined : 'neg'}>{kontroller[0].alt}</small></div></div>
+              <div className="card plan-kutu" data-testid="plan-palet"><Simge ad="box" /><div><b>{plan.toplam.yer} / {DORSE.palet}</b><span>{p.paletYeri}</span><small className={plan.uygun.palet ? undefined : 'neg'}>{kontroller[0].alt}</small></div></div>
               <div className="card plan-kutu" data-testid="plan-uzunluk"><Simge ad="truck" /><div><b className="altin">{m(plan.toplam.uzunluk)} m</b><span>{p.doluUzunluk}</span><small className={plan.uygun.uzunluk ? undefined : 'neg'}>{kontroller[1].alt}</small></div></div>
               <div className="card plan-kutu" data-testid="plan-kg"><Simge ad="tarti" /><div><b>{olcuYaz(plan.toplam.kg)} kg</b><span>{p.yukAgirligi}</span></div></div>
               <div className="card plan-kutu" data-testid="plan-m3"><Simge ad="chart" /><div><b>{m(plan.toplam.m3)} m³</b><span>{p.hacim}</span></div></div>
@@ -240,8 +242,8 @@ export function YuklemePlani({ sefer, adlar, belgeAdlari, firma, sirala, kapat }
                 </tr>
               ))}
               <tr className="toplam" data-testid="plan-kagit-toplam">
-                <td colSpan={5}>{p.kagitToplam(n)} — {plan.uygun.hepsi ? p.uygun : kontroller.filter((k) => !k.uygun).map((k) => `${k.ad}: ${k.alt}`).join(' · ')}</td>
-                <td className="r">{plan.toplam.palet} / {DORSE.palet}</td><td className="r">{olcuYaz(plan.toplam.kg)}</td><td className="r">{m(plan.toplam.m3)}</td><td className="r">{m(plan.toplam.uzunluk)} / {m(DORSE.ldm)}</td>
+                <td colSpan={5}>{p.kagitToplam(n)} · {p.yerOzet(plan.toplam.yer, DORSE.palet)} — {plan.uygun.hepsi ? p.uygun : kontroller.filter((k) => !k.uygun).map((k) => `${k.ad}: ${k.alt}`).join(' · ')}</td>
+                <td className="r">{plan.toplam.palet}</td><td className="r">{olcuYaz(plan.toplam.kg)}</td><td className="r">{m(plan.toplam.m3)}</td><td className="r">{m(plan.toplam.uzunluk)} / {m(DORSE.ldm)}</td>
               </tr>
             </tbody>
           </table>

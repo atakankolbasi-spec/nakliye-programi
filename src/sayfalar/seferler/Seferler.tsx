@@ -254,7 +254,10 @@ export function Seferler() {
 
       {secili && plan && (
         <YuklemePlani sefer={secili} adlar={adlar} belgeAdlari={belgeAdlari} firma={firma} kapat={planKapat}
-          sirala={yazabilir && !secili.silindi ? async (idler) => { await kaynak.bosaltmaSirala(secili.id, idler); await yukle() } : undefined} />
+          sirala={yazabilir && !secili.silindi ? async (idler) => {
+            // Başarısız olsa da liste yenilenir: başkası yük ekleyip çıkardıysa plan güncel yüklerle görünsün.
+            try { await kaynak.bosaltmaSirala(secili.id, idler) } finally { await yukle() }
+          } : undefined} />
       )}
 
       {kart && cariler && araclar && suruculer && (

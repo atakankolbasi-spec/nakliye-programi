@@ -23,7 +23,7 @@ begin
   if exists (select 1 from public.seferler s where s.id = p_sefer_id and s.silindi_at is not null) then raise exception 'gecersiz_kayit'; end if;
   select count(*) into v_adet from public.sefer_yukleri y where y.sefer_id = p_sefer_id;
   -- Liste seferin yükleriyle birebir aynı olmalı: eksik, fazla, yinelenen ya da başka seferin yükü kabul edilmez.
-  if p_yukler is null or coalesce(array_length(p_yukler, 1), 0) <> v_adet
+  if p_yukler is null or array_ndims(p_yukler) is distinct from 1 or coalesce(array_length(p_yukler, 1), 0) <> v_adet
     or (select count(distinct k) from unnest(p_yukler) k) <> v_adet
     or (select count(*) from public.sefer_yukleri y where y.sefer_id = p_sefer_id and y.id = any (p_yukler)) <> v_adet then
     raise exception 'gecersiz_kayit';

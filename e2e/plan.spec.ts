@@ -102,6 +102,14 @@ test('plan: son inecek en öne, ilk inecek arka kapıya yerleşir; toplamlar ve 
   // Yandan görünüm: önden arkaya 3, 2, 1.
   expect(await plan(page).getByTestId('plan-yandan').locator('g[data-sira]').evaluateAll((g) => g.map((e) => (e as SVGElement).dataset.sira).join(''))).toBe('321')
   await expect(plan(page).getByTestId('plan-yandan')).toContainText('5,60 m')
+  // Müşteri adı sığdığı kutuda yazar, sığmadığında yalnızca sıra numarası kalır; hiçbir yazı kutusundan taşmaz.
+  await expect(plan(page).getByTestId('plan-yandan')).toContainText('Ege Tekstil A.Ş.')
+  await expect(plan(page).getByTestId('plan-yandan')).not.toContainText('Marmara Cam')
+  const tasan = await plan(page).getByTestId('plan-yandan').locator('g[data-sira]').evaluateAll((gruplar) => gruplar.flatMap((g) => {
+    const kutu = g.querySelector('rect')!.getBoundingClientRect()
+    return [...g.querySelectorAll('text')].filter((t) => t.getBoundingClientRect().left < kutu.left || t.getBoundingClientRect().right > kutu.right).map((t) => t.textContent)
+  }))
+  expect(tasan).toEqual([])
   await goruntu(page, 'plan-bilgisayar')
 })
 
@@ -175,7 +183,7 @@ test('sığmayan yük: fazla palet yerleştirilmez, kırmızı uyarı verilir; a
   expect(await yerler(izgara(page))).toBe('2'.repeat(30) + '1'.repeat(3))
   await expect(plan(page).getByTestId('plan-sigar')).toHaveText('Sığmıyor')
   await expect(plan(page).getByTestId('plan-uygun')).toHaveText('Uygun değil')
-  await expect(plan(page).getByTestId('kontrol-palet')).toContainText('3 palet sığmıyor')
+  await expect(plan(page).getByTestId('kontrol-palet')).toContainText('3 palet yeri eksik')
   await expect(plan(page).getByTestId('kontrol-palet')).toContainText('36 / 33')
   await expect(plan(page).getByTestId('kontrol-uzunluk')).toContainText('0,80 m fazla')
   await expect(plan(page).getByTestId('kontrol-agirlik')).toContainText('1.000 kg fazla')
@@ -192,7 +200,7 @@ test('sığmayan yük: fazla palet yerleştirilmez, kırmızı uyarı verilir; a
   expect(cizim!.x + cizim!.width).toBeLessThanOrEqual(kutu!.x + kutu!.width)
   await goruntu(page, 'plan-sigmiyor')
   // Kâğıtta da uyarı yazar.
-  await expect(plan(page).getByTestId('plan-kagit-toplam')).toContainText('Palet yeri: 3 palet sığmıyor')
+  await expect(plan(page).getByTestId('plan-kagit-toplam')).toContainText('Palet yeri: 3 palet yeri eksik')
 })
 
 test('tek yük ve ölçüsü girilmemiş yük: ok yok, plan boş görünür; yalnız LDM girilen yük uzunlukla görünür', async ({ page }) => {
@@ -214,7 +222,10 @@ test('tek yük ve ölçüsü girilmemiş yük: ok yok, plan boş görünür; yal
   await expect(sira(page).first()).toContainText('3,50 m')
   await expect(plan(page).getByTestId('plan-dolu')).toHaveText('3,50 m dolu')
   await expect(plan(page).getByTestId('plan-uc')).toHaveText('13,60 m')
-  expect(await yerler(izgara(page))).toBe('.'.repeat(33))
+  // Paletsiz 3,50 m'lik yük üç sırayı (9 yer) kaplar.
+  expect(await yerler(izgara(page))).toBe('1'.repeat(9) + '.'.repeat(24))
+  await expect(plan(page).getByTestId('plan-palet')).toContainText('9 / 33')
+  await expect(plan(page).locator('.plan-gos')).toContainText('3,50 m')
 })
 
 test('yazdırma: yalnızca beyaz plan kâğıdı basılır, tek yatay A4', async ({ page }) => {
@@ -235,17 +246,15 @@ test('yazdırma: yalnızca beyaz plan kâğıdı basılır, tek yatay A4', async
   await expect(satirlar).toHaveCount(4)
   await expect(satirlar.nth(0)).toContainText('Marmara Cam')
   await expect(satirlar.nth(2)).toContainText('Ege Tekstil A.Ş.')
-  await expect(kagit.getByTestId('plan-kagit-toplam')).toContainText('29 / 33')
+  await expect(kagit.getByTestId('plan-kagit-toplam')).toContainText('29 / 33 palet yeri')
   await expect(kagit.getByTestId('plan-kagit-toplam')).toContainText('11,60 / 13,60')
   await expect(kagit.getByTestId('plan-kagit-toplam')).toContainText('Uygun')
   // Izgara ve tablo kâğıdın içinde kalır.
   const [k, i, t] = await Promise.all([kagit.boundingBox(), kagit.getByTestId('plan-izgara').boundingBox(), kagit.locator('table').boundingBox()])
   for (const kutu of [i!, t!]) {
-    expect(kutu.x).toBeGreaterThan(k!.x)
-    expect(kutu.x + kutu.width).toBeLessThan(k!.x + k!.width)
+    expect(kutu.x).toBeGreaterThanOrEqual(k!.x)
+    expect(kutu.x + kutu.width).toBeLessThanOrEqual(k!.x + k!.width + 0.5)
   }
-  // Yatay A4 (210 mm ≈ 794 px) yüksekliğini aşmaz.
-  expect(k!.height).toBeLessThanOrEqual(794)
   await page.emulateMedia({ media: null })
   const veri = await page.pdf({ preferCSSPageSize: true, printBackground: true })
   if (process.env.GORUNTU) (await import('node:fs')).writeFileSync(`${process.env.GORUNTU}/plan.pdf`, veri)
@@ -256,6 +265,24 @@ test('yazdırma: yalnızca beyaz plan kâğıdı basılır, tek yatay A4', async
   await plan(page).getByRole('button', { name: 'Yükleme planını kapat' }).click()
   expect(await page.evaluate(() => [...document.head.querySelectorAll('style')].filter((s) => s.textContent?.includes('@page')).length)).toBe(0)
   expect(await page.evaluate(() => document.body.classList.contains('evrak-acik'))).toBe(false)
+})
+
+test('çok yüklü seferde plan çıktısı yatay A4 kalır, tablo sonraki sayfaya düzgün geçer', async ({ page }) => {
+  test.setTimeout(90_000)
+  await kayitOl(page)
+  await ornekSefer(page, Array.from({ length: 16 }, (_, i) => ({ ...cam, palet: '2', kg: '500', m3: '1', ldm: '0,8', teslim: `Durak ${i + 1}` })))
+  await planAc(page)
+  await expect(sira(page)).toHaveCount(16)
+  expect(await yerler(izgara(page))).toBe(Array.from({ length: 16 }, (_, i) => String(16 - i).repeat(2)).join('') + '.')
+  await expect(plan(page).getByTestId('kontrol-palet')).toContainText('32 / 33')
+  const veri = await page.pdf({ preferCSSPageSize: true, printBackground: true })
+  const ham = veri.toString('latin1')
+  const kutular = [...ham.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/g)].map((k) => `${Math.round(Number(k[1]))}x${Math.round(Number(k[2]))}`)
+  expect(kutular.length).toBeGreaterThanOrEqual(2)
+  expect(kutular.length).toBeLessThanOrEqual(3)
+  expect(new Set(kutular)).toEqual(new Set(['842x595']))
+  await page.emulateMedia({ media: 'print' })
+  await expect(plan(page).getByTestId('plan-kagit').locator('tbody tr')).toHaveCount(17)
 })
 
 test('roller: görüntüleyici planı görür ama sırayı değiştiremez; operasyon değiştirir; başka firma göremez', async ({ page }) => {

@@ -18,6 +18,10 @@ describe('boşaltma sırası', () => {
   it('sonradan eklenen (sırasız) yük ilk iner', () => {
     expect(bosaltmaSirasi([yuk('a', 1, { bosaltma: 1 }), yuk('b', 1, { bosaltma: 2 }), yuk('c', 1), yuk('d', 1)]).map((y) => y.id)).toEqual(['d', 'c', 'a', 'b'])
   })
+  it('alanı hiç olmayan eski kayıt sırasız sayılır', () => {
+    const eski = (id: string) => { const y = yuk(id, 1) as Partial<YukKaydi>; delete y.bosaltma; return y as YukKaydi }
+    expect(bosaltmaSirasi([eski('a'), eski('b')]).map((y) => y.id)).toEqual(['b', 'a'])
+  })
   it('girdiyi değiştirmez', () => {
     const y = [yuk('a', 1), yuk('b', 1)]
     bosaltmaSirasi(y)
@@ -38,7 +42,7 @@ describe('yükleme planı', () => {
     expect(plan.sirali.map((p) => `${p.yuk.id}${p.renk}`)).toEqual(['c2', 'b1', 'a0'])
   })
   it('toplamlar ve kalan pay', () => {
-    expect(plan.toplam).toEqual({ palet: 29, kg: 14_500, m3: 34.8, uzunluk: 11.6 })
+    expect(plan.toplam).toEqual({ palet: 29, yer: 29, kg: 14_500, m3: 34.8, uzunluk: 11.6 })
     expect(plan.bos).toEqual({ palet: 4, uzunluk: 2, kg: 9_500 })
     expect(plan.uygun).toEqual({ palet: true, uzunluk: true, kg: true, hepsi: true })
   })
@@ -62,13 +66,22 @@ describe('yükleme planı', () => {
   it('LDM yazılmadıysa uzunluk paletten hesaplanır; paletsiz yük yalnızca uzunlukla görünür', () => {
     const p = yuklemePlani({ yukler: [yuk('a', 10, { ldm: 0 }), yuk('b', 0, { ldm: 3, kg: 2000 })] })
     expect(p.sirali.map((x) => x.uzunluk)).toEqual([3, 4])
-    expect(p.yerler.filter(Boolean)).toHaveLength(10)
-    expect(p.toplam.uzunluk).toBe(7)
+    // Paletsiz 3 m'lik yük üç sırayı (9 yer) kaplar; son girildiği için ilk iner, kapı tarafındadır.
+    expect(p.yerler.map((y) => y?.yuk.id ?? '.').join('')).toBe('a'.repeat(10) + 'b'.repeat(9) + '.'.repeat(14))
+    expect(p.toplam).toMatchObject({ palet: 10, yer: 19, uzunluk: 7 })
+    expect(p.bos.palet).toBe(14)
+  })
+  it('paletsiz yük tam dorseyi kaplayınca boş yer kalmaz; taşarsa uyarı verir', () => {
+    expect(yuklemePlani({ yukler: [yuk('a', 0, { ldm: 13.6 })] }).bos.palet).toBe(0)
+    const p = yuklemePlani({ yukler: [yuk('a', 0, { ldm: 12.4 }), yuk('b', 4)] })
+    expect(p.toplam.yer).toBe(37)
+    expect(p.uygun.palet).toBe(false)
+    expect(p.yerler.filter((y) => y?.yuk.id === 'b')).toHaveLength(0)
   })
   it('yüksüz ya da ölçüsüz sefer boş plan verir', () => {
     expect(yuklemePlani({ yukler: [] }).yerler.every((y) => y === null)).toBe(true)
     const p = yuklemePlani({ yukler: [yuk('a', 0, { ldm: 0, kg: 0, m3: 0 })] })
-    expect(p.toplam).toEqual({ palet: 0, kg: 0, m3: 0, uzunluk: 0 })
+    expect(p.toplam).toEqual({ palet: 0, yer: 0, kg: 0, m3: 0, uzunluk: 0 })
     expect(p.uygun.hepsi).toBe(true)
   })
 })

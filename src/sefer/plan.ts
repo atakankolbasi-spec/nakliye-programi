@@ -18,9 +18,10 @@ export interface YuklemePlani {
   sirali: PlanYuku[]
   /** Yükleme sırasıyla (önden arkaya) yükler: boşaltma sırasının tersi. */
   ondenArkaya: PlanYuku[]
-  /** 33 palet yeri, önden arkaya; boş yer null. */
+  /** 33 palet yeri, önden arkaya; boş yer null. Paletsiz yük, tuttuğu uzunluk kadar sırayı (her sıra 3 yer) kaplar. */
   yerler: (PlanYuku | null)[]
-  toplam: { palet: number; kg: number; m3: number; uzunluk: number }
+  /** yer: paletlerin ve paletsiz yüklerin kapladığı palet yeri. */
+  toplam: { palet: number; yer: number; kg: number; m3: number; uzunluk: number }
   /** Kalan pay; sığmayan miktar eksi değerdir. */
   bos: { palet: number; uzunluk: number; kg: number }
   uygun: { palet: boolean; uzunluk: boolean; kg: boolean; hepsi: boolean }
@@ -36,12 +37,19 @@ export function bosaltmaSirasi(yukler: YukKaydi[]): YukKaydi[] {
   const yeri = new Map(yukler.map((y, i) => [y.id, i]))
   const i = (y: YukKaydi) => yeri.get(y.id) ?? 0
   return [...yukler].sort((a, b) => {
-    if (a.bosaltma === null && b.bosaltma === null) return i(b) - i(a)
-    if (a.bosaltma === null) return -1
-    if (b.bosaltma === null) return 1
-    return a.bosaltma - b.bosaltma || i(a) - i(b)
+    // Eski kayıtlarda alan hiç olmayabilir; o da sırasız sayılır.
+    const sa = a.bosaltma ?? null
+    const sb = b.bosaltma ?? null
+    if (sa === null && sb === null) return i(b) - i(a)
+    if (sa === null) return -1
+    if (sb === null) return 1
+    return sa - sb || i(a) - i(b)
   })
 }
+
+/** Yükün kapladığı palet yeri: paletli yükte palet sayısı; paletsiz yükte uzunluğunun tuttuğu sıralar (sıra başına 3 yer). */
+const yerSayisi = (p: PlanYuku): number =>
+  p.yuk.palet > 0 ? p.yuk.palet : Math.ceil(p.uzunluk / (DORSE.ldm / (DORSE.palet / DORSE.yanYana)) - 1e-9) * DORSE.yanYana
 
 /** Seferin yüklerini dorseye yerleştirir: son inecek en öne, ilk inecek arka kapıya. */
 export function yuklemePlani(s: Pick<SeferKaydi, 'yukler'>): YuklemePlani {
@@ -50,11 +58,16 @@ export function yuklemePlani(s: Pick<SeferKaydi, 'yukler'>): YuklemePlani {
   }))
   const ondenArkaya = [...sirali].reverse()
   const yerler: (PlanYuku | null)[] = []
-  for (const p of ondenArkaya) for (let k = 0; k < p.yuk.palet && yerler.length < DORSE.palet; k++) yerler.push(p)
+  let yer = 0
+  for (const p of ondenArkaya) {
+    const adet = yerSayisi(p)
+    yer += adet
+    for (let k = 0; k < adet && yerler.length < DORSE.palet; k++) yerler.push(p)
+  }
   while (yerler.length < DORSE.palet) yerler.push(null)
   const topla = (f: (p: PlanYuku) => number) => yuvarla(sirali.reduce((t, p) => t + f(p), 0))
-  const toplam = { palet: topla((p) => p.yuk.palet), kg: topla((p) => p.yuk.kg), m3: topla((p) => p.yuk.m3), uzunluk: topla((p) => p.uzunluk) }
-  const bos = { palet: DORSE.palet - toplam.palet, uzunluk: yuvarla(DORSE.ldm - toplam.uzunluk), kg: yuvarla(DORSE.kg - toplam.kg) }
+  const toplam = { palet: topla((p) => p.yuk.palet), yer, kg: topla((p) => p.yuk.kg), m3: topla((p) => p.yuk.m3), uzunluk: topla((p) => p.uzunluk) }
+  const bos = { palet: DORSE.palet - toplam.yer, uzunluk: yuvarla(DORSE.ldm - toplam.uzunluk), kg: yuvarla(DORSE.kg - toplam.kg) }
   const uygun = { palet: bos.palet >= 0, uzunluk: bos.uzunluk >= 0, kg: bos.kg >= 0, hepsi: false }
   uygun.hepsi = uygun.palet && uygun.uzunluk && uygun.kg
   return { sirali, ondenArkaya, yerler, toplam, bos, uygun }
