@@ -5,7 +5,7 @@ import { OturumHatasi } from '../oturum/tipler'
 import { cmrNoYaz, seferDogrula, seferTemizle } from './kural'
 import type { SeferGirdi, SeferKaydi, SeferKaynagi, YukGirdi, YukKaydi } from './tipler'
 
-/** `sefer_yukleri` tablosunun satırı (supabase/migrations/0004_seferler.sql ve 0005_belgeler.sql). Sayılar metin olarak da gelebilir. */
+/** `sefer_yukleri` tablosunun satırı (supabase/migrations/0004_seferler.sql, 0005_belgeler.sql, 0006_yukleme_plani.sql). Sayılar metin olarak da gelebilir. */
 export interface YukSatiri {
   id: string
   sira: number
@@ -27,6 +27,7 @@ export interface YukSatiri {
   alici_adres: string
   ambalaj: string
   cmr_sira: number
+  bosaltma_sira: number | null
 }
 /** `seferler` tablosunun satırı, yükleriyle birlikte. */
 export interface SeferSatiri {
@@ -54,7 +55,7 @@ export interface SeferSatiri {
   sefer_yukleri: YukSatiri[]
 }
 
-const YUK_ALANLARI = 'id, sira, musteri_id, yukleme_yeri, yukleme_tarihi, teslim_yeri, teslim_tarihi, navlun, vade_gun, palet, kg, m3, ldm, gonderici, alici, mal_cinsi, gonderici_adres, alici_adres, ambalaj, cmr_sira'
+const YUK_ALANLARI = 'id, sira, musteri_id, yukleme_yeri, yukleme_tarihi, teslim_yeri, teslim_tarihi, navlun, vade_gun, palet, kg, m3, ldm, gonderici, alici, mal_cinsi, gonderici_adres, alici_adres, ambalaj, cmr_sira, bosaltma_sira'
 const SEFER_ALANLARI = `id, no, tur, durum, para_birimi, kur, km, arac_kaynak, cekici_id, dorse_id, surucu_id, tedarikci_id, ted_plaka, ted_surucu, alis_navlunu, masraf_yakit, masraf_yol, masraf_surucu, masraf_diger, notlar, silindi_at, sefer_yukleri(${YUK_ALANLARI})`
 const SAYFA = 500
 const n = (v: number | string | null): number => Number(v ?? 0)
@@ -62,7 +63,7 @@ const n = (v: number | string | null): number => Number(v ?? 0)
 export const satirdanYuk = (y: YukSatiri): YukKaydi => ({
   id: y.id, musteriId: y.musteri_id, yuklemeYeri: y.yukleme_yeri, yuklemeTarihi: y.yukleme_tarihi, teslimYeri: y.teslim_yeri, teslimTarihi: y.teslim_tarihi,
   navlun: n(y.navlun), vadeGun: y.vade_gun, palet: y.palet, kg: n(y.kg), m3: n(y.m3), ldm: n(y.ldm), gonderici: y.gonderici, alici: y.alici, malCinsi: y.mal_cinsi,
-  gondericiAdres: y.gonderici_adres, aliciAdres: y.alici_adres, ambalaj: y.ambalaj, cmrNo: cmrNoYaz(y.cmr_sira),
+  gondericiAdres: y.gonderici_adres, aliciAdres: y.alici_adres, ambalaj: y.ambalaj, cmrNo: cmrNoYaz(y.cmr_sira), bosaltma: y.bosaltma_sira ?? null,
 })
 export const satirdanSefer = (s: SeferSatiri): SeferKaydi => ({
   id: s.id, no: s.no, silindi: s.silindi_at !== null, tur: s.tur, durum: s.durum, paraBirimi: s.para_birimi, kur: n(s.kur), km: s.km,
@@ -121,5 +122,9 @@ export function supabaseSeferler(sb: SupabaseClient): SeferKaynagi {
     durumDegistir: (id, durum) => isaretle([id], { durum }),
     sil: (idler) => isaretle(idler, { silindi_at: new Date().toISOString() }),
     geriAl: (idler) => isaretle(idler, { silindi_at: null }),
+    bosaltmaSirala: async (seferId, yukIdler) => {
+      const { error } = await sb.rpc('sefer_bosaltma_sirala', { p_sefer_id: seferId, p_yukler: yukIdler })
+      if (error) throw hataCevir(error)
+    },
   }
 }

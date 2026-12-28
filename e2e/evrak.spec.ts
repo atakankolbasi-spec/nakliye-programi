@@ -341,8 +341,8 @@ test('belge penceresi: Esc ve kapat düğmesiyle kapanır; silinmiş seferin bel
   await expect(evrak(page).getByRole('tab', { name: 'CMR (2)' })).toHaveAttribute('aria-selected', 'true')
   await evrak(page).getByRole('button', { name: 'Belgeleri kapat' }).click()
   await expect(evrak(page)).toHaveCount(0)
-  // Yükleme Planı henüz yok.
-  await expect(detay(page).getByRole('button', { name: 'Yükleme Planı' })).toBeDisabled()
+  // Yükleme Planı da açılır (ayrıntısı plan.spec.ts'te).
+  await expect(detay(page).getByRole('button', { name: 'Yükleme Planı' })).toBeEnabled()
 
   await detay(page).getByRole('button', { name: 'Seferi sil' }).click()
   await detay(page).getByRole('button', { name: 'Evet, sil' }).click()

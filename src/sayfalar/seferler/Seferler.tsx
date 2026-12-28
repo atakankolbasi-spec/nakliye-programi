@@ -16,6 +16,7 @@ import { useKaynak } from '../../veri/KaynakBaglami'
 import { BosListe, useListe } from '../filo/parcalar'
 import { durumBilgisi, durumSirasi } from './durum'
 import { Evrak, type BelgeTuru } from './belge/Evrak'
+import { YuklemePlani } from './plan/YuklemePlani'
 import { SeferDetay, seferGuzergahi, type Adlar } from './SeferDetay'
 import { SeferKarti } from './SeferKarti'
 import { tarihYaz } from './SeferSatiri'
@@ -46,6 +47,7 @@ export function Seferler() {
   const [sayfa, setSayfa] = useState(1)
   const [seciliId, setSeciliId] = useState<string | null>(null)
   const [belge, setBelge] = useState<BelgeTuru | null>(null)
+  const [plan, setPlan] = useState(false)
   const [firma, setFirma] = useState<BelgeFirmasi>({ ad: '', adres: '', telefon: '' })
   const oturum = useOturum()
   useEffect(() => {
@@ -56,6 +58,7 @@ export function Seferler() {
     }
   }, [veri])
   const belgeKapat = useCallback(() => setBelge(null), [])
+  const planKapat = useCallback(() => setPlan(false), [])
   // Belge başlığını yalnızca yönetici değiştirir (asıl engel veritabanı kuralındadır).
   const firmaKaydet = oturum.oturum?.firma && oturum.oturum.rol === 'yonetici'
     ? async (adres: string, telefon: string) => oturum.ayarla(await oturum.kaynak.firmaBilgisiGuncelle(adres, telefon))
@@ -102,15 +105,19 @@ export function Seferler() {
   useEffect(() => {
     if (seciliId && liste && !kayitlar.has(seciliId)) setSeciliId(null)
   }, [seciliId, liste, kayitlar])
+  // Sefer kapanınca plan penceresi de kapanır; başka sefer açılınca kendiliğinden açılmasın.
+  useEffect(() => {
+    if (!secili) setPlan(false)
+  }, [secili])
   useEffect(() => {
     if (!secili) return
     const tus = (e: KeyboardEvent) => {
-      // Belge penceresi açıkken Esc yalnızca onu kapatır.
-      if (e.key === 'Escape' && !kart && !belge) setSeciliId(null)
+      // Belge ya da plan penceresi açıkken Esc yalnızca onu kapatır.
+      if (e.key === 'Escape' && !kart && !belge && !plan) setSeciliId(null)
     }
     document.addEventListener('keydown', tus)
     return () => document.removeEventListener('keydown', tus)
-  }, [secili, kart, belge])
+  }, [secili, kart, belge, plan])
 
   /** Süzgeç değişince ayrıntı paneli kapanır: listede görünmeyen bir sefer açık kalmasın. */
   const suzgecDegisti = () => {
@@ -235,7 +242,7 @@ export function Seferler() {
           <>
             <div className="sefer-perde" onClick={() => setSeciliId(null)} />
             <SeferDetay sefer={secili} adlar={adlar} yazabilir={yazabilir} mesgul={mesgul} kapat={() => setSeciliId(null)}
-              duzenle={() => kartAc('duzenle', secili)} belgeAc={setBelge}
+              duzenle={() => kartAc('duzenle', secili)} belgeAc={setBelge} planAc={() => setPlan(true)}
               durumDegistir={(yeni) => void yap(() => kaynak.durumDegistir(secili.id, yeni))}
               sil={() => { setSeciliId(null); void yap(() => kaynak.sil([secili.id])) }}
               geriAl={() => { setSeciliId(null); void yap(() => kaynak.geriAl([secili.id])) }} />
@@ -244,6 +251,11 @@ export function Seferler() {
       </div>
 
       {secili && belge && <Evrak sefer={secili} ilk={belge} adlar={belgeAdlari} firma={firma} firmaKaydet={firmaKaydet} kapat={belgeKapat} />}
+
+      {secili && plan && (
+        <YuklemePlani sefer={secili} adlar={adlar} belgeAdlari={belgeAdlari} firma={firma} kapat={planKapat}
+          sirala={yazabilir && !secili.silindi ? async (idler) => { await kaynak.bosaltmaSirala(secili.id, idler); await yukle() } : undefined} />
+      )}
 
       {kart && cariler && araclar && suruculer && (
         <SeferKarti key={`${kart.mod}-${kart.kayit?.id ?? 'yeni'}`} sefer={kart.kayit} bugun={bugun} cariler={cariler} araclar={araclar} suruculer={suruculer}

@@ -56,6 +56,8 @@ export interface YukKaydi extends YukGirdi {
   id: string
   /** Firmaya özel CMR numarası: CMR-0001… Yük eklenirken verilir, değişmez. */
   cmrNo: string
+  /** Kaydedilmiş boşaltma sırası (1 ilk iner); sıra hiç kaydedilmediyse null. */
+  bosaltma: number | null
 }
 export interface SeferKaydi extends SeferGirdi {
   id: string
@@ -74,4 +76,6 @@ export interface SeferKaynagi {
   durumDegistir(id: string, durum: SeferDurumu): Promise<void>
   sil(idler: string[]): Promise<void>
   geriAl(idler: string[]): Promise<void>
+  /** Seferin yüklerinin boşaltma sırasını kaydeder: kimlikler ilk inecekten son inecek yüke doğru, seferin bütün yükleri. */
+  bosaltmaSirala(seferId: string, yukIdler: string[]): Promise<void>
 }
