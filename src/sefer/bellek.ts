@@ -29,7 +29,7 @@ export function seferdenKayit(s: Sefer): SeferKaydi {
     tedarikciId: ted?.tedarikciId ?? '', tedPlaka: ted?.plaka ?? '', tedSurucu: ted?.surucuAdi ?? '', alisNavlunu: ted?.alisNavlunu ?? 0,
     masraf, not: '',
     yukler: s.yukler.map((y, i) => ({
-      id: y.id, cmrNo: `${cmrNoYaz(noSayisi(s.no))}-${i + 1}`, gondericiAdres: '', aliciAdres: '', ambalaj: '', musteriId: y.musteriId, yuklemeYeri: y.yuklemeYeri, yuklemeTarihi: y.yuklemeTarihi, teslimYeri: y.teslimYeri, teslimTarihi: y.teslimTarihi,
+      id: y.id, cmrNo: `${cmrNoYaz(noSayisi(s.no))}-${i + 1}`, bosaltma: null, gondericiAdres: '', aliciAdres: '', ambalaj: '', musteriId: y.musteriId, yuklemeYeri: y.yuklemeYeri, yuklemeTarihi: y.yuklemeTarihi, teslimYeri: y.teslimYeri, teslimTarihi: y.teslimTarihi,
       navlun: y.navlun, vadeGun: y.vadeGun, palet: y.palet ?? 0, kg: y.kg ?? 0, m3: y.m3 ?? 0, ldm: y.ldm ?? 0, gonderici: '', alici: '', malCinsi: '',
     })),
   }
@@ -83,8 +83,8 @@ export function bellekSeferler(depo: Depo | undefined, kim: SeferKimligi, tohum:
     g.yukler.map((y) => {
       const onceki = y.id ? eski.find((e) => e.id === y.id) : undefined
       if (y.id && !onceki) at('gecersiz_kayit')
-      if (onceki) return { ...y, id: onceki.id, cmrNo: onceki.cmrNo }
-      return { ...y, id: crypto.randomUUID(), cmrNo: cmrNoYaz(siradakiCmr()) }
+      if (onceki) return { ...y, id: onceki.id, cmrNo: onceki.cmrNo, bosaltma: onceki.bosaltma }
+      return { ...y, id: crypto.randomUUID(), cmrNo: cmrNoYaz(siradakiCmr()), bosaltma: null }
     })
   const degistir = (idler: string[], is: (s: SeferKaydi) => void) => {
     if (!kim.yazabilir) at('yetki_yok')
@@ -117,5 +117,13 @@ export function bellekSeferler(depo: Depo | undefined, kim: SeferKimligi, tohum:
     durumDegistir: async (id, durum) => degistir([id], (s) => (s.durum = durum)),
     sil: async (idler) => degistir(idler, (s) => (s.silindi = true)),
     geriAl: async (idler) => degistir(idler, (s) => (s.silindi = false)),
+    bosaltmaSirala: async (seferId, yukIdler) =>
+      degistir([seferId], (s) => {
+        // Veritabanındaki kuralla aynı: silinmiş sefer değişmez; liste seferin bütün yüklerini bir kez içermelidir.
+        if (s.silindi || yukIdler.length !== s.yukler.length || new Set(yukIdler).size !== yukIdler.length) at('gecersiz_kayit')
+        const yeni = s.yukler.map((y) => ({ y, sira: yukIdler.indexOf(y.id) + 1 }))
+        if (yeni.some((x) => x.sira === 0)) at('gecersiz_kayit')
+        for (const x of yeni) x.y.bosaltma = x.sira
+      }),
   }
 }

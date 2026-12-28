@@ -5,7 +5,7 @@ import { satirdanSefer, sefertenSatir, yuktenSatir, type SeferSatiri, type YukSa
 const yuk = (sira: number, ek: Partial<YukSatiri> = {}): YukSatiri => ({
   id: `y${sira}`, sira, musteri_id: 'm1', yukleme_yeri: 'Ankara', yukleme_tarihi: '2026-12-28', teslim_yeri: 'Rotterdam', teslim_tarihi: '2027-01-04',
   navlun: '2650.00', vade_gun: 45, palet: 14, kg: '9000.00', m3: '16.80', ldm: '5.60', gonderici: 'Ege Tekstil A.Ş.', alici: 'Holland Textiles BV', mal_cinsi: 'Kumaş',
-  gonderici_adres: 'OSB 12. Cad. No 4 Ankara', alici_adres: 'Havenstraat 5 Rotterdam', ambalaj: 'Palet', cmr_sira: sira + 6, ...ek,
+  gonderici_adres: 'OSB 12. Cad. No 4 Ankara', alici_adres: 'Havenstraat 5 Rotterdam', ambalaj: 'Palet', cmr_sira: sira + 6, bosaltma_sira: null, ...ek,
 })
 const satir: SeferSatiri = {
   id: 's1', no: 'SF-1050', tur: 'yurtdisi', durum: 'yolda', para_birimi: 'EUR', kur: '36.5000', km: 3100, arac_kaynak: 'ozmal',
@@ -25,8 +25,9 @@ describe('sefer satırı çevirisi', () => {
     expect(s.yukler[0]).toEqual({
       id: 'y1', musteriId: 'm1', yuklemeYeri: 'Ankara', yuklemeTarihi: '2026-12-28', teslimYeri: 'Rotterdam', teslimTarihi: '2027-01-04',
       navlun: 2650, vadeGun: 45, palet: 14, kg: 9000, m3: 16.8, ldm: 5.6, gonderici: 'Ege Tekstil A.Ş.', alici: 'Holland Textiles BV', malCinsi: 'Kumaş',
-      gondericiAdres: 'OSB 12. Cad. No 4 Ankara', aliciAdres: 'Havenstraat 5 Rotterdam', ambalaj: 'Palet', cmrNo: 'CMR-0007',
+      gondericiAdres: 'OSB 12. Cad. No 4 Ankara', aliciAdres: 'Havenstraat 5 Rotterdam', ambalaj: 'Palet', cmrNo: 'CMR-0007', bosaltma: null,
     })
+    expect(satirdanSefer({ ...satir, sefer_yukleri: [yuk(1, { bosaltma_sira: 2 })] }).yukler[0].bosaltma).toBe(2)
     expect(satirdanSefer({ ...satir, silindi_at: '2026-12-01T10:00:00Z' }).silindi).toBe(true)
   })
   it('gönderilen seferde firma, numara, kimlik ve silinme alanı yoktur', () => {

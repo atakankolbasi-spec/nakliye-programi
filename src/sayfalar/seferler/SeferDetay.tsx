@@ -22,7 +22,7 @@ export const seferGuzergahi = (s: SeferKaydi): string => {
 }
 
 /** Seçilen seferin ayrıntısı: araç, içindeki yükler, masraflar, net kâr ve işlemler. */
-export function SeferDetay({ sefer: s, adlar, yazabilir, mesgul, duzenle, durumDegistir, sil, geriAl, belgeAc, kapat }: {
+export function SeferDetay({ sefer: s, adlar, yazabilir, mesgul, duzenle, durumDegistir, sil, geriAl, belgeAc, planAc, kapat }: {
   sefer: SeferKaydi
   adlar: Adlar
   yazabilir: boolean
@@ -32,6 +32,7 @@ export function SeferDetay({ sefer: s, adlar, yazabilir, mesgul, duzenle, durumD
   sil(): void
   geriAl(): void
   belgeAc(tur: BelgeTuru): void
+  planAc(): void
   kapat(): void
 }) {
   const [silOnay, setSilOnay] = useState(false)
@@ -100,7 +101,7 @@ export function SeferDetay({ sefer: s, adlar, yazabilir, mesgul, duzenle, durumD
       <div className="hz">
         <button type="button" className="btn" onClick={() => belgeAc('ladelist')}>{d.ladelist}</button>
         <button type="button" className="btn" onClick={() => belgeAc('cmr')}>{d.cmr(s.yukler.length)}</button>
-        <button type="button" className="btn" disabled title={d.yakinda}>{d.plan}</button>
+        <button type="button" className="btn" onClick={planAc}>{d.plan}</button>
       </div>
 
       {yazabilir && !s.silindi && (

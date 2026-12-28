@@ -329,9 +329,8 @@ test('ayrıntı paneli Escape ve kapat düğmesiyle kapanır; seçili satır iş
   await expect(dugme).toHaveAttribute('aria-expanded', 'true')
   for (const m of ['İstanbul → Münih', '34 ABC 123 / 34 DRS 456', 'Mehmet Yılmaz', 'Aras Tekstil', '€ 3.400', '€ 1.300', '€ 450', '€ 500']) await expect(detay(page)).toContainText(m)
   await expect(detay(page).getByTestId('net-kar')).toContainText('€ 1.150')
-  // Ladelist ve CMR açılır (ayrıntısı evrak.spec.ts'te); Yükleme Planı bir sonraki adımda eklenecek, şimdilik pasif.
-  for (const ad of ['Ladelist', 'CMR (1)']) await expect(detay(page).getByRole('button', { name: ad })).toBeEnabled()
-  await expect(detay(page).getByRole('button', { name: 'Yükleme Planı' })).toBeDisabled()
+  // Ladelist, CMR ve Yükleme Planı açılır (ayrıntısı evrak.spec.ts ve plan.spec.ts'te).
+  for (const ad of ['Ladelist', 'CMR (1)', 'Yükleme Planı']) await expect(detay(page).getByRole('button', { name: ad })).toBeEnabled()
   await page.keyboard.press('Escape')
   await expect(detay(page)).toHaveCount(0)
   // Satırın herhangi bir yerine tıklamak da açar.

@@ -4,7 +4,7 @@ import { bosSefer, bosYuk } from './kural'
 import type { SeferKaydi, YukKaydi } from './tipler'
 
 const adlar = { cari: (id: string) => `Cari ${id}`, plaka: (id: string) => `Plaka ${id}`, surucu: (id: string) => `Sürücü ${id}` }
-const yuk = (ek: Partial<YukKaydi>): YukKaydi => ({ ...bosYuk('2026-12-28'), id: 'y', cmrNo: 'CMR-0001', musteriId: 'm1', yuklemeYeri: 'Ankara', teslimYeri: 'Rotterdam', ...ek })
+const yuk = (ek: Partial<YukKaydi>): YukKaydi => ({ ...bosYuk('2026-12-28'), id: 'y', cmrNo: 'CMR-0001', bosaltma: null, musteriId: 'm1', yuklemeYeri: 'Ankara', teslimYeri: 'Rotterdam', ...ek })
 const sefer = (ek: Partial<SeferKaydi>): SeferKaydi => ({ ...bosSefer('2026-12-28'), id: 's', no: 'SF-1001', silindi: false, cekiciId: 'c1', surucuId: 's1', yukler: [yuk({})], ...ek })
 
 describe('sefer belgesi', () => {

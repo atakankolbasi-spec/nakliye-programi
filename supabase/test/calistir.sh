@@ -17,6 +17,7 @@ psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/cariler.sql | grep -v '^$'
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/filo.sql | grep -v '^$'
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/seferler.sql | grep -v '^$'
 psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/belgeler.sql | grep -v '^$'
+psql -qAt -v ON_ERROR_STOP=1 -f supabase/test/plan.sql | grep -v '^$'
 
 # Yarış testi: yöneticiliği az önce alınan kişinin, kilitte bekleyen işlemi tamamlanmamalı.
 psql -q -v ON_ERROR_STOP=1 <<'SQL'
