@@ -2,6 +2,7 @@ import type { MasrafTuru, SeferDurumu, SeferTuru } from '../alan/tipler'
 import type { CariHataTuru } from '../cari/kural'
 import type { CariTuru } from '../cari/tipler'
 import type { AracHataTuru, SurucuHataTuru } from '../filo/kural'
+import type { SeferHataTuru } from '../sefer/kural'
 import type { HataKodu, Rol } from '../oturum/tipler'
 
 /** Ürün adı yalnızca burada yazılır. */
@@ -73,9 +74,14 @@ export const tr = {
   seferler: {
     baslik: 'Seferler',
     yeni: 'Yeni Sefer',
+    ilk: 'İlk seferi ekle',
     turEtiketi: 'Sefer türü',
     ara: 'Sefer, plaka, müşteri ara…',
     bulunamadi: 'Sefer bulunamadı',
+    bosBaslik: 'Henüz sefer eklenmedi',
+    bosAciklama: 'Seferi açın, içine müşterilerin yüklerini ekleyin; kâr kendiliğinden hesaplanır.',
+    bosSaltOkunur: 'Bu firmada henüz sefer yok.',
+    silinenYok: 'Silinmiş sefer yok',
     yukVeMusteri: (yuk: number, musteri: number) => `${yuk} yük · ${musteri} müşteri`,
     teslim: 'Teslim',
     tedarikci: 'Tedarikçi',
@@ -83,9 +89,41 @@ export const tr = {
     oncekiSayfa: 'Önceki sayfa',
     sonrakiSayfa: 'Sonraki sayfa',
     sutun: {
-      sefer: 'Sefer', yukleme: 'Yükleme', guzergah: 'Güzergâh / Müşteri', arac: 'Araç',
-      surucu: 'Sürücü', navlun: 'Navlun', kar: 'Kâr', durum: 'Durum',
+      sefer: 'Sefer', yukleme: 'Yükleme', guzergah: 'Güzergâh / Müşteri', arac: 'Araç', aracSurucu: 'Araç / Sürücü',
+      surucu: 'Sürücü', yuk: 'Yük', navlun: 'Navlun', navlunKar: 'Navlun / Kâr', kar: 'Kâr', durum: 'Durum',
     },
+    kart: { yolda: 'Yolda', hazirlik: 'Hazırlıkta', hazirlikAlt: 'planlandı ya da yüklendi', teslim: 'Bu ay teslim', kar: 'Bu ay net kâr', yoldaAlt: 'şu an yolda olan sefer', teslimAlt: 'teslim edilen sefer', karAlt: 'TL karşılığı' },
+    paletKg: (palet: number, kg: string) => `${palet} palet · ${kg} kg`,
+    detayAc: (no: string) => `${no} numaralı seferi aç`,
+    detay: {
+      guzergah: 'Güzergâh', arac: 'Araç / Dorse', surucu: 'Sürücü', tedarikci: 'Tedarikçi', doluluk: 'Doluluk', km: 'Mesafe', not: 'Not',
+      dolulukYazi: (palet: number, ldm: string) => `${palet} / 33 palet · ${ldm} LDM`,
+      yukler: 'İçindeki Yükler', masraflar: 'Masraflar', alis: 'Tedarikçi navlunu', toplamNavlun: 'Toplam navlun', netKar: 'Net Kâr',
+      durumDegistir: 'Seferin durumu', ladelist: 'Ladelist', cmr: (n: number) => `CMR (${n})`, plan: 'Yükleme Planı', yakinda: 'Bu belge bir sonraki adımda eklenecek',
+      duzenle: 'Düzenle', sil: 'Seferi sil', geriAl: 'Seferi geri al', silindi: 'Bu sefer silinmiş.', kapat: 'Sefer ayrıntısını kapat',
+      palet: (n: number) => `${n} palet`, kg: (m: string) => `${m} kg`, ldm: (m: string) => `${m} LDM`, m3: (m: string) => `${m} m³`,
+    },
+    form: {
+      yeni: 'Yeni sefer', duzenle: 'Seferi düzenle', gor: 'Sefer bilgileri',
+      zorunlu: 'Araç, sürücü ve her yükte müşteri ile yerler zorunludur.',
+      tur: 'Sefer türü', para: 'Para birimi', kur: (pb: string) => `Kur (1 ${pb} kaç TL)`, durum: 'Durum',
+      aracKaynak: 'Araç', ozmal: 'Kendi aracımız', tedarikci: 'Tedarikçi aracı',
+      cekici: 'Çekici', dorse: 'Dorse', surucu: 'Sürücü', sec: 'Seçin…', dorseYok: 'Dorse yok', bakimda: '(bakımda)',
+      tedarikciCari: 'Tedarikçi', tedPlaka: 'Plaka', tedSurucu: 'Sürücü adı', alis: 'Tedarikçiye ödenecek navlun',
+      yukler: 'Yükler', yukNo: (n: number) => `Yük ${n}`, yukEkle: 'Yük Ekle', yukSil: (n: number) => `Yük ${n} sil`,
+      musteri: 'Müşteri', yuklemeYeri: 'Yükleme yeri', yuklemeTarihi: 'Yükleme tarihi', teslimYeri: 'Teslim yeri', teslimTarihi: 'Teslim tarihi',
+      navlun: 'Navlun', vade: 'Vade (gün)', palet: 'Palet', kg: 'Kg', m3: 'm³', ldm: 'LDM',
+      gonderici: 'Gönderici', alici: 'Alıcı', malCinsi: 'Malın cinsi', belgeBilgisi: 'CMR ve Ladelist bilgileri',
+      masraflar: 'Masraflar', yakit: 'Yakıt', yol: 'Otoyol ve feribot', surucuMasraf: 'Sürücü harcırahı', diger: 'Diğer', km: 'Mesafe (km)', not: 'Not',
+      ozet: { palet: 'Palet', ldm: 'LDM', navlun: 'Navlun', kar: 'Net kâr' },
+      dolu: 'Dorse kapasitesi aşıldı: 33 palet ya da 13,60 LDM sınırını geçtiniz.',
+      eksik: { cari: 'Önce Cariler ekranından müşteri ekleyin.', arac: 'Önce Filo ekranından çekici ekleyin.', surucu: 'Önce Sürücüler ekranından sürücü ekleyin.', tedarikci: 'Önce Cariler ekranından tedarikçi ekleyin.' },
+    },
+    hata: {
+      zorunlu: 'Bu alan zorunlu.', sayi: 'Geçerli bir sayı yazın.', tarih: 'Geçerli bir tarih seçin.', teslimOnce: 'Teslim, yüklemeden önce olamaz.',
+      uzun: 'Bu alan çok uzun.', kur: 'Kur sıfırdan büyük olmalı.', yukYok: 'En az bir yük ekleyin.', cokYuk: 'Bir seferde en çok 40 yük olabilir.',
+    } satisfies Record<SeferHataTuru, string>,
+    formHatali: 'Eksik ya da hatalı alanlar var; kırmızı işaretli yerleri düzeltin.',
   },
   rol: { yonetici: 'Yönetici', operasyon: 'Operasyon', goruntuleyici: 'Görüntüleyici' } satisfies Record<Rol, string>,
   rolAciklama: {

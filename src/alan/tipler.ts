@@ -35,6 +35,11 @@ export interface Yuk {
   teslimTarihi: string
   navlun: number
   vadeGun: number
+  /** Yükün ölçüleri; eski örnek kayıtlarda yoktur. */
+  palet?: number
+  kg?: number
+  m3?: number
+  ldm?: number
 }
 export interface Masraf {
   tur: MasrafTuru

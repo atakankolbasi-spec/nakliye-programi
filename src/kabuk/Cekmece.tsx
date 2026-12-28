@@ -12,7 +12,7 @@ const odaklanabilirler = (kap: HTMLElement): HTMLElement[] =>
  * Sağdan açılan kayıt kartının kabuğu: başlık, gövde, alt düğmeler.
  * Klavye odağını içeride tutar; kaydedilmemiş değişiklik varken kapatılmak istenirse sorar.
  */
-export function Cekmece({ baslik, altBaslik, salt, kirli, mesgul, duzenlenebilir, kapatIstegi, gonder, duzenle, kapat, children }: {
+export function Cekmece({ baslik, altBaslik, salt, kirli, mesgul, duzenlenebilir, kapatIstegi, genis, gonder, duzenle, kapat, children }: {
   baslik: string
   altBaslik?: string
   /** Yalnızca görüntüleme: alanlar değişmez, altta "Kapat" (ve izin varsa "Düzenle") durur. */
@@ -24,6 +24,8 @@ export function Cekmece({ baslik, altBaslik, salt, kirli, mesgul, duzenlenebilir
   duzenlenebilir: boolean
   /** Dışarıdan gelen kapatma isteği (tarayıcının geri tuşu); her artışta kapatmayı dener. */
   kapatIstegi: number
+  /** Çok alanlı formlar için daha geniş kart. */
+  genis?: boolean
   gonder(): void
   duzenle(): void
   kapat(): void
@@ -109,7 +111,7 @@ export function Cekmece({ baslik, altBaslik, salt, kirli, mesgul, duzenlenebilir
   return (
     <>
       <div className="perde" onClick={kapatmayiDene} />
-      <form ref={kartRef} className="cekmece" role="dialog" aria-modal="true" aria-labelledby={baslikId} noValidate onSubmit={formGonder}>
+      <form ref={kartRef} className={genis ? 'cekmece genis' : 'cekmece'} role="dialog" aria-modal="true" aria-labelledby={baslikId} noValidate onSubmit={formGonder}>
         <header>
           <div>
             <h2 id={baslikId}>{baslik}</h2>

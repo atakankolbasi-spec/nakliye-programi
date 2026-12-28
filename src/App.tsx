@@ -22,26 +22,35 @@ import { GirisKabugu } from './sayfalar/giris/parcalar'
 import { SifremiUnuttum } from './sayfalar/giris/SifremiUnuttum'
 import { SifreYenile } from './sayfalar/giris/SifreYenile'
 import { AnaPano } from './sayfalar/pano/AnaPano'
-import { SeferListesi } from './sayfalar/seferler/SeferListesi'
+import { Seferler } from './sayfalar/seferler/Seferler'
 import { Suruculer } from './sayfalar/suruculer/Suruculer'
+import { bellekSeferler, seferdenKayit } from './sefer/bellek'
+import { SeferSaglayici } from './sefer/SeferBaglami'
 import { bosKaynak } from './veri/bos'
+import { seferler as demoSeferler } from './veri/demoVeri'
+import { kayitKaynagi } from './veri/kayit'
 import { demoKaynak } from './veri/demo'
 import { KaynakSaglayici } from './veri/KaynakBaglami'
 
 /** Örnek veriyle, giriş gerektirmeyen gezinti. `?bugun=YYYY-AA-GG` örnek verinin "bugün"ünü değiştirir (test için). */
 function DemoKabugu() {
-  const kaynak = useMemo(() => demoKaynak(new URLSearchParams(window.location.search).get('bugun') ?? undefined), [])
   // Örnek kayıtlar yalnızca bellekte durur; sayfa yenilenince baştaki haline döner.
-  const cariler = useMemo(() => bellekCariler(undefined, { firmaId: 'demo', yazabilir: true }, demoCariler), [])
-  const filo = useMemo(() => {
+  const d = useMemo(() => {
+    const demo = demoKaynak(new URLSearchParams(window.location.search).get('bugun') ?? undefined)
     const kim = { firmaId: 'demo', yazabilir: true, kimlikGorur: true }
-    return { araclar: bellekAraclar(undefined, kim, demoAraclar), suruculer: bellekSuruculer(undefined, kim, demoSuruculer) }
+    const k = {
+      seferler: bellekSeferler(undefined, kim, demoSeferler.map(seferdenKayit)), cariler: bellekCariler(undefined, kim, demoCariler),
+      araclar: bellekAraclar(undefined, kim, demoAraclar), suruculer: bellekSuruculer(undefined, kim, demoSuruculer),
+    }
+    return { ...k, kaynak: kayitKaynagi(demo.bugun, demo.firma, k) }
   }, [])
   return (
-    <KaynakSaglayici kaynak={kaynak}>
-      <CariSaglayici kaynak={cariler} yazabilir>
-        <FiloSaglayici {...filo} yazabilir kimlikGorur>
-          <Kabuk kok="/demo" demo />
+    <KaynakSaglayici kaynak={d.kaynak}>
+      <CariSaglayici kaynak={d.cariler} yazabilir>
+        <FiloSaglayici araclar={d.araclar} suruculer={d.suruculer} yazabilir kimlikGorur>
+          <SeferSaglayici kaynak={d.seferler} yazabilir>
+            <Kabuk kok="/demo" demo />
+          </SeferSaglayici>
         </FiloSaglayici>
       </CariSaglayici>
     </KaynakSaglayici>
@@ -52,27 +61,29 @@ function DemoKabugu() {
 function KorumaliKabuk({ ortam }: { ortam: Ortam }) {
   const { oturum, yukleniyor } = useOturum()
   const konum = useLocation()
-  const kaynak = useMemo(() => (oturum?.firma ? bosKaynak(oturum) : null), [oturum])
   const firma = oturum?.firma ?? null
   const rol = oturum?.rol ?? null
   // Ekrandaki düğmeler buna göre gizlenir; asıl engel veritabanı kurallarındadır.
   const yazar = !!firma && yazabilir(rol) && !denemeDurumu(firma, yerelBugun()).saltOkunur
-  const cariler = useMemo(() => (firma ? ortam.cariler({ firmaId: firma.id, yazabilir: yazar }) : null), [ortam, firma, yazar])
   // Sürücülerin kimlik bilgisini rol belirler; firma salt okunur olsa da yönetici ve operasyon görür.
   const kimlikGorur = yazabilir(rol)
-  const filo = useMemo(() => {
-    if (!firma) return null
+  const d = useMemo(() => {
+    if (!oturum || !firma) return null
     const kim = { firmaId: firma.id, yazabilir: yazar, kimlikGorur }
-    return { araclar: ortam.araclar(kim), suruculer: ortam.suruculer(kim) }
-  }, [ortam, firma, yazar, kimlikGorur])
+    const k = { seferler: ortam.seferler(kim), cariler: ortam.cariler(kim), araclar: ortam.araclar(kim), suruculer: ortam.suruculer(kim) }
+    const bos = bosKaynak(oturum)
+    return { ...k, kaynak: kayitKaynagi(bos.bugun, bos.firma, k) }
+  }, [ortam, oturum, firma, yazar, kimlikGorur])
   if (yukleniyor) return null
   if (!oturum) return <Navigate to="/giris" replace state={{ donus: konum.pathname + konum.search }} />
-  if (!kaynak || !cariler || !filo) return <Navigate to="/firma-kur" replace />
+  if (!d) return <Navigate to="/firma-kur" replace />
   return (
-    <KaynakSaglayici kaynak={kaynak}>
-      <CariSaglayici kaynak={cariler} yazabilir={yazar}>
-        <FiloSaglayici {...filo} yazabilir={yazar} kimlikGorur={kimlikGorur}>
-          <Kabuk />
+    <KaynakSaglayici kaynak={d.kaynak}>
+      <CariSaglayici kaynak={d.cariler} yazabilir={yazar}>
+        <FiloSaglayici araclar={d.araclar} suruculer={d.suruculer} yazabilir={yazar} kimlikGorur={kimlikGorur}>
+          <SeferSaglayici kaynak={d.seferler} yazabilir={yazar}>
+            <Kabuk />
+          </SeferSaglayici>
         </FiloSaglayici>
       </CariSaglayici>
     </KaynakSaglayici>
@@ -91,7 +102,7 @@ function MisafirKabugu() {
 const sayfalar = (
   <>
     <Route index element={<AnaPano />} />
-    <Route path="seferler" element={<SeferListesi />} />
+    <Route path="seferler" element={<Seferler />} />
     <Route path="cariler" element={<Cariler />} />
     <Route path="filo" element={<Filo />} />
     <Route path="suruculer" element={<Suruculer />} />

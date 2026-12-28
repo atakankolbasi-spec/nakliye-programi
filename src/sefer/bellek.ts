@@ -1,0 +1,101 @@
+import type { Sefer } from '../alan/tipler'
+import type { Depo } from '../oturum/bellek'
+import { OturumHatasi, type HataKodu } from '../oturum/tipler'
+import { ILK_SEFER_NO, noSayisi, noYaz, seferDogrula, seferTemizle } from './kural'
+import type { SeferGirdi, SeferKaydi, SeferKaynagi, YukKaydi } from './tipler'
+
+export interface SeferKimligi {
+  firmaId: string
+  /** Rol ve firma durumu yazmaya izin veriyor mu. */
+  yazabilir: boolean
+}
+type Durum = Record<string, SeferKaydi[]>
+const ANAHTAR = 'nakliye-sefer-v1'
+const at = (kod: HataKodu): never => {
+  throw new OturumHatasi(kod)
+}
+
+/** Örnek verideki seferi kayıt biçimine çevirir (örnek gezintinin başlangıç listesi için). */
+export function seferdenKayit(s: Sefer): SeferKaydi {
+  const masraf = { yakit: 0, yol: 0, surucu: 0, diger: 0 }
+  for (const m of s.masraflar) masraf[m.tur] += m.tutar
+  const oz = s.arac.kaynak === 'ozmal' ? s.arac : null
+  const ted = s.arac.kaynak === 'tedarikci' ? s.arac : null
+  return {
+    id: s.id, no: s.no, silindi: false, tur: s.tur, durum: s.durum, paraBirimi: s.paraBirimi, kur: s.kur, km: s.km ?? null,
+    aracKaynak: s.arac.kaynak, cekiciId: oz?.cekiciId ?? '', dorseId: oz?.dorseId ?? '', surucuId: oz?.surucuId ?? '',
+    tedarikciId: ted?.tedarikciId ?? '', tedPlaka: ted?.plaka ?? '', tedSurucu: ted?.surucuAdi ?? '', alisNavlunu: ted?.alisNavlunu ?? 0,
+    masraf, not: '',
+    yukler: s.yukler.map((y) => ({
+      id: y.id, musteriId: y.musteriId, yuklemeYeri: y.yuklemeYeri, yuklemeTarihi: y.yuklemeTarihi, teslimYeri: y.teslimYeri, teslimTarihi: y.teslimTarihi,
+      navlun: y.navlun, vadeGun: y.vadeGun, palet: y.palet ?? 0, kg: y.kg ?? 0, m3: y.m3 ?? 0, ldm: y.ldm ?? 0, gonderici: '', alici: '', malCinsi: '',
+    })),
+  }
+}
+
+/**
+ * Sunucusuz sefer kaynağı: testler, geliştirme ve örnek veri gezintisi içindir.
+ * Veritabanındaki kuralların aynısını uygular: firma ayrımı, yazma yetkisi, alan sınırları,
+ * firmaya özel sıra numarası, kalıcı silme yok.
+ */
+export function bellekSeferler(depo: Depo | undefined, kim: SeferKimligi, tohum: SeferKaydi[] = []): SeferKaynagi {
+  let bellek: Durum = {}
+  const oku = (): Durum => {
+    if (!depo) return structuredClone(bellek)
+    try {
+      const ham = depo.getItem(ANAHTAR)
+      const d: unknown = ham ? JSON.parse(ham) : {}
+      return d && typeof d === 'object' && !Array.isArray(d) ? (d as Durum) : {}
+    } catch {
+      return {}
+    }
+  }
+  const yaz = (d: Durum) => {
+    bellek = d
+    depo?.setItem(ANAHTAR, JSON.stringify(d))
+  }
+  const benimkiler = (d: Durum): SeferKaydi[] => (d[kim.firmaId] ??= structuredClone(tohum))
+  const hazirla = (g: SeferGirdi): SeferGirdi => {
+    if (!kim.yazabilir) at('yetki_yok')
+    if (Object.keys(seferDogrula(g)).length > 0) at('gecersiz_kayit')
+    return seferTemizle(g)
+  }
+  /** Kimliği gelen yük bu seferin olmalı; gelmeyene yeni kimlik verilir. */
+  const yukleriKur = (g: SeferGirdi, eski: YukKaydi[]): YukKaydi[] =>
+    g.yukler.map((y) => {
+      if (y.id && !eski.some((e) => e.id === y.id)) at('gecersiz_kayit')
+      return { ...y, id: y.id ?? crypto.randomUUID() }
+    })
+  const degistir = (idler: string[], is: (s: SeferKaydi) => void) => {
+    if (!kim.yazabilir) at('yetki_yok')
+    const d = oku()
+    const liste = benimkiler(d)
+    const hedefler = idler.map((id) => liste.find((s) => s.id === id) ?? at('yetki_yok'))
+    hedefler.forEach(is)
+    yaz(d)
+  }
+  return {
+    liste: async () => structuredClone(benimkiler(oku())),
+    ekle: async (g) => {
+      const temiz = hazirla(g)
+      const d = oku()
+      const liste = benimkiler(d)
+      const sira = Math.max(ILK_SEFER_NO - 1, ...liste.map((s) => noSayisi(s.no))) + 1
+      const kayit: SeferKaydi = { ...temiz, id: crypto.randomUUID(), no: noYaz(sira), silindi: false, yukler: yukleriKur(temiz, []) }
+      liste.push(kayit)
+      yaz(d)
+      return structuredClone(kayit)
+    },
+    guncelle: async (id, g) => {
+      const temiz = hazirla(g)
+      const d = oku()
+      const eski = benimkiler(d).find((s) => s.id === id) ?? at('yetki_yok')
+      Object.assign(eski, temiz, { yukler: yukleriKur(temiz, eski.yukler) })
+      yaz(d)
+      return structuredClone(eski)
+    },
+    durumDegistir: async (id, durum) => degistir([id], (s) => (s.durum = durum)),
+    sil: async (idler) => degistir(idler, (s) => (s.silindi = true)),
+    geriAl: async (idler) => degistir(idler, (s) => (s.silindi = false)),
+  }
+}

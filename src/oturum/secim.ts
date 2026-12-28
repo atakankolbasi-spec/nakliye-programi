@@ -5,6 +5,9 @@ import type { CariKaynagi } from '../cari/tipler'
 import { bellekAraclar, bellekSuruculer } from '../filo/bellek'
 import { supabaseAraclar, supabaseSuruculer } from '../filo/supabase'
 import type { AracKaynagi, FiloKimligi, SurucuKaynagi } from '../filo/tipler'
+import { bellekSeferler, type SeferKimligi } from '../sefer/bellek'
+import { supabaseSeferler } from '../sefer/supabase'
+import type { SeferKaynagi } from '../sefer/tipler'
 import { bellekOturum } from './bellek'
 import { supabaseOturum } from './supabase'
 import type { OturumKaynagi } from './tipler'
@@ -16,6 +19,8 @@ export interface Ortam {
   /** Giriş yapmış firmanın araç ve sürücü kaynakları. */
   araclar(kim: FiloKimligi): AracKaynagi
   suruculer(kim: FiloKimligi): SurucuKaynagi
+  /** Giriş yapmış firmanın sefer kaynağı. */
+  seferler(kim: SeferKimligi): SeferKaynagi
 }
 
 /** Ortama göre kaynaklar: Supabase ayarı varsa gerçek, yoksa (geliştirme ve test) bellek. */
@@ -26,9 +31,10 @@ export function ortamSec(): Ortam {
     const sb = createClient(url, anahtar)
     const cariler = supabaseCariler(sb)
     const araclar = supabaseAraclar(sb)
+    const seferler = supabaseSeferler(sb)
     return {
       oturum: supabaseOturum(url, anahtar, sb), cariler: () => cariler, araclar: () => araclar,
-      suruculer: (kim) => supabaseSuruculer(sb, kim.kimlikGorur),
+      suruculer: (kim) => supabaseSuruculer(sb, kim.kimlikGorur), seferler: () => seferler,
     }
   }
   // Yayın derlemesinde bellek moduna sessizce düşmek yerine açıkça dur.
@@ -36,6 +42,6 @@ export function ortamSec(): Ortam {
   const depo = window.localStorage
   return {
     oturum: bellekOturum(depo), cariler: (kim) => bellekCariler(depo, kim),
-    araclar: (kim) => bellekAraclar(depo, kim), suruculer: (kim) => bellekSuruculer(depo, kim),
+    araclar: (kim) => bellekAraclar(depo, kim), suruculer: (kim) => bellekSuruculer(depo, kim), seferler: (kim) => bellekSeferler(depo, kim),
   }
 }
