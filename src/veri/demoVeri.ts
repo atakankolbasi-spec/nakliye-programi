@@ -43,7 +43,12 @@ export const suruculer: Surucu[] = surucuAdlari.map((ad, i) => ({ id: `s${i}`, a
 const yuk = (
   id: string, musteriId: string, yuklemeYeri: string, yuklemeTarihi: string,
   teslimYeri: string, teslimTarihi: string, navlun: number, vadeGun = 30,
-): Yuk => ({ id, musteriId, yuklemeYeri, yuklemeTarihi, teslimYeri, teslimTarihi, navlun, vadeGun })
+  /** Ölçüler: palet, kg, m³, LDM. */
+  olcu?: [number, number, number, number],
+): Yuk => ({
+  id, musteriId, yuklemeYeri, yuklemeTarihi, teslimYeri, teslimTarihi, navlun, vadeGun,
+  ...(olcu ? { palet: olcu[0], kg: olcu[1], m3: olcu[2], ldm: olcu[3] } : {}),
+})
 
 const masraf = (yakit: number, yol: number, surucu: number, diger = 0): Masraf[] =>
   [
@@ -60,47 +65,47 @@ const USD = 33
 const elle: Sefer[] = [
   {
     id: 'S-2412', no: 'S-2412', tur: 'yurtdisi', durum: 'yolda', paraBirimi: 'EUR', kur: EUR, km: 1950,
-    yukler: [yuk('S-2412-1', 'm-aras', 'İstanbul', '2026-12-28', 'Münih', '2027-01-02', 3400)],
+    yukler: [yuk('S-2412-1', 'm-aras', 'İstanbul', '2026-12-28', 'Münih', '2027-01-02', 3400, 30, [33, 14500, 79, 13.2])],
     masraflar: masraf(1300, 450, 500), arac: { kaynak: 'ozmal', cekiciId: 'c0', dorseId: 'd0', surucuId: 's0' },
   },
   {
     id: 'S-2411', no: 'S-2411', tur: 'yurtici', durum: 'yuklendi', paraBirimi: 'TRY', kur: 1, km: 1100,
-    yukler: [yuk('S-2411-1', 'm-demir', 'Kocaeli', '2026-12-27', 'Gaziantep', '2026-12-28', 62000)],
+    yukler: [yuk('S-2411-1', 'm-demir', 'Kocaeli', '2026-12-27', 'Gaziantep', '2026-12-28', 62000, 30, [26, 21000, 60, 10.4])],
     masraflar: masraf(29000, 4600, 10000), arac: { kaynak: 'ozmal', cekiciId: 'c1', dorseId: 'd1', surucuId: 's1' },
   },
   {
     id: 'S-2410', no: 'S-2410', tur: 'yurtici', durum: 'yolda', paraBirimi: 'TRY', kur: 1, km: 580,
     yukler: [
-      yuk('S-2410-1', 'm-nova', 'İzmir', '2026-12-26', 'Ankara', '2026-12-27', 12000),
-      yuk('S-2410-2', 'm-bora', 'Manisa', '2026-12-26', 'Ankara', '2026-12-27', 15500, 45),
-      yuk('S-2410-3', 'm-anka', 'Uşak', '2026-12-26', 'Ankara', '2026-12-27', 14000, 15),
+      yuk('S-2410-1', 'm-nova', 'İzmir', '2026-12-26', 'Ankara', '2026-12-27', 12000, 30, [10, 6500, 22, 4]),
+      yuk('S-2410-2', 'm-bora', 'Manisa', '2026-12-26', 'Ankara', '2026-12-27', 15500, 45, [12, 8000, 28, 4.8]),
+      yuk('S-2410-3', 'm-anka', 'Uşak', '2026-12-26', 'Ankara', '2026-12-27', 14000, 15, [8, 5200, 18, 3.2]),
     ],
     masraflar: masraf(0, 0, 0, 1750),
     arac: { kaynak: 'tedarikci', tedarikciId: 't-ozyol', plaka: '35 OZY 10', surucuAdi: 'Hasan Çelik', alisNavlunu: 30000 },
   },
   {
     id: 'S-2409', no: 'S-2409', tur: 'transit', durum: 'planlandi', paraBirimi: 'USD', kur: USD, km: 1500,
-    yukler: [yuk('S-2409-1', 'm-batum', 'Mersin', '2026-12-26', 'Tiflis', '2026-12-31', 4200)],
+    yukler: [yuk('S-2409-1', 'm-batum', 'Mersin', '2026-12-26', 'Tiflis', '2026-12-31', 4200, 30, [24, 18500, 55, 9.6])],
     masraflar: masraf(1400, 400, 500), arac: { kaynak: 'ozmal', cekiciId: 'c2', dorseId: 'd2', surucuId: 's2' },
   },
   {
     id: 'S-2408', no: 'S-2408', tur: 'yurtici', durum: 'teslim_edildi', paraBirimi: 'TRY', kur: 1, km: 1050,
-    yukler: [yuk('S-2408-1', 'm-ege', 'Bursa', '2026-12-24', 'Trabzon', '2026-12-25', 58000)],
+    yukler: [yuk('S-2408-1', 'm-ege', 'Bursa', '2026-12-24', 'Trabzon', '2026-12-25', 58000, 30, [30, 20500, 70, 12])],
     masraflar: masraf(24000, 3700, 9000), arac: { kaynak: 'ozmal', cekiciId: 'c3', dorseId: 'd3', surucuId: 's3' },
   },
   {
     id: 'S-2407', no: 'S-2407', tur: 'yurtici', durum: 'fatura_bekliyor', paraBirimi: 'TRY', kur: 1, km: 450,
-    yukler: [yuk('S-2407-1', 'm-nova', 'Ankara', '2026-12-23', 'İstanbul', '2026-12-24', 34000)],
+    yukler: [yuk('S-2407-1', 'm-nova', 'Ankara', '2026-12-23', 'İstanbul', '2026-12-24', 34000, 30, [18, 9800, 40, 7.2])],
     masraflar: masraf(15000, 3100, 7000), arac: { kaynak: 'ozmal', cekiciId: 'c4', dorseId: 'd4', surucuId: 's4' },
   },
   {
     id: 'S-2406', no: 'S-2406', tur: 'yurtdisi', durum: 'teslim_edildi', paraBirimi: 'EUR', kur: EUR, km: 2200,
-    yukler: [yuk('S-2406-1', 'm-aras', 'İstanbul', '2026-12-22', 'Milano', '2026-12-27', 3900)],
+    yukler: [yuk('S-2406-1', 'm-aras', 'İstanbul', '2026-12-22', 'Milano', '2026-12-27', 3900, 30, [32, 16000, 76, 12.8])],
     masraflar: masraf(1500, 480, 600), arac: { kaynak: 'ozmal', cekiciId: 'c5', dorseId: 'd5', surucuId: 's5' },
   },
   {
     id: 'S-2405', no: 'S-2405', tur: 'yurtici', durum: 'fatura_bekliyor', paraBirimi: 'TRY', kur: 1, km: 350,
-    yukler: [yuk('S-2405-1', 'm-demir', 'Adana', '2026-12-22', 'Konya', '2026-12-23', 27500)],
+    yukler: [yuk('S-2405-1', 'm-demir', 'Adana', '2026-12-22', 'Konya', '2026-12-23', 27500, 30, [20, 23000, 44, 8])],
     masraflar: masraf(0, 0, 0, 2300),
     arac: { kaynak: 'tedarikci', tedarikciId: 't-guney', plaka: '01 GNY 22', surucuAdi: 'İsmail Koç', alisNavlunu: 20000 },
   },

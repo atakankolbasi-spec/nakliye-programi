@@ -157,8 +157,9 @@ export function YuklemePlani({ sefer, adlar, belgeAdlari, firma, sirala, kapat }
               <div className="plan-dorse"><Izgara plan={plan} /></div>
               <div className="plan-cetvel">
                 <div className="c"><div style={{ width: `${doluYuzde}%` }}>{serit.map((y) => <i key={y.yuk.id} style={{ ...renk(y), flexGrow: y.uzunluk / seritToplam }} />)}</div></div>
-                <span className="a">0 m</span>
-                <span className={plan.uygun.uzunluk ? 'd' : 'd neg'} style={{ left: `${doluYuzde}%` }} data-testid="plan-dolu">{doluYuzde > 80 ? p.doluSinir(m(plan.toplam.uzunluk), m(DORSE.ldm)) : p.dolu(m(plan.toplam.uzunluk))}</span>
+                {/* Dorse boşa yakınken dolu yazısı çizginin sağına yazılır, baş yazısı yazılmaz; yoksa kenardan taşar. */}
+                <span className="a" data-testid="plan-bas">{doluYuzde < 25 ? '' : '0 m'}</span>
+                <span className={`d${doluYuzde < 25 ? ' sag' : ''}${plan.uygun.uzunluk ? '' : ' neg'}`} style={{ left: `${doluYuzde}%` }} data-testid="plan-dolu">{doluYuzde > 80 ? p.doluSinir(m(plan.toplam.uzunluk), m(DORSE.ldm)) : p.dolu(m(plan.toplam.uzunluk))}</span>
                 {/* Dorse dolmaya yakınken uç yazısı dolu yazısıyla üst üste binmesin diye yazılmaz; sınır Kontrol kutusunda da yazar. */}
                 <span className="z" data-testid="plan-uc">{doluYuzde > 80 ? '' : `${m(DORSE.ldm)} m`}</span>
               </div>

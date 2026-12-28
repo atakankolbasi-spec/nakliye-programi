@@ -290,6 +290,7 @@ body.evrak-acik{overflow:hidden}
 .plan-cetvel .a{left:0}.plan-cetvel .a::before{left:0}.plan-cetvel .z{right:0}.plan-cetvel .z::before{right:0}
 .plan-cetvel .d{transform:translateX(-100%);padding-right:9px;color:var(--g3)}.plan-cetvel .d::before{left:100%}
 .plan-cetvel .d.neg{color:var(--red)}
+.plan-cetvel .d.sag{transform:none;padding:0 0 0 9px}.plan-cetvel .d.sag::before{left:0}
 .plan-gos{list-style:none;display:flex;gap:8px 16px;flex-wrap:wrap;font-size:14px;font-weight:700;margin-top:6px}
 .plan-gos li{display:inline-flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere}
 .plan-gos i{width:15px;height:15px;border-radius:4px;background:var(--r);flex:none}.plan-gos i.bosyer{background:none;border:2px dashed #5b616b}
