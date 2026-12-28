@@ -57,16 +57,20 @@ export function Suruculer() {
     <>
       <h1 className="gizli">{t.baslik}</h1>
       <div className="k4 ikili">
-        <div className="card kpi" data-testid="toplam-surucu">
+        <div className="card kpi kutu altin" data-testid="toplam-surucu">
+          <span className="ik"><Simge ad="id" /></span>
           <div><div className="l altin">{t.kart.toplam}</div><div className="v">{sayi(etkinler.length)}</div><div className="d">{t.kart.toplamAlt}</div></div>
         </div>
-        <div className="card kpi" data-testid="musait-surucu">
+        <div className="card kpi kutu yesil" data-testid="musait-surucu">
+          <span className="ik"><Simge ad="check" /></span>
           <div><div className="l yesil">{tr.aracDurumu.musait}</div><div className="v">{sayi(say(etkinler, 'musait'))}</div><div className="d">{t.kart.musaitAlt}</div></div>
         </div>
-        <div className="card kpi" data-testid="seferde-surucu">
+        <div className="card kpi kutu mavi" data-testid="seferde-surucu">
+          <span className="ik"><Simge ad="truck" /></span>
           <div><div className="l mavi">{tr.aracDurumu.seferde}</div><div className="v">{sayi(say(etkinler, 'seferde'))}</div><div className="d">{t.kart.seferdeAlt(ozet.acikSefer)}</div></div>
         </div>
-        <div className="card kpi" data-testid="en-cok-sefer">
+        <div className="card kpi kutu turuncu" data-testid="en-cok-sefer">
+          <span className="ik"><Simge ad="up" /></span>
           <div><div className="l turuncu">{t.kart.enCok}</div><div className="v kisa">{enCok && enCok.n > 0 ? enCok.s.ad : '—'}</div><div className="d">{enCok && enCok.n > 0 ? t.kart.enCokAlt(enCok.n) : t.kart.seferBekler}</div></div>
         </div>
       </div>

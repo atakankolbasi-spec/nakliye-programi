@@ -102,16 +102,20 @@ export function Cariler() {
     <>
       <h1 className="gizli">{t.baslik}</h1>
       <div className="k4 ikili">
-        <div className="card kpi" data-testid="toplam-cari">
+        <div className="card kpi kutu altin" data-testid="toplam-cari">
+          <span className="ik"><Simge ad="users" /></span>
           <div><div className="l altin">{t.kart.toplam}</div><div className="v">{liste ? etkinler.length : '—'}</div><div className="d">{t.turSayim(say(etkinler, 'musteri'), say(etkinler, 'tedarikci'), say(etkinler, 'ikisi'))}</div></div>
         </div>
-        <div className="card kpi">
+        <div className="card kpi kutu yesil">
+          <span className="ik"><Simge ad="box" /></span>
           <div><div className="l yesil">{t.kart.buAy}</div><div className="v">{seferVar ? ozet.buAyCari : '—'}</div><div className="d">{seferVar ? t.kart.buAyAlt(ozet.buAySefer) : t.kart.seferBekler}</div></div>
         </div>
-        <div className="card kpi" data-testid="yil-ciro">
+        <div className="card kpi kutu mavi" data-testid="yil-ciro">
+          <span className="ik"><Simge ad="up" /></span>
           <div><div className="l mavi">{t.kart.ciro}</div><div className="v">{seferVar ? kisaPara(ozet.yilCiro) : '—'}</div><div className="d">{seferVar && enYuksek && enYuksek.ciro > 0 ? t.kart.enYuksek(gorunenAd(enYuksek.c)) : t.kart.seferBekler}</div></div>
         </div>
-        <div className="card kpi">
+        <div className="card kpi kutu turuncu">
+          <span className="ik"><Simge ad="clock" /></span>
           <div><div className="l turuncu">{t.kart.vade}</div><div className="v">{ortVade === null ? '—' : t.gun(ortVade)}</div><div className="d">{t.kart.vadeAlt}</div></div>
         </div>
       </div>
