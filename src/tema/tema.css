@@ -161,7 +161,7 @@ background:radial-gradient(720px 440px at 15% 0,rgba(226,184,102,.16),transparen
 .cari-tablo input[type=checkbox]:focus-visible{outline:2px solid var(--g2);outline-offset:2px}
 .tur.dar-goster{display:none}
 .cari-tablo .dar{width:38px;padding-right:0}
-.cari-tablo tbody th{text-transform:none;letter-spacing:0;background:none;color:var(--yazi);font-weight:400;font-size:inherit;padding:10px 14px;border-bottom:1px solid #191c21;white-space:normal;min-width:210px}
+.cari-tablo tbody th{letter-spacing:0;background:none;color:var(--yazi);font-weight:400;font-size:inherit;padding:10px 14px;border-bottom:1px solid #191c21;white-space:normal;min-width:210px}
 .cari-tablo tbody tr:last-child th{border-bottom:0}
 .cari-ad{display:flex;align-items:center;gap:11px}
 .cari-ad>span:last-child{min-width:0}
@@ -239,3 +239,66 @@ small.hata{color:var(--red);font-size:12px}
   .k4.ikili .kpi .v.kisa{font-size:15px;line-height:25px}
 }
 @media (max-width:420px){.iki{grid-template-columns:1fr}}
+
+/* ── Yeni görünüm: hep büyük harf, yuvarlak üst menü, üst bant, gösterge kutuları ── */
+body{text-transform:uppercase;letter-spacing:.012em}
+input,select,textarea,button{text-transform:inherit;letter-spacing:inherit}
+input[type=email],input[type=password],input[type=url]{text-transform:none;letter-spacing:0}
+.card{border-radius:18px}
+.top{position:sticky;top:10px;z-index:30;margin:12px 22px 0;height:64px;border:1px solid var(--ln);border-radius:22px;background:rgba(13,15,18,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:0 14px 0 20px;gap:18px}
+.menu{margin-left:8px;gap:2px}
+.menu a,.menu .pasif{border-radius:99px;padding:10px 15px;font-weight:600;font-size:12.5px}
+.menu a[aria-current=page]{background:#f3f4f6;color:#0b0d10;box-shadow:none}
+.av{width:40px;height:40px;flex:none}
+.serit{margin:10px 22px 0;border:1px solid var(--ln);border-radius:14px}
+.wrap{padding:16px 22px 32px;gap:16px}
+.seg{border-radius:99px;height:42px;padding:4px}.seg button{border-radius:99px;font-weight:600;padding:0 15px}
+.btn{border-radius:99px}.inp{border-radius:99px}
+
+.hero{position:relative;border-radius:24px;border:1px solid var(--ln);overflow:hidden;min-height:236px;display:flex;align-items:center;
+background:radial-gradient(520px 260px at 74% 78%,rgba(226,184,102,.22),transparent 70%),linear-gradient(90deg,#0c0e11 30%,#14110b)}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(7,8,10,.55),transparent 35%);pointer-events:none}
+.hero .ic{position:relative;z-index:2;padding:28px 34px;max-width:54%;min-width:0}
+.hero .et{color:var(--g);font-size:12px;letter-spacing:.22em;font-weight:600}
+.hero .selam{font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:8px 0 10px}
+.hero .oz{color:#b6bbc4;font-size:14px;line-height:1.5}.hero .oz b{color:var(--g2);font-weight:700}
+.hero .seg{margin-top:18px;width:max-content;max-width:100%;background:rgba(255,255,255,.04)}
+.hero img{position:absolute;right:0;top:0;height:100%;width:66%;object-fit:cover;object-position:62% 50%;
+-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
+
+.pano-k4{grid-template-columns:1.25fr 1fr 1fr 1fr}
+.kpi.yeni{display:block;position:relative;overflow:hidden;padding:18px 20px;min-height:136px}
+.kpi.yeni .ust{display:flex;align-items:center;gap:11px}
+.kpi.yeni .ik{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;
+background:color-mix(in srgb,currentColor 16%,transparent);border:1px solid color-mix(in srgb,currentColor 38%,transparent);box-shadow:0 6px 18px color-mix(in srgb,currentColor 18%,transparent)}
+.kpi.yeni .ik .simge{width:20px;height:20px;stroke-width:2}
+.kpi.yeni .l{color:#c5c9d0;font-size:12.5px;font-weight:600}
+.kpi.yeni .v{color:var(--yazi);font-size:30px;font-weight:800;letter-spacing:-.03em;margin:12px 0 6px;position:relative;z-index:1}
+.kpi.yeni .d{color:var(--mut);position:relative;z-index:1}
+.kpi.yeni .d b.iyi{color:var(--grn)}.kpi.yeni .d b.kotu{color:var(--red)}
+.kpi.yeni .egilim{position:absolute;right:18px;top:18px;width:30%;height:40px;opacity:.85}
+.kpi.yeni .egilim path{fill:none;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.kpi.yeni.altin{background:linear-gradient(135deg,var(--g2),var(--g) 70%,#d3a552);border:0;color:#3f2e09 !important;box-shadow:0 14px 40px -12px rgba(226,184,102,.45)}
+.kpi.yeni.altin .l{color:#6b4f17}.kpi.yeni.altin .v{color:#1a1305;font-size:36px}.kpi.yeni.altin .d{color:#5a4212;font-weight:600}
+.kpi.yeni.altin .ik{background:rgba(26,19,5,.12);border-color:rgba(26,19,5,.2);box-shadow:none}
+
+@media (max-width:1100px){.pano-k4{grid-template-columns:repeat(2,1fr)}.hero .ic{max-width:62%}}
+@media (max-width:700px){
+  .top{position:static;margin:10px 12px 0;height:auto;padding:10px 12px 10px 14px;backdrop-filter:none;-webkit-backdrop-filter:none;flex-wrap:nowrap}
+  .menu{position:fixed;left:10px;right:10px;bottom:10px;z-index:30;width:auto;order:0;margin:0;overflow:visible;justify-content:space-between;gap:0;
+  border:1px solid var(--ln);border-radius:22px;background:rgba(13,15,18,.94);padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.6)}
+  .menu a{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;padding:8px 2px;font-size:9.5px;letter-spacing:0;border-radius:16px}
+  .menu a .simge{width:19px;height:19px}
+  .menu .pasif{display:none}
+  .serit{margin:10px 12px 0}
+  .wrap{padding:12px 12px 100px}
+  .hero{flex-direction:column;align-items:stretch;min-height:0}
+  .hero .ic{max-width:none;padding:22px 20px 0}
+  .hero .selam{font-size:28px}
+  .hero .seg{width:100%}.hero .seg button{flex:1}
+  .hero img{position:static;display:block;width:100%;height:150px;margin-top:12px;object-position:58% 50%;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 32%);mask-image:linear-gradient(180deg,transparent,#000 32%)}
+  .pano-k4{grid-template-columns:1fr 1fr}.pano-k4 .altin{grid-column:1/-1}
+  .kpi.yeni{padding:16px}.kpi.yeni .v{font-size:22px}.kpi.yeni.altin .v{font-size:32px}
+  .pano-k4 .kpi.yeni:not(.altin) .egilim{display:none}
+}

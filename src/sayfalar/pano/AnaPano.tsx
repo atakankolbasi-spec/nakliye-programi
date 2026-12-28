@@ -7,13 +7,13 @@ import { useKaynak, useVeri } from '../../veri/KaynakBaglami'
 import { SeferTablosu, tarihYaz } from '../seferler/SeferSatiri'
 import { donemSec, oncekiDonem, type DonemTuru } from './donem'
 import { Gostergeler } from './Gostergeler'
+import { UstBant } from './UstBant'
 import { CizgiGrafik } from './grafikler/CizgiGrafik'
 import { HalkaGrafik } from './grafikler/HalkaGrafik'
 import { SutunGrafik } from './grafikler/SutunGrafik'
 import { YatayCubuk } from './grafikler/YatayCubuk'
 import { aylikGelirGider, enCokMusteriler, enYogunGuzergahlar, giderDagilimi, type GiderTuru } from './grafikVerisi'
 
-const donemler: DonemTuru[] = ['bugun', 'hafta', 'ay', 'yil']
 const turler: (SeferTuru | undefined)[] = [undefined, 'yurtici', 'yurtdisi', 'transit']
 const giderRengi: Record<GiderTuru, string> = {
   yakit: 'var(--org)', surucu: 'var(--vio)', yol: 'var(--blu)', tedarikci: 'var(--grn)', diger: 'var(--red)',
@@ -38,6 +38,7 @@ export function AnaPano() {
       cariler: await k.cariler(),
       araclar: await k.araclar(),
       suruculer: await k.suruculer(),
+      firma: await k.firma(),
     }),
     [tur],
   )
@@ -47,11 +48,6 @@ export function AnaPano() {
     <div className="card fbar">
       <div className="inp">
         <small>{tr.donem.etiket}</small> {tarihYaz(donem.bas)} – {tarihYaz(donem.bit)}
-      </div>
-      <div className="seg" role="group" aria-label={tr.donem.etiket}>
-        {donemler.map((d) => (
-          <button key={d} aria-pressed={d === donemTuru} onClick={() => setDonemTuru(d)}>{tr.donem[d]}</button>
-        ))}
       </div>
       <div className="seg" role="group" aria-label={tr.seferler.turEtiketi}>
         {turler.map((t) => (
@@ -69,22 +65,32 @@ export function AnaPano() {
   if (veri.durum !== 'hazir') {
     return (
       <>
+        <UstBant donemTuru={donemTuru} sec={setDonemTuru} bugun={bugun} />
         {filtre}
         <p className="bos">{veri.durum === 'hata' ? tr.genel.hata : tr.genel.yukleniyor}</p>
       </>
     )
   }
 
-  const { seferler, cariler, araclar, suruculer } = veri.veri
+  const { seferler, cariler, araclar, suruculer, firma } = veri.veri
   const donemdekiler = seferler.filter((s) => panoyaGirer(s, donem))
   const ozet = panoOzeti(seferler, donem)
   const onceki = panoOzeti(seferler, oncekiDonem(donemTuru, bugun))
   const giderler = giderDagilimi(donemdekiler)
-  const guncel = seferler.filter((s) => donemde(s, donem)).slice(0, 4)
+  const donemSeferleri = seferler.filter((s) => donemde(s, donem))
+  const guncel = donemSeferleri.slice(0, 4)
+  const yil = Number(bugun.slice(0, 4))
+  const aylik = aylikGelirGider(seferler, yil)
 
   return (
     <>
       <h1 className="gizli">{tr.menu.pano}</h1>
+      <UstBant
+        donemTuru={donemTuru}
+        sec={setDonemTuru}
+        bugun={bugun}
+        ozet={{ kullanici: firma.kullanici, sefer: donemSeferleri.length, yolda: seferler.filter((s) => s.durum === 'yolda').length }}
+      />
       {filtre}
       {seferler.length === 0 && !tur && (
         <div className="card karsilama">
@@ -93,7 +99,7 @@ export function AnaPano() {
         </div>
       )}
       <h2 className="h"><i />{tr.pano.gostergeler}</h2>
-      <Gostergeler ozet={ozet} onceki={onceki} />
+      <Gostergeler ozet={ozet} onceki={onceki} aylik={aylik} />
       <h2 className="h"><i />{tr.pano.performans}</h2>
       <div className="c4">
         <section className="card ch" data-testid="grafik">
@@ -103,7 +109,7 @@ export function AnaPano() {
               <span style={{ color: 'var(--g)' }}>●</span> {tr.pano.gelirKisa} <span style={{ color: 'var(--red)' }}>●</span> {tr.pano.giderKisa} · {tr.pano.milyonTl} · {bugun.slice(0, 4)}
             </small>
           </h3>
-          <div className="alan"><CizgiGrafik veri={aylikGelirGider(seferler, Number(bugun.slice(0, 4)))} /></div>
+          <div className="alan"><CizgiGrafik veri={aylik} /></div>
         </section>
         <section className="card ch" data-testid="grafik">
           <h3>{tr.pano.guzergahlar}<small>{tr.pano.sefer}</small></h3>
