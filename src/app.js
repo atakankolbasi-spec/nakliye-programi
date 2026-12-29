@@ -362,10 +362,33 @@ function documentLinks(t){
     <a class="secondary" target="_blank" rel="noopener" href="${e(url)}&amp;tur=cmr">CMR · DİKEY A4 · ${t.orderIds.length} ADET ↗</a>
     <small>ÖRNEK BELGELER · ÖNİZLEME VE PDF</small></section>`;
 }
-function detailTrip(id) {
+// TEK SEFER KARTI: durum tek düğmeyle ilerler; yükler, giderler, evrak ve mesajlar sekmelerde durur.
+let tripTab='loads';
+const TRIP_TABS=[['loads','YÜKLER'],['costs','GİDERLER'],['docs','EVRAK'],['chat','MESAJ'],['info','BİLGİ']];
+function detailTrip(id,tab=tripTab) {
   const t=find('trips',id);if(!t)return;
-  const next=STATUSES[STATUSES.indexOf(t.status)+1];
-  openDialog(`${dialogHeader('SEFER DETAYI',e(t.code))}<div class="detail-route"><span>${e(t.origin)}</span> → <span>${e(t.destination)}</span></div><div class="detail-top">${badge(t.status)}<span class="eyebrow">${dateLabel(t.date)}</span></div><div class="detail-grid">${[['ARAÇ',vehicle(t)?.plate],['SÜRÜCÜ',find('drivers',t.driverId)?.name],['İŞİ ALAN ŞUBE',t.owner],['YÜRÜTEN ŞUBE',t.executor],['TAŞIMA KAYNAĞI',carrierName(vehicle(t)?.carrierId)],['İÇ TAŞIMA BEDELİ',money(t.transfer,t.currency)]].map(([k,v])=>`<div><span class="eyebrow">${k}</span><strong>${e(v)}</strong></div>`).join('')}</div>${documentLinks(t)}${fieldPanel(t)}<h3 class="detail-subtitle">BAĞLI SİPARİŞLER · ${t.orderIds.length} YÜK</h3><div class="detail-orders">${t.orderIds.map(id=>{const o=find('orders',id);const status=deliveryStatus(data,o);const nextDelivery=status==='BEKLİYOR'?'YÜKLENDİ':status==='YÜKLENDİ'?'TESLİM EDİLDİ':null;return `<div><b>${e(o.code)}</b><span>${e(find('customers',o.customerId)?.name)}</span><small>${e(o.origin)} → ${e(o.destination)} · ${o.weight} TON</small><strong>${money(o.amount,o.currency)}</strong><span>${badge(status)}</span>${nextDelivery?`<button class="cell-link" data-delivery-order="${e(o.id)}" data-delivery-status="${nextDelivery}" aria-label="${e(o.code)} ${nextDelivery}">${nextDelivery} OLARAK İŞARETLE ${icon('arrow')}</button>`:''}</div>`;}).join('')}</div><div class="detail-total"><span>SEFER GELİRİ / GİDERİ</span><b>${money(tripRevenue(data,t,view.currency),view.currency)} / ${money(totalTripCost(data,t,view.currency),view.currency)}</b></div><div class="dialog-footer"><button class="secondary" data-action="close">KAPAT</button>${next?`<button class="primary" data-advance-trip="${e(t.id)}">${next} OLARAK İŞARETLE ${icon('arrow')}</button>`:'<span class="status green"><i></i>SEFER TAMAMLANDI</span>'}</div>`,'detail');
+  tripTab=TRIP_TABS.some(x=>x[0]===tab)?tab:'loads';
+  const next=STATUSES[STATUSES.indexOf(t.status)+1],step=STATUSES.indexOf(t.status);
+  const revenue=tripRevenue(data,t,view.currency),cost=totalTripCost(data,t,view.currency),profit=revenue-cost;
+  const costs=data.expenses.filter(x=>x.tripId===t.id);
+  const loads=t.orderIds.map(id=>{const o=find('orders',id);const status=deliveryStatus(data,o);const nextDelivery=status==='BEKLİYOR'?'YÜKLENDİ':status==='YÜKLENDİ'?'TESLİM EDİLDİ':null;return `<div><b>${e(o.code)}</b><span>${e(find('customers',o.customerId)?.name)}</span><small>${e(o.origin)} → ${e(o.destination)} · ${o.weight} TON</small><strong>${money(o.amount,o.currency)}</strong><span>${badge(status)}</span>${nextDelivery?`<button class="cell-link" data-delivery-order="${e(o.id)}" data-delivery-status="${nextDelivery}" aria-label="${e(o.code)} ${nextDelivery}">${nextDelivery} OLARAK İŞARETLE ${icon('arrow')}</button>`:''}</div>`;}).join('');
+  const panels={
+    loads:`<div class="detail-orders">${loads}</div>`,
+    costs:`${costs.length||t.cost>0?`<div class="tc-costs">${t.cost>0?`<div><b>SEFER GİDERİ / TAŞIYICI BEDELİ</b><small>SEFER AÇILIRKEN GİRİLDİ</small><strong>${money(t.cost,t.currency)}</strong></div>`:''}${costs.map(x=>`<div><b>${e(x.category)}</b><small>${dateLabel(x.date)}${x.notes?' · '+e(x.notes):''}</small><strong>${money(x.amount,x.currency)}</strong></div>`).join('')}</div>`:'<p class="section-note">BU SEFERE HENÜZ GİDER GİRİLMEDİ.</p>'}<button class="secondary tc-add" data-action="expense" data-trip="${e(t.id)}">${icon('plus')} GİDER EKLE</button>`,
+    docs:documentLinks(t),
+    chat:fieldPanel(t),
+    info:`<div class="detail-grid">${[['İŞİ ALAN ŞUBE',t.owner],['YÜRÜTEN ŞUBE',t.executor],['TAŞIMA KAYNAĞI',carrierName(vehicle(t)?.carrierId)],['İÇ TAŞIMA BEDELİ',money(t.transfer,t.currency)]].map(([k,v])=>`<div><span class="eyebrow">${k}</span><strong>${e(v)}</strong></div>`).join('')}</div>`,
+  };
+  const count={loads:t.orderIds.length,costs:costs.length+(t.cost>0?1:0)};
+  openDialog(`${dialogHeader('SEFER KARTI',e(t.code))}<div class="detail-route"><span>${e(t.origin)}</span> → <span>${e(t.destination)}</span></div>
+  <p class="tc-meta">${dateLabel(t.date)} · ${e(vehicle(t)?.plate??'')} · ${e(find('drivers',t.driverId)?.name??'')}</p>
+  <ol class="tc-steps" aria-label="SEFER DURUMU">${STATUSES.map((x,i)=>`<li class="${i<step?'done':i===step?'now':''}"${i===step?' aria-current="step"':''}>${x}</li>`).join('')}</ol>
+  ${next?`<button class="primary tc-next" data-advance-trip="${e(t.id)}">${next} OLARAK İŞARETLE ${icon('arrow')}</button>`:'<p class="tc-done"><span class="status green"><i></i>SEFER TAMAMLANDI</span></p>'}
+  <div class="tc-sum"><div><span>GELİR</span><b>${money(revenue,view.currency)}</b></div><div><span>GİDER</span><b>${money(cost,view.currency)}</b></div><div class="${profit<0?'neg':'pos'}"><span>KÂR</span><b>${money(profit,view.currency)}</b></div></div>
+  <div class="tc-tabs" role="tablist">${TRIP_TABS.map(([k,l])=>`<button role="tab" id="tc-tab-${k}" aria-selected="${k===tripTab}" aria-controls="tc-panel-${k}" data-trip-tab="${k}">${l}${count[k]!==undefined?` · ${count[k]}`:''}</button>`).join('')}</div>
+  ${TRIP_TABS.map(([k])=>`<section class="tc-panel" role="tabpanel" id="tc-panel-${k}" aria-labelledby="tc-tab-${k}"${k===tripTab?'':' hidden'}>${panels[k]}</section>`).join('')}
+  <div class="dialog-footer"><button class="secondary" data-action="close">KAPAT</button></div>`,'detail');
+  dialog.dataset.trip=t.id;
   dialog.querySelector('button')?.focus({preventScroll:true});dialog.scrollTop=0;const thread=dialog.querySelector('.thread');if(thread)thread.scrollTop=thread.scrollHeight;
 }
 const cardLabels={customers:'MÜŞTERİ',carriers:'TAŞIYICI',vehicles:'ARAÇ',drivers:'SÜRÜCÜ',branches:'ŞUBE'};
@@ -392,9 +415,10 @@ function archiveDialog(type,id) {
 function companyDialog() {
   openDialog(`${dialogHeader('AYRI ÖRNEK KAYITLAR','ÖRNEK FİRMA SEÇ')}<div class="settings-body"><p>BU SEÇİM YALNIZCA YEREL ÖRNEKLER ARASINDA GEÇİŞ YAPAR. GERÇEK FİRMA GİRİŞİ VE YETKİ KONTROLÜ HENÜZ YOKTUR.</p><div class="company-choices">${Object.entries(COMPANIES).map(([id,label])=>`<button class="secondary ${companyId===id?'chosen-company':''}" data-switch-company="${id}">${icon('layers')} ${label} ${companyId===id?' · SEÇİLİ':''}</button>`).join('')}</div></div><div class="dialog-footer"><button class="secondary" data-action="close">KAPAT</button></div>`,'company');
 }
-function expenseDialog() {
+function expenseDialog(tripId='') {
   const trips=scopeTrips(data,view.branch,'ALL');if(!trips.length){toast('ÖNCE BİR SEFER PLANLAYIN.');return;}
-  openDialog(`${dialogHeader('MALİYET TAKİBİ','SEFER GİDERİ EKLE')}<form id="expense-form"><div class="form-grid">${field('SEFER',`<select name="tripId">${options(trips.map(t=>[t.id,`${t.code} · ${t.origin} → ${t.destination}`]))}</select>`,true)}${field('GİDER TÜRÜ',`<select name="category">${options(EXPENSE_TYPES.map(x=>[x,x]))}</select>`)}${field('İŞLEM TARİHİ',`<input type="date" name="date" value="${isoToday()}" required>`)}${fuelOnly(field('YAKIT ALINAN YER',`<select name="fuelPlace">${fuelOptions()}</select>`,true))}${fuelOnly(field('LİTRE','<input type="number" name="fuelLitres" min="0" max="100000" step="0.01">'))}${fuelOnly(field('LİTRE FİYATI','<input type="number" name="fuelUnit" min="0" max="100000" step="0.001">'))}${fuelOnly('<p class="wide section-note" id="fuel-hint" aria-live="polite"></p>')}${field('TUTAR','<input type="number" name="amount" min="0.01" max="999999999" step="0.01" required>')}${field('PARA BİRİMİ',`<select name="currency">${currencies(view.currency)}</select>`)}${field('1 EUR / TL',`<input name="EUR" type="number" min="0.0001" step="0.0001" value="${sampleRates.EUR}" required>`)}${field('1 USD / TL',`<input name="USD" type="number" min="0.0001" step="0.0001" value="${sampleRates.USD}" required>`)}${field('AÇIKLAMA','<textarea name="notes" maxlength="500" rows="2"></textarea>',true)}<p class="wide section-note">GİDER TAŞIMAYI YÜRÜTEN ŞUBEYE YAZILIR. TAHSİLAT VE ÖDEMELER KÂRI İKİNCİ KEZ ETKİLEMEZ. KURLAR ÖRNEKTİR.</p></div>${formFooter('GİDERİ KAYDET')}</form>`,'expense');
+  openDialog(`${dialogHeader('MALİYET TAKİBİ','SEFER GİDERİ EKLE')}<form id="expense-form"><div class="form-grid">${field('SEFER',`<select name="tripId">${options(trips.map(t=>[t.id,`${t.code} · ${t.origin} → ${t.destination}`]),tripId)}</select>`,true)}${field('GİDER TÜRÜ',`<select name="category">${options(EXPENSE_TYPES.map(x=>[x,x]))}</select>`)}${field('İŞLEM TARİHİ',`<input type="date" name="date" value="${isoToday()}" required>`)}${fuelOnly(field('YAKIT ALINAN YER',`<select name="fuelPlace">${fuelOptions()}</select>`,true))}${fuelOnly(field('LİTRE','<input type="number" name="fuelLitres" min="0" max="100000" step="0.01">'))}${fuelOnly(field('LİTRE FİYATI','<input type="number" name="fuelUnit" min="0" max="100000" step="0.001">'))}${fuelOnly('<p class="wide section-note" id="fuel-hint" aria-live="polite"></p>')}${field('TUTAR','<input type="number" name="amount" min="0.01" max="999999999" step="0.01" required>')}${field('PARA BİRİMİ',`<select name="currency">${currencies(view.currency)}</select>`)}${field('1 EUR / TL',`<input name="EUR" type="number" min="0.0001" step="0.0001" value="${sampleRates.EUR}" required>`)}${field('1 USD / TL',`<input name="USD" type="number" min="0.0001" step="0.0001" value="${sampleRates.USD}" required>`)}${field('AÇIKLAMA','<textarea name="notes" maxlength="500" rows="2"></textarea>',true)}<p class="wide section-note">GİDER TAŞIMAYI YÜRÜTEN ŞUBEYE YAZILIR. TAHSİLAT VE ÖDEMELER KÂRI İKİNCİ KEZ ETKİLEMEZ. KURLAR ÖRNEKTİR.</p></div>${formFooter('GİDERİ KAYDET')}</form>`,'expense');
+  if(tripId)dialog.dataset.back=tripId;
   fuelSync(dialog.querySelector('#expense-form'));
 }
 const fuelOnly=html=>html.replace(/class="/,'class="fuel-only ');
@@ -463,7 +487,8 @@ document.addEventListener('click',event=>{
     try{localStorage.setItem('nakliye.preview.company',el.dataset.switchCompany);companyId=el.dataset.switchCompany;storageWarning='';data=load();view.branch='ALL';view.search='';view.archived=false;view.selected='t1';view.ac=null;dialog.close();render();toast(`${COMPANIES[companyId]} AÇILDI. KAYITLAR AYRI TUTULUR.`);}catch{toast('FİRMA SEÇİMİ KAYDEDİLEMEDİ.');}
   }
   if(el.dataset.branchLink)view.branch=el.dataset.branchLink;
-  if(el.dataset.advanceTrip){try{const next=structuredClone(data);const t=next.trips.find(t=>t.id===el.dataset.advanceTrip);setStatus(next,t.id,STATUSES[STATUSES.indexOf(t.status)+1]);save(next,'SEFER DURUMU GÜNCELLENDİ.');}catch(err){toast(err.message);}}
+  if(el.dataset.tripTab){tripTab=el.dataset.tripTab;for(const b of dialog.querySelectorAll('[data-trip-tab]'))b.setAttribute('aria-selected',String(b===el));for(const x of dialog.querySelectorAll('.tc-panel'))x.hidden=x.id!=='tc-panel-'+tripTab;const thread=dialog.querySelector('.thread');if(thread)thread.scrollTop=thread.scrollHeight;return;}
+  if(el.dataset.advanceTrip){try{const next=structuredClone(data);const t=next.trips.find(t=>t.id===el.dataset.advanceTrip);setStatus(next,t.id,STATUSES[STATUSES.indexOf(t.status)+1]);const kart=dialog.open&&dialog.dataset.kind==='detail';if(save(next,'SEFER DURUMU GÜNCELLENDİ.')&&kart)detailTrip(t.id);}catch(err){toast(err.message);}}
   const action=el.dataset.action;
   if(action==='new-order')orderDialog();
   if(action==='new-trip')quickDialog();
@@ -474,7 +499,7 @@ document.addEventListener('click',event=>{
   if(action==='close')dialog.close();
   if(action==='payment')paymentDialog();
   if(action==='carrier-payment')paymentDialog('carrier');
-  if(action==='expense')expenseDialog();
+  if(action==='expense')expenseDialog(el.dataset.trip);
   if(action==='fuel-prices')fuelDialog();
   if(action==='company')companyDialog();
   if(action==='toggle-archive'){view.archived=!view.archived;render();}
@@ -549,7 +574,7 @@ document.addEventListener('submit',event=>{
       const fuel=y&&num('fuelLitres')>0&&num('fuelUnit')>0?{place:y.id,litres:num('fuelLitres'),unit:num('fuelUnit')}:null;
       if(fuel&&y.elle)yakitElle(next,y.id,fuel.unit,str('currency'),f.get('date'));
       const expense=addExpense(next,{tripId:f.get('tripId'),category:str('category'),amount:num('amount'),currency:str('currency'),date:f.get('date'),rates:fx,notes:fuel?[upper(yakitNot(y,fuel.litres,fuel.unit,str('currency'))),str('notes')].filter(Boolean).join(' · '):str('notes'),...(fuel?{fuel}:{})});
-      next.activity.unshift({at:new Date().toISOString(),text:`${expense.category} · ${money(expense.amount,expense.currency)} GİDER`});save(next,'GİDER KAYDEDİLDİ; SEFER VE ŞUBE HESABI GÜNCELLENDİ.');
+      next.activity.unshift({at:new Date().toISOString(),text:`${expense.category} · ${money(expense.amount,expense.currency)} GİDER`});{const back=dialog.dataset.back;if(save(next,'GİDER KAYDEDİLDİ; SEFER VE ŞUBE HESABI GÜNCELLENDİ.')&&back)detailTrip(back,'costs');}
     }
   } catch(err){dialog.querySelector('.form-error').textContent=upper(err.message);}
 });
