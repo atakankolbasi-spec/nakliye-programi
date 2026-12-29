@@ -1,0 +1,88 @@
+@font-face{font-family:Manrope;src:url(../assets/fonts/manrope-latin.woff2);font-weight:200 800}
+@font-face{font-family:Manrope;src:url(../assets/fonts/manrope-latin-ext.woff2);font-weight:200 800;unicode-range:U+0100-024F}
+*{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+:root{color-scheme:dark;--gold:#f7cf83;--line:#57452d;background:#090a0d;color:#faf7f1;font:750 16px/1.5 Manrope,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at top left,#211b13,transparent 42%)}
+main{width:min(92%,1460px);margin:auto;padding-bottom:40px}
+header,.head,.bar,.brand,.pair,article{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #a68750;gap:26px}
+.brand{color:var(--gold);font-size:26px;letter-spacing:1px;font-weight:800;gap:10px}
+h1,h2{margin:0;line-height:1.22}
+h1{font-size:clamp(23px,2vw,34px);padding-left:26px;border-left:1px solid var(--line);margin-right:auto}
+h2{font-size:23px;margin-right:auto}
+button,input,textarea,select,a:not(.brand),.pill{font:800 14px Manrope,sans-serif;min-height:48px;border:1px solid #997747;border-radius:10px;background:#121316;padding:12px 18px;max-width:100%;color:inherit;text-transform:uppercase}
+select,input,textarea{font-size:16px}
+a{text-decoration:none}
+button,a,summary,select{cursor:pointer}
+button:hover,a:not(.brand):hover,select:hover{border-color:#ffda92;box-shadow:0 0 15px #eab05226}
+:focus-visible{outline:3px solid #52f5df;outline-offset:3px}
+button:disabled{color:#aaa;border-color:#53483b;cursor:default}
+.gold{background:linear-gradient(120deg,#ffe9af,#d7a251 62%,#fada96)!important;color:#15100b!important;border-color:#ffe6ab!important}
+.bar{padding:22px 0;gap:12px}
+#pick{flex:1 1 270px}
+.hero,.history,article{border:1px solid #816035;border-radius:16px;overflow:hidden}
+.hero{display:grid;grid-template-columns:57% 43%;align-items:center;background:linear-gradient(90deg,#080a0efc 3%,#090b10e8 32%,transparent 78%),url(../assets/mrn.png) center/cover;padding:30px 4%;min-height:275px;font-size:19px}
+strong,summary,label,.titles,small,#due,footer{color:var(--gold);font-size:14px;letter-spacing:.6px}
+.hero h2{font-size:clamp(30px,3vw,48px);margin:12px 0;max-width:19em;text-shadow:0 2px 10px #000}
+.route{position:relative;display:grid;gap:28px;justify-items:start;filter:drop-shadow(0 1px 5px #000)}
+.route span{border:1px solid var(--gold);background:#090a0ef5;border-radius:8px;padding:6px 12px;font-size:16px;position:relative;max-width:55%}
+.route span:nth-child(2){margin-left:30%}
+.route span:nth-child(3){justify-self:end}
+.route span:before,.line span:first-child:before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffdc8e;box-shadow:0 0 12px #ffc357;margin-right:10px}
+.route:not(:has(span:nth-child(3))) small{position:static}
+.route:has(span:nth-child(3)):before{content:'';position:absolute;inset:10% 10% 11%;background:#ffd480;clip-path:polygon(0 0,100% 98%,100% 100%,0 2%)}
+.route small{position:absolute;bottom:0;background:#000b;padding:4px;left:0}
+.head{margin:26px 0 16px}
+.pill{color:var(--gold);border-radius:32px;display:flex;align-items:center;background:#211b11}
+.line{display:grid;grid-template-columns:25% 29% 46%;padding:15px 2%;background:#101114;border-bottom:1px solid #393023}
+.line span:first-child{display:flex;align-items:center}
+.line span:first-child:before{background:#31e7c6;box-shadow:0 0 10px #31e7c688;margin-right:18px;flex:none}
+.titles span:first-child:before{display:none}
+.line:last-child{background:linear-gradient(90deg,#352815,#20190f);border:none;color:#ffda96}
+i:is(.TR,.BG,.RO){width:28px;height:18px;border-radius:3px;margin-right:12px;flex:none}
+.TR{background:#df1731;color:white;text-align:center;font:16px/18px Arial}
+.TR:after{content:'☪'}
+.BG{background:linear-gradient(white 33%,#00966e 33% 66%,#d62612 66%)}
+.RO{background:linear-gradient(90deg,#1548a4 33%,#ffdb23 33% 66%,#dc2538 66%)}
+article{padding:16px;margin:10px 0}
+article b{margin-right:auto}
+article small{display:block}
+input::placeholder,textarea::placeholder{color:#bcb6ad}
+footer,p{color:#ccc7be;font-size:14px}
+footer{margin-top:28px}
+#message:not(:empty){position:sticky;top:10px;z-index:3;padding:12px;color:#9af7db;background:#0b2420;border-radius:8px}
+dialog{background:#111216;border:1px solid #ab8343;color:white;border-radius:16px;width:min(570px,95%);max-height:92dvh;padding:24px}
+dialog::backdrop{background:#000b}
+dialog .head{margin-top:0}
+form label,details{display:grid;gap:6px;margin-bottom:14px}
+form :is(select,input,textarea,button.gold){width:100%;color:#fff}
+.pair label:last-child{flex:1}
+#error{color:#ffad99}
+.sync:not([hidden]),.auto:not([hidden]){display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;color:var(--gold)}
+.sync span{flex:1 1 260px}
+form input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+.watch{border:1px solid var(--line);padding:14px 18px;margin:18px 0 0;border-radius:12px;background:#131416}
+#watchButton{background:transparent;color:var(--gold);border:none;padding:0;width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.watch b{color:#ffe1a5}
+#bell:after{content:'  ▾'}
+#watchButton[aria-expanded=true] #bell:after{content:'  ▴'}
+@media(max-width:900px){
+header,.head,.bar{gap:10px}
+header{padding:16px 0}
+.brand{font-size:20px}
+header>a:last-child{margin-left:auto}
+h1{order:3;border:0;padding:0}
+.bar>*:not(label),.head>*:not(h2),article button{flex:1 1 auto}
+.bar label,.head h2,article b,#pick{flex-basis:100%}
+.hero{grid-template-columns:1fr;gap:20px;font-size:16px;background-image:linear-gradient(#070707f0,transparent),url(../assets/mrn.png);padding:22px 16px}
+.hero h2{font-size:26px}
+.route{gap:14px}
+.route span{font-size:14px}
+.line{grid-template-columns:1fr;gap:6px;padding:16px}
+.line span:nth-child(2){color:#e1c391}
+.titles{display:none}
+button,a:not(.brand),.pill{padding:12px 10px;justify-content:center;text-align:center}
+dialog{padding:16px}
+.pair{gap:8px}
+.pair label:last-child{flex-basis:100%}
+}

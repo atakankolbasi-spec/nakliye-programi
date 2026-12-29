@@ -1,0 +1,37 @@
+import {test,expect} from '@playwright/test';
+for(const [width,kind] of [[390,'T1'],[1600,'T2']])test('OTOMATİK MRN '+kind,async({page})=>{
+ const number='26TRDEMO0000000077';
+ const rows='Transit Bulgaria 07/05/2026 - 01:00 Notification of Crossing Frontiers';
+ const requests=[];
+ await page.setViewportSize({width,height:900});
+ await page.clock.install();
+ await page.route('**/api/mrn',route=>{
+   requests.push(route.request().postDataJSON());
+   return route.fulfill({json:requests.length===3?{status:'empty'}:{status:'ok',rows:requests.length===1?rows:rows+'\nTransit Romania 08/05/2026 - 12:00 Arrived at Destination'}});
+ });
+ await page.goto('/mrn.html');
+ await page.click('#new');
+ await page.selectOption('[name=kind]',kind);
+ await page.fill('[name=number]',number);
+ await page.click('form .gold');
+ await expect(page.locator('#notice')).toContainText('AB SONUCU ALINDI');
+ await expect(page.locator('.hero')).toContainText('SINIR GEÇİŞİ BİLDİRİLDİ');
+ expect(requests).toEqual([{number}]);
+ await page.reload();
+ await expect(page.locator('.hero')).toContainText('AB SORGUSU');
+ await page.clock.fastForward(31*60000);
+ await expect(page.locator('.hero')).toContainText('VARIŞ BİLDİRİLDİ');
+ await expect(page.locator('.line:not(.titles)')).toHaveCount(2);
+ await page.click('#refresh');
+ await expect(page.locator('#notice')).toContainText('KAYITLI HAREKETLER KORUNDU');
+ await expect(page.locator('.line:not(.titles)')).toHaveCount(2);
+ await expect(page.locator('.pill')).toContainText('İBRA TEYİT EDİLMEDİ');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.click('#edit');
+ await page.click('summary');
+ await page.fill('[name=date]','2025-05-09T12:00');
+ await page.fill('[name=reference]','TEST');
+ await page.click('form .gold');
+ await page.clock.fastForward(31*60000);
+ expect(requests.length).toBe(3);
+});

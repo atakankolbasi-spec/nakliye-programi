@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NAKLİYE · MRN TAKİP MERKEZİ</title><link rel="stylesheet" href="./src/mrn.css"><script type="module" src="./src/mrn.js"></script></head>
+<body><main>
+<header><a href="./" class="brand" aria-label="NAKLİYE ANA SAYFA"><svg width="54" height="34" viewBox="0 0 54 34" aria-hidden="true"><path fill="currentColor" d="M0 2H41C60 2 55 32 36 32H25L18 25H36C46 25 49 10 39 10H9ZM10 14H40L34 21H18Z"/></svg>NAKLİYE</a><h1>MRN TAKİP MERKEZİ</h1><a href="./telefon.html">TELEFON BİLDİRİMLERİ</a><a href="./v5.html#border">← GÜMRÜK</a></header>
+<p id="message" role="status"></p><div id="app" hidden>
+<section class="watch"><button id="watchButton" aria-controls="news" aria-expanded="false"><span id="watchState" role="status">ARKA PLAN KONTROL EDİLİYOR</span><b id="bell">BİLDİRİMLER</b></button><div id="news" hidden>
+<p>SUNUCU 30 DAKİKADA BİR SORGULAR. DEĞİŞİKLİKLER BİLDİRİM İZNİ VERDİĞİNİZ TELEFONLARA GÖNDERİLİR.</p>
+<div id="changes"></div><button id="read" hidden>OKUNDU İŞARETLE</button></div></section>
+<div class="bar"><label for="pick">SEFER / MRN</label><select id="pick"></select><button id="copy">MRN KOPYALA</button><a class="gold" href="https://ec.europa.eu/taxation_customs/dds2/mrn/mrn_home.jsp" target="_blank" rel="noopener noreferrer">AB’DE SORGULA ↗</a><button id="new">＋ YENİ MRN</button></div>
+<div class="sync" id="sync" hidden><span id="notice" role="status"></span><button id="refresh">BULUTTAN YENİLE</button></div><div id="detail"></div>
+<div class="head"><h2>TOPLU TAKİP</h2><input type="search" id="search" placeholder="MRN, SEFER VEYA ÜLKE ARA" aria-label="TAKİPTE ARA"><select id="filter" aria-label="DURUM"><option>TÜMÜ</option><option>İBRA BEKLEYEN</option><option>SÜRE DOLDU</option><option>SON 48 SAAT</option><option>SÜRE GİRİLMEDİ</option><option>TEYİT GİRİLEN</option><option>ARŞİV</option></select></div>
+<div id="list"></div></div>
+<footer>BULUTTA KAYIT · AB SORGUSU BİLGİ AMAÇLIDIR. İBRA TEYİDİ AYRICA GİRİLİR. SÜRELER UTC İLE HESAPLANIR.</footer>
+</main>
+<dialog id="editor" aria-labelledby="title"><form id="form">
+<div class="head"><h2 id="title">MRN KAYDI</h2><button type="button" id="close">KAPAT ×</button></div>
+<label>SEFER<select name="trip" required></select></label>
+<div class="pair"><label>BELGE<select name="kind"><option>T1</option><option>T2</option></select></label><label>MRN<input name="number" required maxlength="30" autocomplete="off" placeholder="18 KARAKTER"></label></div>
+<label>TRANSİT SON SÜRESİ · UTC<input name="due" type="datetime-local"></label>
+<label class="auto"><input type="checkbox" name="auto"> AB’DEN OTOMATİK SORGULA</label><p id="explain">KAYDEDİNCE YALNIZCA MRN AB’YE GÖNDERİLİR. BİLGİSAYAR KAPALIYKEN DE 30 DAKİKADA BİR YENİLENİR. İBRA TEYİDİNDE DURUR.</p>
+<label>ELLE AKTARIM · İSTEĞE BAĞLI<textarea name="rows" rows="4" maxlength="30000" placeholder="TRANSIT İLE BAŞLAYAN SATIRLARI YAPIŞTIRIN"></textarea></label>
+<p>MRN’Yİ KAYNAKLA KARŞILAŞTIRIN. YENİ SATIRLAR GEÇMİŞE EKLENİR. TEKRARLAR ATLANIR.</p>
+<details id="proof"><summary>İBRA TEYİDİ</summary><p>KONTROL SONUCU TEK BAŞINA İBRA TEYİDİ SAYILMAZ. TEYİDİ GERİ ALMAK İÇİN İKİ ALANI DA TEMİZLEYİN.</p>
+<label>TEYİT ZAMANI · UTC<input type="datetime-local" name="date"></label><label>TEYİT BELGESİ / REFERANS<input name="reference" maxlength="90"></label></details>
+<p role="alert" id="error"></p><button class="gold">SEFERE KAYDET</button>
+</form></dialog></body></html>

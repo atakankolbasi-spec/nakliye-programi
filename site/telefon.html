@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAKLİYE · TELEFON BİLDİRİMLERİ</title><meta name="theme-color" content="#090a0d">
+<link rel="manifest" href="./telefon.json"><link rel="stylesheet" href="./src/mrn.css">
+<style>
+main{max-width:1080px}#preview{background:linear-gradient(100deg,#07080be8,#07080b44),url(./assets/mrn.png) center/cover;border:1px solid #856437;border-radius:20px;padding:clamp(18px,5vw,56px);margin:26px 0}
+#preview h2{font-size:clamp(32px,5vw,54px);max-width:620px;margin:12px 0 26px}
+#preview article{display:block;max-width:500px;background:#0a1017ec;padding:22px;box-shadow:0 12px 34px #0006}
+#preview b{color:#ffda91;letter-spacing:1px}#preview p{font-size:16px;color:#fff;margin-bottom:0}
+#info{color:#ffe1aa;font-size:16px}li{margin:12px 0}ol{padding-left:25px}#box{margin-bottom:20px}
+</style><script type="module" src="./src/telefon.js"></script></head>
+<body><main><header><a class="brand" href="./"><img src="./assets/mark.svg" width="48" alt="">NAKLİYE</a><h1>TELEFON BİLDİRİMLERİ</h1><a href="./mrn.html">← MRN TAKİBİ</a></header>
+<section id="preview"><strong>ÖRNEK BİLDİRİM · T1 / T2</strong><h2>GÜMRÜK TAKİBİ<br>CEBİNİZDE</h2>
+<article><b>NAKLİYE　·　ŞİMDİ</b><p>GÜMRÜK DURUMU DEĞİŞTİ. AYRINTILAR İÇİN DOKUNUN.</p></article></section>
+<section class="watch" id="box"><h2>7/24 BULUT TAKİBİ</h2><p role="status" id="info">BAĞLANTI KONTROL EDİLİYOR</p>
+<button id="enable" class="gold" disabled>BİLDİRİMLERİ AÇ</button> <button id="disable" hidden>BİLDİRİMLERİ KAPAT</button>
+<p>TELEFONUN KİLİT EKRANINDA PLAKA, MRN VE MÜŞTERİ ADI GÖSTERİLMEZ.</p></section>
+<section id="help"><h2>KURULUMDAN SONRA</h2><ol>
+<li>IPHONE’DA SAFARİ’DEN PAYLAŞ → ANA EKRANA EKLE SEÇENEĞİNE DOKUNUN. ANDROID’DE CHROME İLE AÇIN.</li>
+<li>PROGRAMI AÇIP FİRMA HESABINIZA GİRİN.</li>
+<li>BİLDİRİMLERİ AÇ DÜĞMESİNE DOKUNUP İZİN VERİN.</li></ol></section>
+<section id="remote" hidden><div class="head"><h2>YETKİLİ OLDUĞUM BELGELER</h2><button id="reload">YENİLE</button></div>
+<form id="add" hidden><div class="bar"><label>ŞUBE<select id="branch" required></select></label>
+<select aria-label="BELGE" id="kind"><option>T1</option><option>T2</option></select>
+<input id="number" aria-label="MRN" placeholder="MRN" required maxlength="18"><button class="gold">TAKİBE AL</button></div></form>
+<div id="docs"></div><h2>SON DEĞİŞİKLİKLER</h2><div id="inbox"></div></section>
+</main></body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang="tr"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NAKLİYE • 3B YÜKLEME PLANI</title>
+<link rel="stylesheet" href="./src/load.css"><body>
+<div><a id="hubReturn" hidden href="./#loading">← 3B YÜKLEMEYE DÖN</a><header><div class="flex"><svg viewBox="0 0 120 44"><defs><linearGradient id="g" x2=".3" y2="1"><stop stop-color="#ffdf97"/><stop offset=".4" stop-color="#fff0cc"/><stop offset=".7" stop-color="#bd7532"/><stop offset="1" stop-color="#ffcb8e"/></linearGradient></defs><path fill="url(#g)" d="M2 40 Q38 9 117 2 Q62 12 33 35 Z M46 40 Q74 15 118 3 Q81 22 71 40Z"/></svg><b>NAKLİYE</b></div><h1>3B YÜKLEME PLANI</h1><div class="meta"></div><button id="pdf">▧　PDF</button><button id="share" class="on">➤　SÜRÜCÜYE GÖNDER</button></header>
+
+
+<div id="start" tabindex="-1"><select id="trailer" aria-label="DORSE MODELİ"></select><nav><button>3B</button><button>ÜSTTEN</button><button>YANDAN</button><button>ARKADAN</button><button id="studio" class="on">STÜDYO</button></nav><a href="#axles">AKS HESABI ↓</a></div>
+<div class="setup"><select id="strategy" aria-label="YERLEŞİM TÜRÜ"><option value="normal">STANDART DİZİLİM</option><option value="turn">ENİNE DİZİLİM</option><option value="compact">SIKI DİZİLİM</option><option value="stacked">İKİ KATLI DİZİLİM</option></select><button id="retry" type="button">UYGULA</button></div><p id="notice" role="status"></p><form hidden class="table" id="repair" tabindex="-1">
+<h2>YÜKLEME PLANINI AÇMAK İÇİN PALET BİLGİLERİNİ KONTROL EDİN</h2>
+<p>İLK BOŞALTILACAK SİPARİŞE 1 VERİN. HER SİPARİŞE FARKLI BİR SIRA GİRİN. BU BİLGİLER LADELIST VE CMR İÇİN DE KULLANILIR.</p>
+<div id="repairRows"></div><p class="bad" id="repairError" role="alert"></p>
+<div class="actions"><button id="samplePallets" type="button">BOŞ ALANLARI ÖRNEKLE DOLDUR</button><button class="openPlan" type="submit">KAYDET VE 3B PLANI AÇ</button></div></form>
+<div id="plan" hidden><div id="saved" role="status"></div>
+
+<main><section><canvas id="scene" tabindex="0" aria-label="SEÇİLİ PALETİ OK TUŞLARIYLA 1 CM, SHIFT İLE 10 CM TAŞI"></canvas><button id="backStudio" hidden>STÜDYO</button><div id="angles"><button id="earlierView" aria-label="ÖNCEKİ AÇI">‹</button><b id="cameraLabel"></b><button id="laterView" aria-label="SONRAKİ AÇI">›</button></div><button id="expand" aria-pressed="false">⛶　TAM EKRAN</button><div class="tools"><button id="reset" title="GÖRÜNÜMÜ SIFIRLA">↺</button><button id="minus" title="UZAKLAŞTIR">−</button><button id="plus" title="YAKINLAŞTIR">+</button><button id="undo" title="GERİ AL" disabled>↶</button></div><div class="hint"><span id="move" role="status"></span></div></section>
+<aside><div class="row"><h2>SEÇİLİ PALET</h2><div class="key"><button id="prev" aria-label="ÖNCEKİ PALET">‹</button><b id="id"></b><button id="next" aria-label="SONRAKİ PALET">›</button></div></div><canvas id="mini"></canvas><div><b id="angle"></b><h3 id="code"></h3><div class="client" id="client"></div><span id="detailSize"></span></div>
+<select id="kind" aria-label="SEÇİLİ YÜK TÜRÜ"><option>PALET</option><option>SANDIK</option><option>KOLİ</option><option>RULO</option><option>MAKİNE</option></select><div class="pair"><button id="rotate">⟳ DÖNDÜR</button><button id="stack">▱ İSTİFLE</button></div>
+<div class="row"><strong>BOŞ ALAN</strong><b id="free"></b></div><div id="spots"></div><button class="on" id="auto">OTOMATİK YERLEŞTİR</button>
+</aside></main>
+<div id="timeline"><button id="play" aria-label="SIRAYI OYNAT">▶</button><b id="mode">YÜKLEME</b><input id="step" aria-label="PALET ADIMI" type="range" min="0"><output id="counter"></output><button id="reverse">BOŞALTMA</button><button id="exit" hidden>PLANA DÖN</button></div>
+<div class="summary"><div class="stats"></div><div class="controls"><button id="demo">ÖRNEK AKS HESABINI AÇ</button><div id="live" hidden></div></div></div>
+<div class="actions more"><span id="strategySlot"></span><a id="edit" target="_blank" rel="noopener">PALET BİLGİLERİ ↗</a><select id="past" aria-label="PLAN GEÇMİŞİ"></select><button id="restore">GERİ YÜKLE</button></div>
+<div class="table" id="capacity"></div>
+<div class="table detail"><h2>SEÇİLİ PALET</h2><div class="row"><small>YÜKLEME</small><span id="origin"></span></div><div class="row"><small>TESLİMAT</small><span id="dest"></span></div><div class="row"><small>ÖLÇÜ</small><span id="size"></span></div><div class="row"><small>ÜRÜN</small><span id="goods"></span></div><div class="row"><small>BOŞALTMA SIRASI</small><span id="stop"></span></div><div class="row"><small>PALET BAŞINA</small><span id="mass"></span></div></div>
+<div class="table"><h2>BOŞALTMA SIRASI</h2><div id="drops"></div></div></div>
+<div class="table" id="axles"><button id="return">↑ YÜKLEME PLANINA DÖN</button><h2>AKS AĞIRLIKLARI · TAHMİN</h2>
+<p>İKİ AKSLI ÇEKİCİ VE ÜÇ AKSLI DORSE • BOŞ VE BİRBİRİNE BAĞLI ARAÇLARIN KANTAR DEĞERLERİNİ KULLANIN. ÖRNEK SINIRLAR YASAL SINIR DEĞİLDİR.</p>
+<form><div id="fields"></div><div class="actions"><button type="button" id="example">ÖRNEK DEĞERLERİ DOLDUR</button><button class="on">AKS YÜKLERİNİ HESAPLA</button></div></form>
+<div id="result" role="status"></div><button id="returnBottom">↑ YÜKLEME PLANINA DÖN</button></div>
+<footer>ÖRNEK VERİ • EN FAZLA İKİ KAT • HER SİPARİŞTE EŞİT PALET AĞIRLIĞI • STATİK TAHMİN • GERÇEK SEVKTE KULLANILMAZ</footer></div>
+<dialog id="ask"><h2 id="question"></h2><p id="explain"></p><div class="pair"><button id="cancel">VAZGEÇ</button><button class="on" id="yes">ONAYLA</button></div></dialog>
+<div id="printout"></div><script type="module" src="./src/load.js"></script></body></html>

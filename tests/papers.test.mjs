@@ -1,0 +1,42 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {seed} from '../src/data.js';
+import {shipment,updatePapers} from '../src/paper-model.js';
+import {ladelist,cmrPage} from '../src/paper-templates.js';
+import {totals} from '../src/domain.js';
+test('order references, units and freight privacy',()=>{
+ const m=shipment(seed(),'t3');
+ assert.equal(m.rows[1].cmr,'1050-02');
+ assert.equal(m.totals.kg,16000);
+ assert.equal(m.totals.pallets,24);
+ assert.equal(m.totals.volume.toFixed(2),'28.80');
+ assert.equal(m.totals.ldm.toFixed(2),'9.60');
+ const doc=cmrPage(m,m.rows[0]);
+ assert.match(doc,/SP-2004/);
+ assert.doesNotMatch(doc,/SP-2005|18.000,00/);
+ assert.match(ladelist(m),/1050-02/);
+ assert.throws(()=>shipment(seed('demo-b'),'t3'));
+});
+test('existing records have no invented consignee or incomplete totals, large loads paginate',()=>{
+ const d=seed();
+ delete d.orders[3].paper;
+ d.customers[0].name='<img src=x>';
+ const m=shipment(d,'t3');
+ assert.equal(m.rows[0].p.receiver,undefined);
+ assert.equal(m.totals.pallets,null);
+ assert.equal(m.totals.ldm,null);
+ m.rows[0].p.receiver='<script>';
+ assert.doesNotMatch(ladelist(m),/<script>/);
+ m.rows=Array(12).fill(m.rows[0]);
+ assert.equal(ladelist(m).match(/<article/g).length,3);
+});
+test('paper edits preserve finance and reject duplicate stops',()=>{
+ const d=seed();
+ const form=new Map([['0-stop','1'],['1-stop','1']]);
+ assert.throws(()=>updatePapers(d,'t3',form));
+ form.set('1-stop','2');
+ const next=updatePapers(d,'t3',form);
+ for(const branch of ['ALL','ANKARA','İSTANBUL'])assert.deepEqual(totals(next,{branch}),totals(d,{branch}));
+ assert.equal(next.orders[3].paper.stop,1);
+ assert.equal(d.orders[3].paper.stop,2);
+});

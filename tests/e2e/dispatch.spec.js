@@ -1,0 +1,53 @@
+import {test,expect} from '@playwright/test';
+
+test('dispatch to a waiting driver, exchange messages, settle two loads',async({page,context})=>{
+  test.setTimeout(90000);
+  const errors=[];
+  context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/#drivers');
+  const popup=context.waitForEvent('page');
+  await page.locator('tr').filter({hasText:'SÜRÜCÜ E'}).locator('.connect').click();
+  const driver=await popup;
+  await driver.setViewportSize({width:390,height:844});
+  const act=a=>driver.locator('[data-act="'+a+'"]').click();
+  await expect(driver.locator('main')).toContainText('YENİ SEFER BEKLENİYOR');
+  await page.goto('/#trips');
+  await page.getByRole('button',{name:'SEFER PLANLA',exact:true}).click();
+  const d=page.locator('dialog');
+  for(const id of ['o7','o8'])await d.locator('[value="'+id+'"]').check();
+  await d.locator('[name=vehicleId]').selectOption('v5');
+  await d.locator('[name=driverId]').selectOption('d5');
+  await d.locator('[name=origin]').fill('İSTANBUL');
+  await d.locator('[name=destination]').fill('İZMİR');
+  await d.getByRole('button',{name:'SEFERİ PLANLA'}).click();
+  await expect(driver.locator('main')).toContainText('SF-1052');
+  await page.locator('tr').filter({hasText:'SF-1052'}).getByRole('button',{name:'İNCELE'}).click();
+  await d.locator('[name=body]').fill('İKİNCİ KAPIYA YANAŞIN');
+  await d.getByText('MESAJ GÖNDER').click();
+  await act('chat');
+  await expect(driver.locator('.thread')).toContainText('İKİNCİ KAPIYA YANAŞIN');
+  await driver.locator('[name=body]').fill('ANLAŞILDI');
+  await driver.locator('#chat button').click();
+  await expect(d.locator('.thread')).toContainText('ANLAŞILDI');
+  await act('trip');await act('start');await act('pause');
+  await expect(d.locator('.field-panel')).toContainText('MOLADA');
+  await act('expenses');
+  await driver.locator('[name=amount]').fill('450');
+  await driver.locator('form button').click();
+  await expect(d.locator('.field-panel')).toContainText('450,00');
+  await act('trip');await act('resume');
+  for(const code of ['SP-2007','SP-2008']){
+    await act('arrive');await expect(driver.locator('main')).toContainText(code);
+    await act('photo');await act('sample');await act('signature');await act('exampleSign');await act('sign');
+    await act('finish');
+    if(code==='SP-2007')await expect(driver.locator('h1')).toHaveText('YOLDA');
+  }
+  await expect(d.locator('.detail-top')).toContainText('TESLİM EDİLDİ');
+  await expect(d.locator('.field-panel img')).toHaveCount(2);
+  await expect(driver.locator('h1')).toHaveText('TESLİM EDİLDİ');
+  await driver.reload();await expect(driver.locator('h1')).toHaveText('TESLİM EDİLDİ');
+  expect(await driver.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+  expect(await page.evaluate(()=>localStorage.getItem('nakliye.preview.v1.demo-b'))).toBeNull();
+  expect(errors).toEqual([]);
+});

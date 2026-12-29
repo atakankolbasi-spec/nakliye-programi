@@ -1,0 +1,15 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NAKLİYE · SEFER HARİTASI</title>
+<link rel="stylesheet" href="./src/harita.css"><body>
+<header><a href="./" id="back">‹ NAKLİYE</a><strong>SEFER HARİTASI</strong><select aria-label="SEFER" id="trip"></select><small>ÖRNEK VERİ</small></header>
+<main><section id="stage" aria-label="HARİTA">
+<div id="picture"></div>
+<nav><button id="overview">GENEL ROTA</button><button id="detail">ADRES DETAYI</button></nav>
+<b id="legend">TEMSİLİ HARİTA</b><div id="zoom"><button aria-label="YAKINLAŞTIR">+</button><button aria-label="UZAKLAŞTIR">−</button></div>
+</section>
+<aside><h1>MÜŞTERİ ADRESLERİ</h1><select id="order" aria-label="SİPARİŞ VE MÜŞTERİ"></select><div id="info"></div>
+<div id="actions"><button class="gold" id="copy">ADRESİ KOPYALA</button><button id="edit">ADRESİ DÜZENLE</button><a id="nav" target="_blank" rel="noopener noreferrer">NAVİGASYONDA AÇ</a><button id="share">KONUM PAYLAŞ</button><a id="pin" target="_blank" rel="noopener noreferrer">GOOGLE HARİTALAR’DA GÖR</a></div>
+<p role="status" id="status"></p><div id="route"></div>
+<p>ÖRNEK VERİ · BU TARAYICIDA SAKLANIR. HARİTA TEMSİLİDİR. CANLI GPS YOKTUR. NAVİGASYON GOOGLE HARİTALAR’DA AÇILIR. TIR ROTASI DOĞRULANMAMIŞTIR.</p>
+</aside></main>
+<dialog><form id="editor"><h2>ADRES DETAYI</h2><div id="fields"></div><p role="alert"></p><button type="button" id="cancel">VAZGEÇ</button> <button class="gold">KAYDET</button></form></dialog>
+<script type="module" src="./src/harita.js"></script></body></html>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEFER EVRAKLARI</title><link rel="stylesheet" href="./src/paper.css"><style id="size"></style>
+<script type="module" src="./src/paper.js"></script></head>
+<body><aside><a href="./#trips">← SEFERLER</a>
+<h1>SEFER EVRAKLARI</h1>
+<div id="tools" hidden>
+<nav><button id="ll">LADELIST</button><button id="cmr">CMR</button><select id="orders" aria-label="CMR SEÇİN"></select>
+<button id="edit">BİLGİLERİ TAMAMLA</button><button id="print">YAZDIR / PDF KAYDET</button></nav>
+<label id="charge"><input type="checkbox"> SİPARİŞ ÜCRETİNİ CMR’DE NAVLUN OLARAK GÖSTER</label>
+<p id="info"></p><p id="missing"></p></div>
+<p id="error" role="alert"></p></aside>
+<main></main><div id="cards"></div>
+<dialog aria-labelledby="heading"><form><div class="buttons"><h2 id="heading">EVRAK BİLGİLERİ</h2><button type="button" id="cancel">KAPAT</button></div>
+<p>YALNIZCA ÖRNEK VERİ GİRİN. FİRMA BAŞLIĞI VE ADRESİ BU FİRMANIN TÜM EVRAKLARINDA GÖRÜNÜR.</p>
+<div id="editor"></div><p id="warning" role="alert"></p><button id="save">KAYDET VE ÖNİZLE</button></form></dialog></body></html>

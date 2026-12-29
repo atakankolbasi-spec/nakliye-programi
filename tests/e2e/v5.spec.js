@@ -1,0 +1,50 @@
+import {test,expect} from '@playwright/test';
+for(const width of [390,1600])test('V5 ÖNİZLEME '+width,async({page})=>{
+ const errors=[];page.on('pageerror',err=>errors.push(err.message));
+ await page.setViewportSize({width,height:940});
+ await page.goto('/#settings');
+ await page.getByText('YENİ EKRANLARI DENE').press('Enter');
+ const go=async id=>{
+   await page.locator('nav a[href="#'+id+'"]').press('Enter');
+   await expect(page.locator('nav [aria-current]')).toHaveAttribute('href','#'+id);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ };
+ await page.fill('[name=gate]','Kapıkule');
+ await page.fill('[name=mrn]','DEMO');
+ await page.fill('[name=start]','2026-12-28T09:00');
+ await page.fill('[name=end]','2026-12-28T11:15');
+ await page.fill('[name=given]','13');
+ await page.fill('[name=returned]','1');
+ await page.click('#border button');
+ await page.reload();
+ await expect(page.locator('output')).toHaveText('2 SA 15 DK');
+ await expect(page.locator('.facts')).toContainText('12 ADET');
+ await go('ops');
+ await page.fill('[name=point]','Kapıkule');await page.click('#ops button');
+ await go('driver');
+ await page.fill('[name=note]','ÖRNEK');await page.fill('[name=amount]','600');await page.click('#driver button');
+ await expect(page.locator('.facts')).toContainText('600,00');
+ await go('client');
+ await page.fill('[name=origin]','İzmir');await page.fill('[name=destination]','Ankara');await page.click('#request button');
+ await expect(page.locator('.log')).toContainText('İZMİR');
+ await go('fleet');
+ await page.fill('[name=litres]','100');await page.fill('[name=km]','1000');await page.click('#fleet button');
+ await expect(page.locator('.log')).toContainText('1000 KM');
+ await go('load');
+ await expect(page.locator('.deck canvas')).toHaveCount(2);
+ await page.locator('.deck button').first().click();
+ await expect(page.locator('.deck span').first()).not.toHaveText('33 / 33 ADET');
+ for(const shape of ['BORU','VARİL','MAKİNE','SANDIK']){
+  await page.selectOption('[name=shape]',shape);await page.click('#load button');
+  await expect(page.locator('#decks')).toContainText(shape);
+ }
+ await go('finance');
+ await page.fill('[name=note]','ÖRNEK');await page.fill('[name=amount]','850');await page.click('#bank button');
+ await expect(page.locator('.log')).toContainText('850,00');
+ await go('ask');await page.click('#price button');
+ await expect(page.locator('output')).toContainText('100.000');
+ await go('company');await page.fill('[name=title]','Örnek');await page.click('#profile button');
+ await expect(page.locator('.logo')).toHaveText('ÖRNEK');
+ expect(await page.evaluate(()=>localStorage.getItem('nakliye.preview.v1'))).toBeNull();
+ expect(errors).toEqual([]);
+});

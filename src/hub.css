@@ -1,0 +1,29 @@
+.hub-launch{border:1px solid #705534;border-radius:20px;overflow:hidden;background:linear-gradient(90deg,#131315 0%,#131315 32%,transparent 63%),url('../assets/loading-bay.png') right center/70% auto no-repeat,#101012}
+.hub-controls{width:min(490px,52%);padding:26px;background:linear-gradient(90deg,#131315 80%,transparent)}
+.hub-tabs{display:flex;gap:8px;margin-bottom:22px}
+.hub-tabs button,.plan-link{color:#fff4db;border:1px solid #776449;border-radius:12px;background:#181819;font-size:15px;font-weight:750;padding:12px}
+.hub-tabs button[aria-pressed=true]{color:#ffda93;background:#382918;border-color:#efb968}
+.load-hub [hidden]{display:none!important}
+#launch,#launch label,.plan-link{display:grid;gap:10px;min-width:0}
+#launch{gap:16px}
+#launch label,.plan-link span,.load-hub p,#launch output{color:#eddfcc;font-size:14px;line-height:1.45;font-weight:650}
+#launch input,#launch select{width:100%;min-width:0;height:48px;border:1px solid #887354;border-radius:9px;background:#101013;color:white;font:600 16px system-ui;padding:0 10px}
+#launch fieldset{display:grid;min-width:0;border:0;margin:0;padding:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#launch fieldset label:first-child{grid-column:1/-1}
+#launch fieldset label:nth-child(3){grid-column:span 2}
+#launch [role=alert]{color:#ffb5a1;font-weight:bold}
+#launch [role=alert]:empty{display:none}
+.load-hub h2{margin:28px 0 6px}
+.hub-library{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px;margin-top:16px}
+.plan-link{padding:20px;overflow-wrap:anywhere;background:linear-gradient(145deg,#29251f,#121316)}
+.plan-link strong{font-size:21px}
+.plan-link b{color:#ffd78d}
+.plan-link:hover,.hub-tabs button:hover{border-color:#ffda93}
+.load-hub :focus-visible{outline:3px solid #ffda93;outline-offset:2px}
+@media(max-width:850px){
+.hub-launch{background:linear-gradient(0deg,#131315 0%,#131315 calc(100% - 38vw),transparent calc(100% - 23vw)),url('../assets/loading-bay.png') center -6vw/100% auto no-repeat,#131315;padding-top:36vw}
+.hub-controls{width:100%;padding:16px;background:none}
+.hub-tabs button{flex:1;padding:10px 4px;font-size:14px}
+#launch fieldset{gap:8px}
+#launch fieldset label{font-size:12px;align-content:end}
+}
