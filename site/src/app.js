@@ -11,7 +11,7 @@ import { icon } from './icons.js';
 import {hizliSefer,sonIs,hizliKar} from './hizli.js';
 import {yakitYerleri,yakitElle,yakitTutar,yakitNot} from './yakit.js';
 import { upper, money, csv, branchNames, CURRENCIES, STATUSES, totals, scopeTrips, availableVehicles, availableDrivers, tripRevenue, validateOrder, validateTrip, setStatus, setDelivery, deliveryStatus, sampleRates, reportRateSets, isoToday } from './domain.js';
-import { upsertCard, archiveCard, addExpense, recordPayment, totalTripCost, carrierBalance, EXPENSE_TYPES } from './records.js';
+import { upsertCard, archiveCard, addExpense, decideExpense, recordPayment, totalTripCost, carrierBalance, EXPENSE_TYPES } from './records.js';
 
 const COMPANIES = {'demo-a':'MERKEZ'};
 let companyId='demo-a';
@@ -188,7 +188,7 @@ function tripsPage() {return `<section class="list-surface">${toolbar('<button c
 function financePage() {
   const t=totals(data,{branch:view.branch,currency:view.currency,period:view.period});
   const carriers=scopeTrips(data,view.branch,'ALL').filter(t=>vehicle(t)?.carrierId);
-  const expenses=data.expenses.filter(x=>(view.branch==='ALL'||x.branch===view.branch)&&(view.period==='ALL'||x.date.startsWith(view.period)));
+  const expenses=data.expenses.filter(x=>!x.rejected&&(view.branch==='ALL'||x.branch===view.branch)&&(view.period==='ALL'||x.date.startsWith(view.period)));
   const movements=data.payments.filter(x=>(view.branch==='ALL'||x.branch===view.branch)&&(view.period==='ALL'||x.date.startsWith(view.period)));
   return `<div class="finance-metrics">${metric('MÜŞTERİ ALACAKLARI',money(t.receivable,view.currency))}${metric('SEFER GİDERLERİ',money(t.cost,view.currency))}${metric('DÖNEM KÂRI',money(t.profit,view.currency))}</div><section class="integration-note">${icon('doc')}<div><b>RESMÎ FATURA KESİMİ İÇİN HİZMET BAĞLANTISI GEREKİYOR</b><p>BU ÖRNEKTE FATURA OLUŞTURULMAZ VEYA GÖNDERİLMEZ. TUTARLAR VERGİ HESABI İÇERMEYEN İŞLETME KAYITLARIDIR.</p></div></section>
   <section class="list-surface"><div class="panel-heading"><div><h2>TAHSİLAT TAKVİMİ</h2><a class="text-link" data-ac-open="dates" href="#agenda">VADE VE BELGELER</a> · <a class="text-link" data-ac-open="ledger" href="#agenda">CARİ EKSTRE</a></div><button class="primary" data-action="payment">${icon('plus')} TAHSİLAT KAYDET</button></div>${toolbar()}${table(['SİPARİŞ / MÜŞTERİ','ŞUBE','VADE','TOPLAM','TAHSİL EDİLEN','KALAN'],currentOrders().map(o=>`<tr><td><b>${e(o.code)}</b><small>${e(find('customers',o.customerId)?.name)}</small></td><td>${e(o.branch)}</td><td class="${o.due<isoToday()&&o.paid<o.amount?'danger-text':''}">${dateLabel(o.due)}</td><td>${money(o.amount,o.currency)}</td><td>${money(o.paid,o.currency)}</td><td>${money(o.amount-o.paid,o.currency)}</td></tr>`))}</section>
@@ -375,18 +375,18 @@ function detailTrip(id,tab=tripTab) {
   const loads=t.orderIds.map(id=>{const o=find('orders',id);const status=deliveryStatus(data,o);const nextDelivery=status==='BEKLİYOR'?'YÜKLENDİ':status==='YÜKLENDİ'?'TESLİM EDİLDİ':null;return `<div><b>${e(o.code)}</b><span>${e(find('customers',o.customerId)?.name)}</span><small>${e(o.origin)} → ${e(o.destination)} · ${o.weight} TON</small><strong>${money(o.amount,o.currency)}</strong><span>${badge(status)}</span>${nextDelivery?`<button class="cell-link" data-delivery-order="${e(o.id)}" data-delivery-status="${nextDelivery}" aria-label="${e(o.code)} ${nextDelivery}">${nextDelivery} OLARAK İŞARETLE ${icon('arrow')}</button>`:''}</div>`;}).join('');
   const panels={
     loads:`<div class="detail-orders">${loads}</div>`,
-    costs:`${costs.length||t.cost>0?`<div class="tc-costs">${t.cost>0?`<div><b>SEFER GİDERİ / TAŞIYICI BEDELİ</b><small>SEFER AÇILIRKEN GİRİLDİ</small><strong>${money(t.cost,t.currency)}</strong></div>`:''}${costs.map(x=>`<div><b>${e(x.category)}</b><small>${dateLabel(x.date)}${x.notes?' · '+e(x.notes):''}</small><strong>${money(x.amount,x.currency)}</strong></div>`).join('')}</div>`:'<p class="section-note">BU SEFERE HENÜZ GİDER GİRİLMEDİ.</p>'}<button class="secondary tc-add" data-action="expense" data-trip="${e(t.id)}">${icon('plus')} GİDER EKLE</button>`,
+    costs:`${costs.length||t.cost>0?`<div class="tc-costs">${t.cost>0?`<div><b>SEFER GİDERİ / TAŞIYICI BEDELİ</b><small>SEFER AÇILIRKEN GİRİLDİ</small><strong>${money(t.cost,t.currency)}</strong></div>`:''}${costs.map(x=>`<div class="${x.rejected?'tc-red':x.pending?'tc-wait':''}"><b>${e(x.category)}${x.rejected?' · REDDEDİLDİ':x.pending?' · ONAY BEKLİYOR':''}</b><small>${dateLabel(x.date)}${x.notes?' · '+e(x.notes):''}</small><strong>${money(x.amount,x.currency)}</strong>${/^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(x.receipt??'')?`<details><summary>FİŞİ GÖRÜNTÜLE</summary><img alt="FİŞ FOTOĞRAFI" src="${x.receipt}"></details>`:''}${x.pending?`<nav><button class="primary" data-decide-expense="${e(x.id)}" data-ok="1">ONAYLA</button><button class="secondary" data-decide-expense="${e(x.id)}" data-ok="">REDDET</button></nav>`:''}</div>`).join('')}</div>`:'<p class="section-note">BU SEFERE HENÜZ GİDER GİRİLMEDİ.</p>'}<button class="secondary tc-add" data-action="expense" data-trip="${e(t.id)}">${icon('plus')} GİDER EKLE</button>`,
     docs:documentLinks(t),
     chat:fieldPanel(t),
     info:`<div class="detail-grid">${[['İŞİ ALAN ŞUBE',t.owner],['YÜRÜTEN ŞUBE',t.executor],['TAŞIMA KAYNAĞI',carrierName(vehicle(t)?.carrierId)],['İÇ TAŞIMA BEDELİ',money(t.transfer,t.currency)]].map(([k,v])=>`<div><span class="eyebrow">${k}</span><strong>${e(v)}</strong></div>`).join('')}</div>`,
   };
-  const count={loads:t.orderIds.length,costs:costs.length+(t.cost>0?1:0)};
+  const count={loads:t.orderIds.length,costs:costs.filter(x=>!x.rejected).length+(t.cost>0?1:0)};const waiting=costs.filter(x=>x.pending).length;
   openDialog(`${dialogHeader('SEFER KARTI',e(t.code))}<div class="detail-route"><span>${e(t.origin)}</span> → <span>${e(t.destination)}</span></div>
   <p class="tc-meta">${dateLabel(t.date)} · ${e(vehicle(t)?.plate??'')} · ${e(find('drivers',t.driverId)?.name??'')}</p>
   <ol class="tc-steps" aria-label="SEFER DURUMU">${STATUSES.map((x,i)=>`<li class="${i<step?'done':i===step?'now':''}"${i===step?' aria-current="step"':''}>${x}</li>`).join('')}</ol>
   ${next?`<button class="primary tc-next" data-advance-trip="${e(t.id)}">${next} OLARAK İŞARETLE ${icon('arrow')}</button>`:'<p class="tc-done"><span class="status green"><i></i>SEFER TAMAMLANDI</span></p>'}
   <div class="tc-sum"><div><span>GELİR</span><b>${money(revenue,view.currency)}</b></div><div><span>GİDER</span><b>${money(cost,view.currency)}</b></div><div class="${profit<0?'neg':'pos'}"><span>KÂR</span><b>${money(profit,view.currency)}</b></div></div>
-  <div class="tc-tabs" role="tablist">${TRIP_TABS.map(([k,l])=>`<button role="tab" id="tc-tab-${k}" aria-selected="${k===tripTab}" aria-controls="tc-panel-${k}" data-trip-tab="${k}">${l}${count[k]!==undefined?` · ${count[k]}`:''}</button>`).join('')}</div>
+  <div class="tc-tabs" role="tablist">${TRIP_TABS.map(([k,l])=>`<button role="tab" id="tc-tab-${k}" aria-selected="${k===tripTab}" aria-controls="tc-panel-${k}" data-trip-tab="${k}">${l}${count[k]!==undefined?` · ${count[k]}`:''}${k==='costs'&&waiting?` · ${waiting} ONAY`:''}</button>`).join('')}</div>
   ${TRIP_TABS.map(([k])=>`<section class="tc-panel" role="tabpanel" id="tc-panel-${k}" aria-labelledby="tc-tab-${k}"${k===tripTab?'':' hidden'}>${panels[k]}</section>`).join('')}
   <div class="dialog-footer"><button class="secondary" data-action="close">KAPAT</button></div>`,'detail');
   dialog.dataset.trip=t.id;
@@ -487,6 +487,7 @@ document.addEventListener('click',event=>{
   }
   if(el.dataset.branchLink)view.branch=el.dataset.branchLink;
   if(el.dataset.tripTab){tripTab=el.dataset.tripTab;for(const b of dialog.querySelectorAll('[data-trip-tab]'))b.setAttribute('aria-selected',String(b===el));for(const x of dialog.querySelectorAll('.tc-panel'))x.hidden=x.id!=='tc-panel-'+tripTab;const thread=dialog.querySelector('.thread');if(thread)thread.scrollTop=thread.scrollHeight;return;}
+  if(el.dataset.decideExpense){try{const next=structuredClone(data);const x=decideExpense(next,el.dataset.decideExpense,Boolean(el.dataset.ok));if(save(next,x.rejected?'GİDER REDDEDİLDİ; HESAPTAN DÜŞTÜ.':'GİDER ONAYLANDI.'))detailTrip(x.tripId,'costs');}catch(err){toast(err.message);}return;}
   if(el.dataset.advanceTrip){try{const next=structuredClone(data);const t=next.trips.find(t=>t.id===el.dataset.advanceTrip);setStatus(next,t.id,STATUSES[STATUSES.indexOf(t.status)+1]);const kart=dialog.open&&dialog.dataset.kind==='detail';if(save(next,'SEFER DURUMU GÜNCELLENDİ.')&&kart)detailTrip(t.id);}catch(err){toast(err.message);}}
   const action=el.dataset.action;
   if(action==='new-order')orderDialog();

@@ -40,7 +40,7 @@ export function totals(data, { branch = 'ALL', currency = 'TRY', period = 'ALL',
     }
   }
   for (const expense of data.expenses ?? []) {
-    if ((branch !== 'ALL' && expense.branch !== branch) || (period !== 'ALL' && !expense.date.startsWith(period))) continue;
+    if (expense.rejected || (branch !== 'ALL' && expense.branch !== branch) || (period !== 'ALL' && !expense.date.startsWith(period))) continue;
     cost += convert(expense.amount, expense.currency, currency, rates ?? expense.rates);
   }
   return { revenue: round(revenue), cost: round(cost), profit: round(revenue-cost), receivable: round(receivable) };

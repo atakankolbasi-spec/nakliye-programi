@@ -1,4 +1,4 @@
-import { upper, branchNames, CURRENCIES, convert, round, isDate } from './domain.js';
+import { upper, money, branchNames, CURRENCIES, convert, round, isDate } from './domain.js';
 
 export const CARD_TYPES = ['customers','carriers','vehicles','drivers','branches'];
 export const EXPENSE_TYPES = ['YAKIT','YOL / GEÇİŞ','HARCIRAH','KONAKLAMA','BAKIM','DİĞER'];
@@ -85,8 +85,16 @@ export function recordPayment(data,input) {
   const payment={...input,id:crypto.randomUUID(),currency:row.currency,branch:side==='customer'?row.branch:row.executor,amount:round(input.amount)};
   data.payments??=[];data.payments.push(payment);return payment;
 }
+// Sürücünün girdiği gideri merkez onaylar ya da reddeder. Reddedilen gider silinmez, hesaba katılmaz.
+export function decideExpense(data,id,ok) {
+  const x=(data.expenses??[]).find(x=>x.id===id&&x.pending);
+  if(!x)fail('ONAY BEKLEYEN GİDER BULUNAMADI.');
+  x.pending=false;if(!ok)x.rejected=true;
+  data.activity.unshift({at:new Date().toISOString(),text:`${x.category} · ${money(x.amount,x.currency)} SÜRÜCÜ GİDERİ ${ok?'ONAYLANDI':'REDDEDİLDİ'}`});
+  return x;
+}
 export function totalTripCost(data,trip,target='TRY',rates=null) {
-  return convert(trip.cost,trip.currency,target,rates??trip.rates)+(data.expenses??[]).filter(x=>x.tripId===trip.id).reduce((sum,x)=>sum+convert(x.amount,x.currency,target,rates??x.rates),0);
+  return convert(trip.cost,trip.currency,target,rates??trip.rates)+(data.expenses??[]).filter(x=>x.tripId===trip.id&&!x.rejected).reduce((sum,x)=>sum+convert(x.amount,x.currency,target,rates??x.rates),0);
 }
 export function carrierBalance(data,id) {
   const balances={TRY:0,EUR:0,USD:0};

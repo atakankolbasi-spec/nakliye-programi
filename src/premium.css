@@ -339,3 +339,11 @@ dialog:has(#fuel-form){width:min(860px,calc(100vw - 20px))}
 .tc-costs small{grid-column:1/-1;color:#a9987a;font-size:13px;overflow-wrap:anywhere}
 .tc-add{width:100%;min-height:48px;justify-content:center}
 @media(max-width:520px){.tc-sum{grid-template-columns:1fr;gap:6px}.tc-sum div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px}.tc-sum b{font-size:18px;white-space:nowrap}.tc-steps li{font-size:10.5px}}
+
+.tc-costs .tc-wait{border-color:#b08a3e}.tc-costs .tc-wait b{color:#ffd48a}
+.tc-costs .tc-red{opacity:.6}.tc-costs .tc-red strong{text-decoration:line-through}
+.tc-costs details,.tc-costs nav{grid-column:1/-1}
+.tc-costs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#ffdcab;font-size:14px;font-weight:700}
+.tc-costs img{max-width:100%;max-height:320px;border-radius:8px}
+.tc-costs nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.tc-costs nav button{min-height:46px;justify-content:center}
