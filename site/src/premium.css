@@ -315,3 +315,50 @@ dialog:has(#fuel-form){width:min(860px,calc(100vw - 20px))}
 .fuel-row:has(input){grid-template-columns:minmax(0,1fr) 96px 78px}
 .fuel-row :is(input,select){min-height:46px;font-size:16px;font-weight:700;width:100%;background:#100f11;border:1px solid #85735e;padding:0 8px}
 @media(max-width:760px){.fuel-list{grid-template-columns:1fr}}
+
+/* TEK SEFER KARTI */
+.tc-meta{margin:6px 0 14px;color:#d9c7a4;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.tc-steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px;padding:0}
+.tc-steps li{border-top:4px solid #3a3530;padding-top:7px;font-size:12px;font-weight:800;color:#8f8676;letter-spacing:.4px;overflow-wrap:anywhere}
+.tc-steps li.done{border-color:#8a6a3a;color:#c9b48c}.tc-steps li.now{border-color:#ffd48a;color:#ffe5ac}
+.tc-next{width:100%;min-height:56px;font-size:17px;justify-content:center;margin:0 0 14px}
+.tc-done{margin:0 0 14px}
+.tc-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
+.tc-sum div{border:1px solid #57452b;border-radius:12px;padding:10px 12px;background:#121214;min-width:0}
+.tc-sum span{display:block;font-size:12px;font-weight:800;color:#a9987a;letter-spacing:.6px}
+.tc-sum b{display:block;font-size:19px;color:#fff;overflow-wrap:anywhere}
+.tc-sum .pos b{color:#8fe3b4}.tc-sum .neg b{color:#ff9c9c}
+.tc-tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid #57452b;margin:0 0 14px;scrollbar-width:thin}
+.tc-tabs button{flex:0 0 auto;min-height:46px;padding:0 14px;background:none;border:0;border-bottom:3px solid transparent;color:#c9b48c;font:800 14px/1 Manrope,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.tc-tabs button[aria-selected=true]{color:#ffe5ac;border-color:#ffd48a}
+.tc-panel[hidden]{display:none!important}
+.tc-panel .documents,.tc-panel .field-panel{margin-top:0}
+.tc-costs{display:grid;gap:8px;margin-bottom:12px}
+.tc-costs div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;border:1px solid #57452b;border-radius:12px;padding:10px 12px;background:#121214}
+.tc-costs b{font-size:15px}.tc-costs strong{font-size:16px;color:#ffe1a3;white-space:nowrap;grid-row:1;grid-column:2}
+.tc-costs small{grid-column:1/-1;color:#a9987a;font-size:13px;overflow-wrap:anywhere}
+.tc-add{width:100%;min-height:48px;justify-content:center}
+@media(max-width:520px){.tc-sum{grid-template-columns:1fr;gap:6px}.tc-sum div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px}.tc-sum b{font-size:18px;white-space:nowrap}.tc-steps li{font-size:10.5px}}
+
+.tc-costs .tc-wait{border-color:#b08a3e}.tc-costs .tc-wait b{color:#ffd48a}
+.tc-costs .tc-red{opacity:.6}.tc-costs .tc-red strong{text-decoration:line-through}
+.tc-costs details,.tc-costs nav{grid-column:1/-1}
+.tc-costs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#ffdcab;font-size:14px;font-weight:700}
+.tc-costs img{max-width:100%;max-height:320px;border-radius:8px}
+.tc-costs nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.tc-costs nav button{min-height:46px;justify-content:center}
+
+.tc-track{border:1px solid #57452b;border-radius:14px;padding:14px;margin-top:14px;background:#121214;display:grid;gap:8px}
+.tc-track h3{margin:0;font-size:16px}.tc-track .section-note{margin:0}
+.tc-track>button{min-height:48px;justify-content:center}
+#tc-track-out{display:grid;gap:8px;font-size:14px;font-weight:700;color:#ffdcab}
+#tc-track-out input{width:100%;min-height:46px;background:#100f11;border:1px solid #85735e;color:#fff;padding:0 10px;font-size:14px;text-transform:none}
+#tc-track-out div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tc-track-out :is(button,a){min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center}
+
+.rail-group{display:grid;gap:4px}
+.rail-group+.rail-group{margin-top:6px;padding-top:8px;border-top:1px solid #4a3b28}
+.rail-group small{display:none;font-size:11px;font-weight:800;letter-spacing:1.2px;color:#b9a27c;padding:0 8px 2px}
+@media(min-width:1251px){.rail-group small{display:block}}
+.mobile-navigation h3{margin:14px 0 4px;font-size:13px;letter-spacing:1.2px;color:#d9b676}
+.mobile-navigation h3:first-child{margin-top:0}
