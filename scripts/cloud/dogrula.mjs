@@ -92,7 +92,10 @@ for(const width of [390,1440]){
  },fn);
  const kaydedildi=()=>p.waitForFunction(()=>document.querySelector('#ntBar span').textContent==='BULUTA KAYDEDİLDİ');
 
+
  await p.goto(base,{waitUntil:'commit'});
+ await p.frameLocator('iframe').locator('main button:first-of-type').click();
+ await p.waitForSelector('iframe',{state:'detached'});
  await p.waitForSelector('#ntPassword');
  await p.evaluate(()=>document.fonts.ready);
  await p.screenshot({path:`${out}/giris-${width}.png`});
