@@ -1,6 +1,7 @@
 import {normalize,valid} from './mrn-model.js';
-import {url,key,alias} from './nt-public.js';
-import {loginName,manage,employee} from './staff.js';
+import {url,key} from './nt-public.js';
+import {loginName} from './staff.js';
+import {depoBagla} from './bulut/oturum.js';
 const authKey='nt.private.session.1';
 const get=()=>JSON.parse(sessionStorage.getItem(authKey)||'null');
 const exit=()=>{sessionStorage.removeItem(authKey);location.reload()};
@@ -46,142 +47,105 @@ async function api(path,method='GET',body){
  if(!response.ok)throw Error('cloud');
  if(response.status!==204)return response.json();
 }
-async function staffCall(data){
- const r=await fetch(url+'/functions/v1/nt-staff',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(18000),redirect:'error'});
- if(!r.ok)throw Error('staff');
- return r.json();
-}
 function gate(){
  sessionStorage.removeItem(authKey);
  const box=document.createElement('div');
  box.id='ntLogin';
  box.innerHTML=`<form method="post">
  <strong>TIRRANDEVU.COM</strong><h1>PROGRAM GİRİŞİ</h1>
+ <label for="ntFirm">FİRMA KODU</label>
+ <input id="ntFirm" name="firm" required maxlength="20" autocomplete="organization" autocapitalize="none" spellcheck="false">
  <label for="ntUser">KULLANICI ADI</label>
  <input id="ntUser" name="username" required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false">
  <label for="ntPassword">ŞİFRE</label>
  <input type="password" id="ntPassword" name="password" required autocomplete="current-password">
  <button type="submit">GİRİŞ YAP　→</button><output role="status"></output></form>`;
  document.body.replaceChildren(box);
- const user=box.querySelector('#ntUser'),field=box.querySelector('#ntPassword'),message=box.querySelector('output');
+ const firm=box.querySelector('#ntFirm'),user=box.querySelector('#ntUser'),field=box.querySelector('#ntPassword'),message=box.querySelector('output');
  box.querySelector('form').onsubmit=async e=>{
    e.preventDefault();
    const button=box.querySelector('button');
    button.disabled=true;
    message.textContent='BAĞLANIYOR…';
    try{
-     const name=loginName(user.value);
-     if(!/^[a-z][a-z0-9._-]{2,31}$/.test(name))throw Error('login');
-     await grant('password',{email:name==='admin'?alias:'nt.staff.'+name+'@example.com',password:field.value});
+     const name=loginName(user.value),code=loginName(firm.value);
+     if(!/^[a-z0-9_]{3,30}$/.test(name)||!/^[a-z0-9]{3,20}$/.test(code))throw Error('login');
+     await grant('password',{email:code+'.'+name+'@example.com',password:field.value});
+     try{localStorage.setItem('nt.firma',code)}catch{}
      location.reload();
    }catch{
      message.textContent='GİRİŞ YAPILAMADI. KULLANICI ADINI, ŞİFREYİ VE BAĞLANTIYI KONTROL EDİN.';
      field.value='';button.disabled=false;field.focus();
    }
  };
+ try{firm.value=localStorage.getItem('nt.firma')||''}catch{}
+ (firm.value?user:firm).focus();
  return new Promise(()=>{});
 }
-export const space=await (async()=>{
- if(!get())return gate();
- try{
-   const [s]=await api('nt_space?select=company,branch,rev,data,push_key,read_to,last_success');
-   if(!s)return employee(staffCall,async()=>{
-     sessionStorage.removeItem('nt.driver.preview');
-     document.body.replaceChildren();
-     try{await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token()},signal:AbortSignal.timeout(4000)})}catch{}
-     exit();
-   });
-   return s;
- }catch{return gate()}
-})();
-const bar=document.createElement('nav');
-bar.id='ntBar';
-bar.innerHTML='<span role="status">BULUT BAĞLI</span><a href="./">ANA SAYFA</a><a href="./mrn.html">T1 / T2</a><a href="./telefon.html">TELEFON</a><button>ÇIKIŞ</button>';
-document.body.prepend(bar);
-const users=document.createElement('button');
-users.textContent='KULLANICILAR';
-users.onclick=()=>manage(staffCall);
-bar.append(users);
-let chain=Promise.resolve(),dirty=0,blocked=false;
+const rpc=(islev,govde={})=>api('rpc/'+islev,'POST',govde);
 function status(text,busy=false){
+ const bar=document.querySelector('#ntBar');
+ if(!bar)return;
  bar.classList.toggle('busy',busy);
  bar.querySelector('span').textContent=text;
 }
-bar.querySelector('button').onclick=async()=>{
- if(dirty&&!blocked)return;
- if(blocked&&!confirm('KAYDEDİLEMEYEN DEĞİŞİKLİKLER VAR. ÇIKIŞ YAPILSIN MI?'))return;
+async function signOut(){
+ try{await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token()},signal:AbortSignal.timeout(4000)})}catch{}
+ exit();
+}
+const depo=await (async()=>{
+ if(!get())return gate();
  try{
-   const reg=await navigator.serviceWorker?.getRegistration();
-   const sub=await reg?.pushManager?.getSubscription();
-   if(sub){
-     const devices=await api('nt_devices?select=id,endpoint');
-     const found=devices.find(d=>d.endpoint===sub.endpoint);
-     if(found)await api('nt_devices?id=eq.'+encodeURIComponent(found.id),'PATCH',{active:false});
-     await sub.unsubscribe();
-   }
-   await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token()}});
- }finally{dirty=0;exit()}
+   return await depoBagla(rpc,(olay,mesaj)=>status(olay==='kaydediliyor'?'BULUTA KAYDEDİLİYOR…':olay==='kaydedildi'?'BULUTA KAYDEDİLDİ':mesaj,olay!=='kaydedildi'));
+ }catch(e){
+   if(e.message!=='uye_degil')return gate();
+   const box=document.createElement('div');
+   box.id='ntLogin';
+   box.innerHTML='<form><strong>GİRİŞ KAPALI</strong><h1>HESABINIZ ETKİN DEĞİL</h1><output role="status">BU HESAP BİR FİRMAYA BAĞLI DEĞİL YA DA KAPATILMIŞ. FİRMA YÖNETİCİNİZE BAŞVURUN.</output><button type="submit">ÇIKIŞ</button></form>';
+   document.body.replaceChildren(box);
+   box.querySelector('form').onsubmit=ev=>{ev.preventDefault();signOut()};
+   return new Promise(()=>{});
+ }
+})();
+export const space={firma:depo.durum.firma,uye:depo.durum.uye,yazilan:depo.durum.yazilan,okunan:depo.durum.okunan};
+const bar=document.createElement('nav');
+bar.id='ntBar';
+bar.innerHTML='<b></b><span role="status">BULUT BAĞLI</span><a href="./">ANA SAYFA</a><a href="./mrn.html">T1 / T2</a><a href="./telefon.html">TELEFON</a><button>ÇIKIŞ</button>';
+document.body.prepend(bar);
+bar.querySelector('b').textContent=space.firma.ad+' · '+space.uye.ad_soyad;
+if(!space.firma.acik)status('FİRMA KAYDA KAPALI · YALNIZCA GÖRÜNTÜLEME',true);
+bar.querySelector('button').onclick=async()=>{
+ if(depo.bekleyen&&!depo.durdu)return;
+ if(depo.durdu&&!confirm('KAYDEDİLEMEYEN DEĞİŞİKLİKLER VAR. ÇIKIŞ YAPILSIN MI?'))return;
+ signOut();
 };
-addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
+addEventListener('beforeunload',event=>{if(depo.bekleyen&&!depo.durdu){event.preventDefault();event.returnValue=''}});
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 const main='nakliye.preview.v1';
-const memory=space.data;
-function jobs(k,v){
- if(k!==main+'.v5'&&k!==main+'.mrn')return [];
- const saved=JSON.parse(memory[main+'.mrn']||'[]');
- const result=new Map();
- if(k===main+'.v5')for(const row of JSON.parse(v).rows||[]){
-   const number=normalize(String(row.mrn||''));
-   if(row.type==='border'&&valid(number)&&['T1','T2'].includes(row.doc)&&!result.has(number)&&!saved.some(x=>x.number===number))
-     result.set(number,{number,kind:row.doc,open:true});
- }
- if(k===main+'.mrn')for(const r of saved){
-   if(!r.example&&valid(r.number))result.set(r.number,{number:r.number,kind:r.kind,open:!r.archived&&!r.proof&&r.auto!==false});
- }
- return [...result.values()];
-}
 export const storage={
- keysForCloud(){return memory},
- getItem(k){if(k==='nakliye.driver.practice.1')return sessionStorage.getItem('nt.driver.preview');return Object.hasOwn(memory,k)?memory[k]:null},
+ getItem(k){if(k==='nakliye.driver.practice.1')return sessionStorage.getItem('nt.driver.preview');return depo.oku(k)},
  setItem(k,v){
-   if(blocked)throw Error('BULUT KAYDI DURDU.');
-   if(k==='nakliye.preview.company'||memory[k]===v)return;
+   if(k==='nakliye.preview.company')return;
    if(k==='nakliye.driver.practice.1'){sessionStorage.setItem('nt.driver.preview',v);return}
    if(!k.startsWith(main)||k.startsWith(main+'.demo-b'))throw Error('KAYIT ALANI GEÇERSİZ.');
-   memory[k]=v;
-   const payload={...memory},watch_list=jobs(k,v);
-   dirty++;status('BULUTA KAYDEDİLİYOR…',true);
-   chain=chain.then(async()=>{
-     if(blocked)return;
-     space.rev=await api('rpc/nt_store','POST',{expected:space.rev,payload,watch_list});
-     dirty--;
-     if(!dirty)status('BULUTA KAYDEDİLDİ');
-   }).catch(()=>{blocked=true;status('KAYDEDİLMEDİ · BAĞLANTIYI VE DİĞER AÇIK EKRANLARI KONTROL EDİN. SAYFAYI YENİLEYİN.',true)});
+   depo.yaz(k,v);
  }
 };
 export async function phoneRecord(number,kind,enabled,create=false){
  const k=main+'.mrn';
- const rows=JSON.parse(memory[k]||'[]');
+ const rows=JSON.parse(depo.oku(k)||'[]');
  const existing=rows.find(x=>x.number===number);
  if(create&&existing||existing?.archived||existing?.proof)throw Error('record');
  if(existing)existing.auto=enabled;
  else rows.push({number,kind,trip:'general',events:[],auto:enabled});
  storage.setItem(k,JSON.stringify(rows));
- await chain;
- if(blocked)throw Error('conflict');
+ await depo.bitir();
+ if(depo.durdu)throw Error('conflict');
 }
+// Otomatik T1/T2 takibi ve telefon bildirimi çok firmalı yapıya henüz bağlanmadı.
 export async function cloudSession(){
- return {url,key,pushKey:space.push_key,accessToken:token,branches:[{company:space.company,branch:space.branch,label:'MERKEZ',edit:true}]};
+ return {url,key,pushKey:null,accessToken:token,branches:[]};
 }
-export async function background(firm,action,ack){
- await chain;
- if(blocked)throw Error();
- if(ack){await api('nt_space?company=eq.'+space.company,'PATCH',{read_to:ack});space.read_to=ack}
- const [docs,changes,check]=await Promise.all([
-   api('nt_watch?select=id,mrn,kind,active,checked,result,events'),
-   api('nt_changes?select=id,doc,movement&id=gt.'+space.read_to+'&order=id.desc&limit=150'),
-   api('nt_space?select=last_success')]);
- if(!check[0]?.last_success||Date.now()-Date.parse(check[0].last_success)>300000)throw Error('heartbeat');
- return {items:docs.filter(d=>d.active).map(d=>({number:d.mrn,checked:Date.parse(d.checked)||0,status:d.result,history:d.events})),
- notes:changes.flatMap(n=>{const d=docs.find(x=>x.id===n.doc);return d?[{id:n.id,number:d.mrn,kind:d.kind,...n.movement}]:[]})};
+export async function background(){
+ throw Error('heartbeat');
 }
