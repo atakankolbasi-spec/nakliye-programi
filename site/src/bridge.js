@@ -6,6 +6,7 @@ import {yonet} from './bulut/uyeler.js';
 import {acilis} from '../acilis/bagla.js';
 import {sampleRates} from './domain.js';
 import {kurAl,kurYazi} from './bulut/kur.js';
+import {yakitYukle} from './yakit.js';
 const authKey='nt.private.session.1';
 const get=()=>JSON.parse(sessionStorage.getItem(authKey)||'null');
 const exit=()=>{sessionStorage.removeItem(authKey);location.reload()};
@@ -128,6 +129,9 @@ bar.querySelector('[data-kur]').textContent=kurYazi(await kurAl(async()=>{
  if(!r.ok)throw Error();
  return r.json();
 },localStorage,sampleRates));
+// Motorin fiyatları arka planda alınır; alınamazsa son alınan liste kullanılır.
+try{yakitYukle(JSON.parse(localStorage.getItem('nt.yakit')))}catch{}
+fetch(url+'/functions/v1/yakit',{headers:{apikey:key},signal:AbortSignal.timeout(20000),redirect:'error'}).then(r=>r.ok?r.json():Promise.reject()).then(v=>{if(yakitYukle(v))localStorage.setItem('nt.yakit',JSON.stringify(v))}).catch(()=>{});
 bar.querySelector('b').textContent=space.firma.ad+' · '+space.uye.ad_soyad;
 async function hesap(govde){
  const r=await fetch(url+'/functions/v1/hesap',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(govde),signal:AbortSignal.timeout(18000),redirect:'error'});

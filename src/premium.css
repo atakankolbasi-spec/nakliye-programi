@@ -303,3 +303,15 @@ dialog:has(#quick-form){width:min(1000px,calc(100vw - 20px))}
  .qs-box>header small{display:none}.qs-steps{grid-template-columns:1fr 1fr}
  .qs-foot .secondary{display:none}.qs-foot .primary{padding:0 18px}
 }
+
+/* YAKIT FİYATLARI */
+.fuel-only[hidden],.fuel-row[hidden]{display:none!important}
+dialog:has(#fuel-form){width:min(860px,calc(100vw - 20px))}
+#fuel-form .search-field{display:flex;margin-bottom:6px}
+.fuel-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fuel-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;border:1px solid #57452b;border-radius:12px;padding:10px 12px;background:#121214}
+.fuel-row b{font-size:15px;font-weight:800;overflow-wrap:anywhere}.fuel-row strong{font-size:17px;color:#ffe1a3;white-space:nowrap}
+.fuel-row small{grid-column:1/-1;color:#a9987a;font-size:12px}
+.fuel-row:has(input){grid-template-columns:minmax(0,1fr) 96px 78px}
+.fuel-row :is(input,select){min-height:46px;font-size:16px;font-weight:700;width:100%;background:#100f11;border:1px solid #85735e;padding:0 8px}
+@media(max-width:760px){.fuel-list{grid-template-columns:1fr}}
