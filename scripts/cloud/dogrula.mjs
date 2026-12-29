@@ -35,6 +35,8 @@ try{
 for(const width of [390,1440]){
  const c=await b.newContext({viewport:{width,height:900},deviceScaleFactor:2});
  const p=await c.newPage();
+ // Açılış animasyonu acilis-dogrula.mjs içinde ayrıca denenir; burada görülmüş sayılır.
+ await p.addInitScript(()=>sessionStorage.setItem('truck-v8-seen','1'));
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));globalThis.sonHatalar=errors;globalThis.sonSayfa=p;
  p.setDefaultTimeout(9000);
