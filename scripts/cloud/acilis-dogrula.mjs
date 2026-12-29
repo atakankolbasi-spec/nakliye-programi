@@ -19,6 +19,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port;
+const HEPSI=['ana','ana/branches','ana/activity','ana/orders','ana/trips','ana/routeDetails','ana/vehicles','ana/drivers','ana/customers','ana/carriers','ana/expenses','ana/payments','v5','mrn','watchId','trial.*'];
 const acik=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 // Tarayıcının sesi kendiliğinden başlatmaya izin vermediği durum (telefonların çoğu, ilk ziyaret)
 const engelli=await chromium.launch({args:['--autoplay-policy=document-user-activation-required']});
