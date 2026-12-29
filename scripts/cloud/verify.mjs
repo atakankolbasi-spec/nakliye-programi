@@ -46,6 +46,8 @@ for(const width of [390,1600]){
      if(action==='read'&&staff[0].enabled&&(!page||staff[0].screens.includes(page)))return r.fulfill({json:{...staff[0],rows:[{code:'DEMO123'}]}});
      return r.fulfill({status:403,json:{}});
    }
+   if(name==='kur')return r.fulfill({json:{tarih:'2026-12-29',kurlar:{TRY:1,EUR:60.1234,USD:51.6761},kaynak:'TCMB DÖVİZ SATIŞ'}});
+   if(name==='yakit')return r.fulfill({json:{tarih:{il:'2026-12-24',kapi:'2026-12-29',ulke:'2026-12-21'},iller:{'EDİRNE':{fiyat:90.4,ilceler:{}}},kapilar:{'KAPIKULE':51.26},ulkeler:{BG:{ad:'BULGARİSTAN',fiyat:1.668,tarih:'2026-12-21'}},eksik:[]}});
    if(asStaff)return r.fulfill({json:[]});
    if(name==='nt_store'){
      const d=r.request().postDataJSON();
@@ -69,7 +71,7 @@ for(const width of [390,1600]){
    assert.equal(await p.locator('#ntBar').count(),0);
    await p.fill('#ntUser',width===390?'ADMİN':'admin');
    await p.keyboard.press('Tab');
-   assert.equal(await p.evaluate(()=>document.activeElement.id),'ntPassword');
+   await p.waitForFunction(()=>document.activeElement.id==='ntPassword');
    await p.fill('#ntPassword','BAD');
    await p.press('#ntPassword','Enter');
    await p.waitForFunction(()=>document.querySelector('#ntPassword')?.value==='' && !document.querySelector('#ntLogin button').disabled);
@@ -80,6 +82,50 @@ for(const width of [390,1600]){
    await p.waitForSelector('.workspace');
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await p.screenshot({path:'test-results/nt-home-'+width+'.png'});
+   // günün kuru üst çubukta; tek ekrandan sefer açılır; yakıt gideri kapı fiyatıyla hesaplanır
+   await p.waitForFunction(()=>document.querySelector('#ntBar [data-kur]').textContent.startsWith('€ 60,1234'));
+   const kaydetti=()=>p.waitForFunction(()=>document.querySelector('#ntBar span').textContent.includes('KAYDEDİLDİ'));
+   await p.evaluate(async w=>{
+     const {storage}=await import('./src/bridge.js'),k='nakliye.preview.v1',d=JSON.parse(storage.getItem(k))||(await import('./src/data.js')).seed();
+     d.customers.push({id:'c-'+w,name:'ACME '+w,city:'İZMİR',kind:'MÜŞTERİ',archived:false});
+     d.vehicles.push({id:'v-'+w,plate:'34 TST '+w,trailer:'34 TST 1',branch:'MERKEZ',carrierId:null,capacity:24,inspection:'2027-12-01',insurance:'2027-12-01',driverId:'d-'+w});
+     d.drivers.push({id:'d-'+w,name:'ÖRNEK SÜRÜCÜ '+w,branch:'MERKEZ',carrierId:null,licence:'CE',expiry:'2027-12-01',healthExpiry:'2027-12-01'});
+     storage.setItem(k,JSON.stringify(d));
+   },width);
+   await kaydetti();
+   await p.reload({waitUntil:'commit'});await p.waitForSelector('.workspace');
+   const seferOnce=await p.evaluate(async()=>JSON.parse((await import('./src/bridge.js')).storage.getItem('nakliye.preview.v1')||'{"trips":[]}').trips.length);
+   await p.getByRole('button',{name:'YENİ SEFER',exact:true}).click();
+   const qs=p.locator('#quick-form');
+   await qs.getByLabel('MÜŞTERİ',{exact:true}).selectOption('c-'+width);
+   await qs.getByLabel('NEREDEN').fill('istanbul');await qs.getByLabel('NEREYE').fill('sofya');
+   await qs.getByLabel('AĞIRLIK / TON').fill('10');await qs.getByLabel('MÜŞTERİ ÜCRETİ').fill('3000');
+   await qs.getByLabel('PLAKA').selectOption('v-'+width);
+   assert.notEqual(await qs.getByLabel('SÜRÜCÜ',{exact:true}).inputValue(),'','plakanın sürücüsü kendiliğinden gelmeli');
+   await qs.getByRole('button',{name:'SEFERİ AÇ'}).click();
+   await p.getByRole('dialog').getByText('SIRADAKİ ADIMLAR').waitFor();
+   await kaydetti();
+   assert.equal(space.data['nakliye.preview.v1']?JSON.parse(space.data['nakliye.preview.v1']).trips.length:-1,seferOnce+1,'sefer buluta yazılmalı');
+   await p.getByRole('dialog').getByRole('button',{name:'KAPAT'}).last().click();
+   await p.goto(base+'/#finance');await p.waitForSelector('.workspace');
+   await p.getByRole('button',{name:'GİDER EKLE'}).click();
+   const gf=p.locator('#expense-form');
+   await gf.getByLabel('YAKIT ALINAN YER').selectOption('kapi:KAPIKULE');
+   await gf.getByLabel('LİTRE',{exact:true}).fill('400');
+   assert.equal(await gf.getByLabel('TUTAR').inputValue(),'20504');
+   await gf.getByLabel('YAKIT ALINAN YER').selectOption('kapi:HABUR');
+   await gf.getByLabel('LİTRE FİYATI').fill('47.5');
+   assert.equal(await gf.getByLabel('TUTAR').inputValue(),'19000');
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await p.screenshot({path:'test-results/nt-yakit-'+width+'.png'});
+   await gf.getByRole('button',{name:'GİDERİ KAYDET'}).click();
+   await kaydetti();
+   await p.reload({waitUntil:'commit'});await p.waitForSelector('.workspace');
+   assert.match(await p.locator('main').textContent(),/YAKIT · HABUR SINIR KAPISI · 400 LT × 47,5 TL/);
+   await p.getByRole('button',{name:'YAKIT FİYATLARI'}).click();
+   assert.equal(await p.locator('#fuel-form').getByLabel('HABUR LİTRE FİYATI').inputValue(),'47.5','elle fiyat kayıttan geri gelmeli');
+   await p.getByRole('dialog').getByRole('button',{name:'VAZGEÇ'}).click();
+   await p.goto(base,{waitUntil:'commit'});await p.waitForSelector('.workspace');
    await p.getByText('KULLANICILAR',{exact:true}).click();
    await p.click('#team .selected');
    await p.fill('#team [name=username]','demo');

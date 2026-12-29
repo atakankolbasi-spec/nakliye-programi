@@ -1,0 +1,414 @@
+{
+"success": true,
+"latestDate": "2026-12-24",
+"allPrices": [
+{
+"il": "ARTVİN",
+"ilce": "ARDANUC",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ARTVİN",
+"ilce": "ARHAVI",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ARTVİN",
+"ilce": "BORCKA",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ARTVİN",
+"ilce": "CAKMAKKAYA",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ARTVİN",
+"ilce": "HOPA",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ARTVİN",
+"ilce": "MERKEZ",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ARTVİN",
+"ilce": "MURGUL",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ARTVİN",
+"ilce": "SAVSAT",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ARTVİN",
+"ilce": "YUSUFELI",
+"motorin": "91.30",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "ENEZ",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "HAVSA",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "IPSALA",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "KESAN",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "LALAPASA",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "MERIC",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "MERKEZ",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "SULOGLU",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "EDİRNE",
+"ilce": "UZUNKOPRU",
+"motorin": "90.40",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "ADALAR",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "ARNAVUTKOY",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "ATASEHIR",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "AVCILAR",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BAGCILAR",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BAHCELIEVLER",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BAKIRKOY",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BASAKSEHIR",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BAYRAMPASA",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BESIKTAS",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BEYKOZ",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BEYLIKDUZU",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BEYOGLU",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "BUYUKCEKMECE",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "CATALCA",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "CEKMEKOY",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "EMINONU",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "ESENLER",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "ESENYURT",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "EYUP",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "FATIH",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "GAZIOSMANPASA",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "GUNGOREN",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "ISTANBUL_ANA",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "ISTANBUL_TRA",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "KADIKOY",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "KAGITHANE",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "KARTAL",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "KUCUKCEKMECE",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "MALTEPE",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "MERKEZ",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "PENDIK",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "SANCAKTEPE",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "SARIYER",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "SILE",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "SILIVRI",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "SISLI",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "SULTANBEYLI",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "SULTANGAZI",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "TUZLA",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "UMRANIYE",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "USKUDAR",
+"motorin": "89.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "İSTANBUL",
+"ilce": "ZEYTINBURNU",
+"motorin": "89.20",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ŞIRNAK",
+"ilce": "BEYTULSEBAB",
+"motorin": "92.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ŞIRNAK",
+"ilce": "CIZRE",
+"motorin": "92.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ŞIRNAK",
+"ilce": "GUCLUKONAK",
+"motorin": "92.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ŞIRNAK",
+"ilce": "IDIL",
+"motorin": "92.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ŞIRNAK",
+"ilce": "MERKEZ",
+"motorin": "92.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ŞIRNAK",
+"ilce": "SILOPI",
+"motorin": "92.00",
+"guncelleme_tarihi": "2026-12-24"
+},
+{
+"il": "ŞIRNAK",
+"ilce": "ULUDERE",
+"motorin": "92.00",
+"guncelleme_tarihi": "2026-12-24"
+}
+]
+}

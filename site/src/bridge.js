@@ -2,6 +2,9 @@ import {normalize,valid} from './mrn-model.js';
 import {url,key,alias} from './nt-public.js';
 import {loginName,manage,employee} from './staff.js';
 import {acilis} from '../acilis/bagla.js';
+import {sampleRates} from './domain.js';
+import {kurAl,kurYazi} from './bulut/kur.js';
+import {yakitYukle} from './yakit.js';
 const authKey='nt.private.session.1';
 const get=()=>JSON.parse(sessionStorage.getItem(authKey)||'null');
 const exit=()=>{sessionStorage.removeItem(authKey);location.reload()};
@@ -26,6 +29,7 @@ style.textContent=`
 #ntBar{position:relative;z-index:21;background:#141618;border-bottom:1px solid #775934;padding:9px 3vw 9px max(4vw,95px);display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;font:800 14px/1.5 Manrope,Arial,sans-serif}
 #ntBar a,#ntBar button{color:#ffe1a3;background:none;border:0;cursor:pointer;font:inherit;min-height:0;padding:4px;text-decoration:none}
 #ntBar span{margin-right:auto;color:#70e7cf}
+#ntBar i{font-style:normal;color:#c9b48c;font-size:13px}#ntBar i:empty{display:none}
 #ntBar.busy{position:sticky;top:0;z-index:99999}
 #ntBar.busy span{color:#ffd7a6}
 @media(max-width:760px){#ntBar{padding:8px 14px;gap:6px 12px;justify-content:flex-start}}
@@ -102,8 +106,16 @@ export const space=await (async()=>{
 })();
 const bar=document.createElement('nav');
 bar.id='ntBar';
-bar.innerHTML='<span role="status">BULUT BAĞLI</span><a href="./">ANA SAYFA</a><a href="./mrn.html">T1 / T2</a><a href="./telefon.html">TELEFON</a><button>ÇIKIŞ</button>';
+bar.innerHTML='<i data-kur></i><span role="status">BULUT BAĞLI</span><a href="./">ANA SAYFA</a><a href="./mrn.html">T1 / T2</a><a href="./telefon.html">TELEFON</a><button>ÇIKIŞ</button>';
 document.body.prepend(bar);
+// Günün Merkez Bankası kuru ve motorin fiyatları arka planda alınır; alınamazsa son alınan kullanılır.
+kurAl(async()=>{
+ const r=await fetch(url+'/functions/v1/kur',{headers:{apikey:key},signal:AbortSignal.timeout(4000),redirect:'error'});
+ if(!r.ok)throw Error();
+ return r.json();
+},localStorage,sampleRates).then(k=>{if(k)bar.querySelector('[data-kur]').textContent=kurYazi(k)}).catch(()=>{});
+try{yakitYukle(JSON.parse(localStorage.getItem('nt.yakit')))}catch{}
+fetch(url+'/functions/v1/yakit',{headers:{apikey:key},signal:AbortSignal.timeout(20000),redirect:'error'}).then(r=>r.ok?r.json():Promise.reject()).then(v=>{if(yakitYukle(v))localStorage.setItem('nt.yakit',JSON.stringify(v))}).catch(()=>{});
 const users=document.createElement('button');
 users.textContent='KULLANICILAR';
 users.onclick=()=>manage(staffCall);
