@@ -1,0 +1,8 @@
+{
+  // Cloudflare yayın ayarı: "npm run build" giriş ayarını yapı değişkenlerinden yazıp "yayin" klasörünü hazırlar.
+  "name": "nakliye-programi",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./yayin" },
+  // Deneme (önizleme) yayınları için Cloudflare bu bölümü ister; boş kalabilir.
+  "previews": {}
+}
