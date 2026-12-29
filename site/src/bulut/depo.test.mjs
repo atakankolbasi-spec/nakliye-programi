@@ -54,7 +54,9 @@ test('listeden çıkan kayıt silme olarak gider', () => {
 });
 
 test('değişiklik yoksa fark boştur', () => {
-  assert.deepEqual(fark(parcala(ornek()), parcala(ornek())), []);
+  // Örnek veri içinde üretim anı (milisaniye) var; iki ayrı üretim farklı çıkabildiği için tek örnek kopyalanır.
+  const bellek = ornek();
+  assert.deepEqual(fark(parcala(bellek), parcala({ ...bellek })), []);
 });
 
 test('başkasının eklediği kayıt sırada yoksa sona eklenir, kaybolmaz', () => {
