@@ -25,12 +25,17 @@ btn.textContent=t>=4.2?'↻　TEKRAR İZLE':'ATLA　 ›';
 const snd=new Audio('motor.wav'),go=document.querySelector('#go'),mute=document.querySelector('#mute');
 snd.volume=.74;
 let running=false;
-mute.onclick=()=>{snd.muted=!snd.muted;mute.textContent=snd.muted?'SESİ AÇ':'SESİ KAPAT'};
+mute.onclick=()=>{if(sustu)return sesAc();snd.muted=!snd.muted;mute.textContent=snd.muted?'SESİ AÇ':'SESİ KAPAT'};
 let start,raf,done=false;
-function tick(now){let t=snd.ended?5:snd.currentTime;draw(t);if(t<4.45)raf=requestAnimationFrame(tick);else finish()}
-function play(){go.hidden=true;running=true;snd.currentTime=0;snd.play().catch(()=>{finish();go.hidden=false;go.textContent="▶　TEKRAR DENE"});cancelAnimationFrame(raf);done=false;start=performance.now();raf=requestAnimationFrame(tick)}
+function tick(now){let t=sustu?(now-start)/1000:snd.ended?5:snd.currentTime;draw(t);if(t<4.45)raf=requestAnimationFrame(tick);else finish()}
+let sustu=false,bitis;
+function sesAc(){if(!sustu||done)return;snd.currentTime=Math.min((performance.now()-start)/1000,4.4);snd.muted=false;snd.play().then(()=>{sustu=false;mute.textContent='SESİ KAPAT'},()=>{})}
+function play(){go.hidden=true;running=true;snd.currentTime=0;sustu=false;
+ snd.muted=false;snd.play().catch(()=>{sustu=true;start=performance.now();mute.textContent='SESİ AÇ'});
+ cancelAnimationFrame(raf);done=false;start=performance.now();raf=requestAnimationFrame(tick);clearTimeout(bitis);bitis=setTimeout(finish,6500)}
+addEventListener('pointerdown',e=>{if(e.target!==mute)sesAc()},true);addEventListener('keydown',sesAc,true);
 function finish(){
  if(done)return;
  if(parent!==window && location.origin!=='null')parent.postMessage('truck-v8-finished',location.origin);
  go.hidden=true;snd.pause();cancelAnimationFrame(raf);done=true;draw(5)}
-go.onclick=()=>{play();setTimeout(finish,6500)};btn.onclick=()=>done?play():finish();window.onresize=()=>{if(done)finish()};im.onerror=finish;snd.onerror=finish;im.onload=()=>{if(done)return;draw(2.98);btn.textContent='ATLA　 ›'};window.onresize=()=>{if(done)finish();else if(!running)draw(2.98)};im.src='logo.png';
+go.onclick=play;btn.onclick=()=>done?play():finish();window.onresize=()=>{if(done)finish()};im.onerror=finish;snd.onerror=finish;im.onload=()=>{if(done)return;play()};window.onresize=()=>{if(done)finish();else if(!running)draw(2.98)};im.src='logo.png';
