@@ -355,3 +355,10 @@ dialog:has(#fuel-form){width:min(860px,calc(100vw - 20px))}
 #tc-track-out input{width:100%;min-height:46px;background:#100f11;border:1px solid #85735e;color:#fff;padding:0 10px;font-size:14px;text-transform:none}
 #tc-track-out div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #tc-track-out :is(button,a){min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center}
+
+.rail-group{display:grid;gap:4px}
+.rail-group+.rail-group{margin-top:6px;padding-top:8px;border-top:1px solid #4a3b28}
+.rail-group small{display:none;font-size:11px;font-weight:800;letter-spacing:1.2px;color:#b9a27c;padding:0 8px 2px}
+@media(min-width:1251px){.rail-group small{display:block}}
+.mobile-navigation h3{margin:14px 0 4px;font-size:13px;letter-spacing:1.2px;color:#d9b676}
+.mobile-navigation h3:first-child{margin-top:0}

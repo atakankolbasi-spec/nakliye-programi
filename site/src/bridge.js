@@ -179,6 +179,8 @@ bar.querySelector('[data-cikis]').onclick=async()=>{
 addEventListener('beforeunload',event=>{if(depo.bekleyen&&!depo.durdu){event.preventDefault();event.returnValue=''}});
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 const main='nakliye.preview.v1';
+// Menü yalnızca yetkili ekranları gösterir. Asıl koruma sunucudadır; bu yalnızca görünümü sadeleştirir.
+globalThis.ntYetki={rol:space.uye.rol,ekranlar:space.uye.ekranlar??[]};
 // Müşteri izleme bağlantısı: seferlerde kayıt girebilen kullanıcı üretir ve kapatır.
 if(space.yazilan.includes('ana/trips'))globalThis.ntIzleme={
  olustur:async sefer=>izleAdres(location.href,await rpc('izleme_olustur',{p_sefer:sefer})),
