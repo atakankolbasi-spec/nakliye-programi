@@ -11,7 +11,7 @@ async function newCard(page,type,fields){
   await form.getByRole('button',{name:'KARTI KAYDET'}).click();await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function newOrder(page,amount,weight){
-  await page.getByRole('button',{name:'YENİ SİPARİŞ',exact:true}).click();const f=page.locator('#order-form');
+  await go(page,'orders');await page.getByRole('button',{name:'YENİ SİPARİŞ',exact:true}).click();const f=page.locator('#order-form');
   await f.getByLabel('MÜŞTERİ',{exact:true}).selectOption({label:'ÖRNEK MÜŞTERİ'});
   await f.getByLabel('İŞİ ALAN ŞUBE',{exact:true}).selectOption('İSTANBUL');
   await f.getByLabel('YÜK TÜRÜ',{exact:true}).selectOption('PARSİYEL');

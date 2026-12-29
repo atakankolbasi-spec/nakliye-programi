@@ -22,7 +22,7 @@ test('branch, period, currency and trip filters change real totals and rows',asy
   await expect(page.locator('.hero-finance')).toContainText('€0');
 });
 test('new order is saved and retained after reload, entered HTML is harmless',async({page})=>{
-  await page.goto('/');await page.getByRole('button',{name:'YENİ SİPARİŞ',exact:true}).click();
+  await page.goto('/#orders');await page.getByRole('button',{name:'YENİ SİPARİŞ',exact:true}).click();
   await page.getByLabel('MÜŞTERİ',{exact:true}).selectOption('c1');
   await page.getByLabel('YÜKLEME ŞEHRİ').fill('<img src=x onerror=alert(1)>');
   await page.getByLabel('TESLİM ŞEHRİ').fill('Berlin');
