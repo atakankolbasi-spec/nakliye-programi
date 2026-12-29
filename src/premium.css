@@ -347,3 +347,11 @@ dialog:has(#fuel-form){width:min(860px,calc(100vw - 20px))}
 .tc-costs img{max-width:100%;max-height:320px;border-radius:8px}
 .tc-costs nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .tc-costs nav button{min-height:46px;justify-content:center}
+
+.tc-track{border:1px solid #57452b;border-radius:14px;padding:14px;margin-top:14px;background:#121214;display:grid;gap:8px}
+.tc-track h3{margin:0;font-size:16px}.tc-track .section-note{margin:0}
+.tc-track>button{min-height:48px;justify-content:center}
+#tc-track-out{display:grid;gap:8px;font-size:14px;font-weight:700;color:#ffdcab}
+#tc-track-out input{width:100%;min-height:46px;background:#100f11;border:1px solid #85735e;color:#fff;padding:0 10px;font-size:14px;text-transform:none}
+#tc-track-out div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tc-track-out :is(button,a){min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center}

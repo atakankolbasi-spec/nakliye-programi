@@ -29,6 +29,7 @@ const hesaplar={
 };
 const firmalar={aras:{id:'f-aras',ad:'ARAS NAKLİYAT',kod:'aras',paket:'standart',arac_siniri:50,durum:'etkin',deneme_bitis:'2026-01-01',acik:true},batum:{id:'f-batum',ad:'BATUM LOJİSTİK',kod:'batum',paket:'filo',arac_siniri:120,durum:'deneme',deneme_bitis:new Date(Date.now()+5*86400000).toISOString().slice(0,10),acik:true}};
 const SAHIP='platform.sahip@example.com';
+const izlemeler=new Map();
 const ilk=()=>new Map([['ana|#tum',{veri:'{"version":1,"companyId":"demo-a"}',surum:1}],['ana/branches|#sira',{veri:'["b1"]',surum:1}],['ana/branches|b1',{veri:'{"id":"b1","name":"MERKEZ","city":"MERKEZ","archived":false}',surum:1}]]);
 const depo={aras:ilk(),batum:ilk()},yazmalar=[],hesapCagrilari=[];
 let kurKapali=false,yakitKapali=false;
@@ -83,6 +84,24 @@ for(const width of [390,1440]){
      return r.fulfill({status:204,body:''});
    }
    if(name==='yakit')return yakitKapali?r.fulfill({status:503,json:{}}):r.fulfill({json:{tarih:{il:'2026-12-24',kapi:'2026-12-29',ulke:'2026-12-21'},iller:{'EDİRNE':{fiyat:90.4,ilceler:{}},'İSTANBUL':{fiyat:89.2,ilceler:{'KADIKOY':89}}},kapilar:{'KAPIKULE':51.26,'HAMZABEYLİ':51.25},ulkeler:{BG:{ad:'BULGARİSTAN',fiyat:1.668,tarih:'2026-12-21'},DE:{ad:'ALMANYA',fiyat:2.078,tarih:'2026-12-21'}},eksik:[]}});
+   if(name==='izleme_bilgisi'){
+     const b=izlemeler.get(r.request().postDataJSON().p_kod);
+     if(!b||b.iptal)return r.fulfill({json:null});
+     const al=(alan,k)=>JSON.parse(depo[b.firma].get(alan+'|'+k)?.veri??'null'),t=al('ana/trips',b.sefer);
+     return r.fulfill({json:{firma:firmalar[b.firma].ad,sefer_no:t.code,durum:t.status,tarih:t.date,cikis:t.origin,varis:t.destination,plaka:al('ana/vehicles',t.vehicleId)?.plate,guncellendi:new Date().toISOString(),gecerlilik:new Date(Date.now()+30*86400000).toISOString(),yukler:t.orderIds.map(id=>al('ana/orders',id)).map(o=>({no:o.code,cikis:o.origin,varis:o.destination,teslim:o.delivery??null}))}});
+   }
+   if(name==='izleme_olustur'){
+     const g=r.request().postDataJSON();
+     if(!h?.yazilan.includes('ana/trips')||!depo[h.firma].has('ana/trips|'+g.p_sefer))return r.fulfill({status:400,json:{}});
+     const kod=Array.from({length:64},()=>'abcdef0123456789'[Math.floor(Math.random()*16)]).join('');
+     izlemeler.set(kod,{firma:h.firma,sefer:g.p_sefer,iptal:false});
+     return r.fulfill({json:kod});
+   }
+   if(name==='izleme_iptal'){
+     const g=r.request().postDataJSON();let n=0;
+     for(const b of izlemeler.values())if(h&&b.firma===h.firma&&b.sefer===g.p_sefer&&!b.iptal){b.iptal=true;n++}
+     return r.fulfill({json:n});
+   }
    if(name==='platformdayim')return r.fulfill({json:eposta===SAHIP});
    if(name==='firmalar')return eposta===SAHIP?r.fulfill({json:Object.values(firmalar).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'))}):r.fulfill({json:Object.values(firmalar).filter(f=>f.kod===h?.firma)});
    if(name==='platform_firma_guncelle'){
@@ -222,6 +241,40 @@ for(const width of [390,1440]){
  await gf.getByRole('button',{name:'GİDERİ KAYDET'}).click();
  await kaydedildi();
  assert.match(await p.locator('main').textContent(),/YAKIT · KAPIKULE SINIR KAPISI · 400 LT × 51,26 TL/);
+ // müşteri izleme bağlantısı: karttan üretilir, girişsiz açılır, yalnızca durumu gösterir, kapatılınca çalışmaz
+ await p.goto(base+'/index.html#trips');await p.waitForSelector('.workspace');
+ await p.locator('main [data-detail-trip]').first().click();
+ const kart=p.getByRole('dialog');
+ await kart.getByRole('tab',{name:'EVRAK'}).click();
+ await kart.getByRole('button',{name:'BAĞLANTI OLUŞTUR'}).click();
+ const adres=await kart.getByLabel('İZLEME BAĞLANTISI').inputValue();
+ assert.match(adres,new RegExp('^'+base.replaceAll('.','\\.')+'/izle\\.html\\?k=[a-z0-9]{64}$'));
+ assert.match(decodeURIComponent(await kart.getByRole('link',{name:'WHATSAPP İLE GÖNDER'}).getAttribute('href')),/İSTANBUL → SOFYA SEFERİNİZİN DURUMUNU BURADAN İZLEYEBİLİRSİNİZ: http/);
+ assert.ok(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth),'kart taşıyor');
+ await p.waitForTimeout(300);await p.screenshot({path:`${out}/izleme-kart-${width}.png`});
+ const musteri=await (await b.newContext({viewport:{width,height:900},deviceScaleFactor:2})).newPage();
+ await musteri.route('**/*',r=>{const u=new URL(r.request().url());return u.href.startsWith(base)?r.continue():u.pathname.endsWith('/izleme_bilgisi')?r.fulfill({json:(()=>{const x=izlemeler.get(r.request().postDataJSON().p_kod);if(!x||x.iptal)return null;const al=(alan,k)=>JSON.parse(depo[x.firma].get(alan+'|'+k)?.veri??'null'),t=al('ana/trips',x.sefer);return {firma:firmalar[x.firma].ad,sefer_no:t.code,durum:t.status,tarih:t.date,cikis:t.origin,varis:t.destination,plaka:al('ana/vehicles',t.vehicleId)?.plate,guncellendi:new Date().toISOString(),gecerlilik:new Date(Date.now()+30*86400000).toISOString(),yukler:t.orderIds.map(id=>al('ana/orders',id)).map(o=>({no:o.code,cikis:o.origin,varis:o.destination,teslim:o.delivery??null}))}})()}):r.abort()});
+ const musteriHata=[];musteri.on('pageerror',e=>musteriHata.push(e.message));
+ await musteri.goto(adres);
+ await musteri.waitForSelector('.iz-durum');
+ const sayfa=await musteri.locator('main').innerText();
+ assert.match(sayfa,/ARAS NAKLİYAT/);assert.match(sayfa,/SF-\d+/);assert.match(sayfa,/İSTANBUL → SOFYA/);assert.match(sayfa,/34 TST \d+/);assert.match(sayfa,/PLANLANDI/);
+ assert.doesNotMatch(sayfa,/3\.?000|ACME|ÖRNEK SÜRÜCÜ|EUR|₺|€/,'fiyat, müşteri ve sürücü görünmemeli');
+ assert.equal(await musteri.locator('#ntLogin,#ntBar').count(),0,'giriş istenmez');
+ assert.ok(await musteri.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'izleme sayfası taşıyor');
+ await musteri.evaluate(()=>document.fonts.ready);await musteri.screenshot({path:`${out}/izleme-${width}.png`});
+ await musteri.goto(base+'/izle.html?k='+'a'.repeat(64));
+ await musteri.waitForSelector('.iz-yok');
+ assert.match(await musteri.locator('main').innerText(),/BAĞLANTI GEÇERSİZ YA DA SÜRESİ DOLMUŞ/);
+ await musteri.goto(base+'/izle.html?k=<script>');
+ await musteri.waitForSelector('.iz-yok');
+ await kart.getByRole('button',{name:'BAĞLANTILARI KAPAT'}).click();
+ await p.waitForFunction(()=>document.querySelector('#tc-track-out')?.textContent==='1 BAĞLANTI KAPATILDI.');
+ await musteri.goto(adres);await musteri.waitForSelector('.iz-yok');
+ assert.deepEqual(musteriHata,[],'izleme sayfası hatası');
+ await musteri.context().close();
+ await kart.getByRole('button',{name:'KAPAT'}).last().click();
+ await p.goto(base+'/index.html#finance');await p.waitForSelector('.workspace');
  // fiyat servisi kapalıyken son alınan liste kullanılır
  yakitKapali=true;await p.reload({waitUntil:'commit'});await p.waitForSelector('.workspace');
  await p.getByRole('button',{name:'YAKIT FİYATLARI'}).click();
@@ -281,6 +334,7 @@ for(const width of [390,1440]){
  await giris('aras','ali');
  await p.waitForSelector('.workspace');
  assert.equal(await p.locator('#ntBar >> text=KULLANICILAR').count(),0,'personel kullanıcı yönetimini görmemeli');
+ assert.equal(await p.evaluate(()=>typeof globalThis.ntIzleme),'undefined','seferlerde yetkisi olmayan personel izleme bağlantısı üretemez');
  const sayi=yazmalar.length;
  assert.equal(await anaYaz(`d.vehicles.push({id:'v1',plate:'34 ABC 01'})`),'BU KAYIT İÇİN YETKİNİZ YOK.');
  assert.equal(yazmalar.length,sayi,'yetkisiz yazma sunucuya gitti');

@@ -375,7 +375,7 @@ function detailTrip(id,tab=tripTab) {
   const panels={
     loads:`<div class="detail-orders">${loads}</div>`,
     costs:`${costs.length||t.cost>0?`<div class="tc-costs">${t.cost>0?`<div><b>SEFER GİDERİ / TAŞIYICI BEDELİ</b><small>SEFER AÇILIRKEN GİRİLDİ</small><strong>${money(t.cost,t.currency)}</strong></div>`:''}${costs.map(x=>`<div class="${x.rejected?'tc-red':x.pending?'tc-wait':''}"><b>${e(x.category)}${x.rejected?' · REDDEDİLDİ':x.pending?' · ONAY BEKLİYOR':''}</b><small>${dateLabel(x.date)}${x.notes?' · '+e(x.notes):''}</small><strong>${money(x.amount,x.currency)}</strong>${/^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(x.receipt??'')?`<details><summary>FİŞİ GÖRÜNTÜLE</summary><img alt="FİŞ FOTOĞRAFI" src="${x.receipt}"></details>`:''}${x.pending?`<nav><button class="primary" data-decide-expense="${e(x.id)}" data-ok="1">ONAYLA</button><button class="secondary" data-decide-expense="${e(x.id)}" data-ok="">REDDET</button></nav>`:''}</div>`).join('')}</div>`:'<p class="section-note">BU SEFERE HENÜZ GİDER GİRİLMEDİ.</p>'}<button class="secondary tc-add" data-action="expense" data-trip="${e(t.id)}">${icon('plus')} GİDER EKLE</button>`,
-    docs:documentLinks(t),
+    docs:documentLinks(t)+(globalThis.ntIzleme?`<section class="tc-track"><h3>MÜŞTERİ İZLEME BAĞLANTISI</h3><p class="section-note">MÜŞTERİ GİRİŞ YAPMADAN YALNIZCA SEFERİN DURUMUNU GÖRÜR. FİYAT, SÜRÜCÜ VE MESAJLAR GÖRÜNMEZ. 30 GÜN GEÇERLİDİR.</p><button class="primary" data-track="${e(t.id)}">BAĞLANTI OLUŞTUR</button><button class="secondary" data-untrack="${e(t.id)}">BAĞLANTILARI KAPAT</button><div id="tc-track-out" role="status"></div></section>`:''),
     chat:fieldPanel(t),
     info:`<div class="detail-grid">${[['İŞİ ALAN ŞUBE',t.owner],['YÜRÜTEN ŞUBE',t.executor],['TAŞIMA KAYNAĞI',carrierName(vehicle(t)?.carrierId)],['İÇ TAŞIMA BEDELİ',money(t.transfer,t.currency)]].map(([k,v])=>`<div><span class="eyebrow">${k}</span><strong>${e(v)}</strong></div>`).join('')}</div>`,
   };
@@ -488,6 +488,18 @@ document.addEventListener('click',event=>{
   }
   if(el.dataset.branchLink)view.branch=el.dataset.branchLink;
   if(el.dataset.tripTab){tripTab=el.dataset.tripTab;for(const b of dialog.querySelectorAll('[data-trip-tab]'))b.setAttribute('aria-selected',String(b===el));for(const x of dialog.querySelectorAll('.tc-panel'))x.hidden=x.id!=='tc-panel-'+tripTab;const thread=dialog.querySelector('.thread');if(thread)thread.scrollTop=thread.scrollHeight;return;}
+  if(el.dataset.track||el.dataset.untrack){
+    const out=dialog.querySelector('#tc-track-out'),id=el.dataset.track||el.dataset.untrack,t=find('trips',id);
+    el.disabled=true;out.textContent='BEKLEYİN…';
+    (el.dataset.track?globalThis.ntIzleme.olustur(id).then(adres=>{
+      const mesaj=`${t.code} · ${t.origin} → ${t.destination} SEFERİNİZİN DURUMUNU BURADAN İZLEYEBİLİRSİNİZ: ${adres}`;
+      out.innerHTML=`<input readonly aria-label="İZLEME BAĞLANTISI" value="${e(adres)}"><div><button class="secondary" data-copy-track>KOPYALA</button><a class="secondary" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(mesaj)}">WHATSAPP İLE GÖNDER</a></div>`;
+      out.querySelector('input').select();
+    }):globalThis.ntIzleme.kapat(id).then(n=>{out.textContent=n?`${n} BAĞLANTI KAPATILDI.`:'AÇIK BAĞLANTI YOK.'}))
+      .catch(()=>{out.textContent='İŞLEM YAPILAMADI. SEFERİN BULUTA KAYDEDİLDİĞİNİ VE BAĞLANTINIZI KONTROL EDİN.'}).finally(()=>{el.disabled=false});
+    return;
+  }
+  if(el.dataset.copyTrack!==undefined){const i=dialog.querySelector('#tc-track-out input');navigator.clipboard?.writeText(i.value).then(()=>toast('BAĞLANTI KOPYALANDI.'),()=>{i.select();toast('BAĞLANTIYI SEÇTİM; KOPYALAYIN.')});return;}
   if(el.dataset.decideExpense){try{const next=structuredClone(data);const x=decideExpense(next,el.dataset.decideExpense,Boolean(el.dataset.ok));if(save(next,x.rejected?'GİDER REDDEDİLDİ; HESAPTAN DÜŞTÜ.':'GİDER ONAYLANDI.'))detailTrip(x.tripId,'costs');}catch(err){toast(err.message);}return;}
   if(el.dataset.advanceTrip){try{const next=structuredClone(data);const t=next.trips.find(t=>t.id===el.dataset.advanceTrip);setStatus(next,t.id,STATUSES[STATUSES.indexOf(t.status)+1]);const kart=dialog.open&&dialog.dataset.kind==='detail';if(save(next,'SEFER DURUMU GÜNCELLENDİ.')&&kart)detailTrip(t.id);}catch(err){toast(err.message);}}
   const action=el.dataset.action;

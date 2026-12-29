@@ -8,6 +8,7 @@ import {sampleRates} from './domain.js';
 import {kurAl,kurYazi} from './bulut/kur.js';
 import {yakitYukle} from './yakit.js';
 import {platformEkrani,sureUyari} from './bulut/platform.js';
+import {izleAdres} from './bulut/izle.js';
 const authKey='nt.private.session.1';
 const get=()=>JSON.parse(sessionStorage.getItem(authKey)||'null');
 const exit=()=>{sessionStorage.removeItem(authKey);location.reload()};
@@ -178,6 +179,11 @@ bar.querySelector('[data-cikis]').onclick=async()=>{
 addEventListener('beforeunload',event=>{if(depo.bekleyen&&!depo.durdu){event.preventDefault();event.returnValue=''}});
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 const main='nakliye.preview.v1';
+// Müşteri izleme bağlantısı: seferlerde kayıt girebilen kullanıcı üretir ve kapatır.
+if(space.yazilan.includes('ana/trips'))globalThis.ntIzleme={
+ olustur:async sefer=>izleAdres(location.href,await rpc('izleme_olustur',{p_sefer:sefer})),
+ kapat:sefer=>rpc('izleme_iptal',{p_sefer:sefer}),
+};
 export const storage={
  getItem(k){if(k==='nakliye.driver.practice.1')return sessionStorage.getItem('nt.driver.preview');return depo.oku(k)},
  setItem(k,v){
