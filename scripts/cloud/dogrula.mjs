@@ -28,7 +28,7 @@ const hesaplar={
 };
 const firmalar={aras:{ad:'ARAS NAKLİYAT',kod:'aras',durum:'etkin',acik:true},batum:{ad:'BATUM LOJİSTİK',kod:'batum',durum:'etkin',acik:true}};
 const ilk=()=>new Map([['ana|#tum',{veri:'{"version":1,"companyId":"demo-a"}',surum:1}],['ana/branches|#sira',{veri:'["b1"]',surum:1}],['ana/branches|b1',{veri:'{"id":"b1","name":"MERKEZ","city":"MERKEZ","archived":false}',surum:1}]]);
-const depo={aras:ilk(),batum:ilk()},yazmalar=[];
+const depo={aras:ilk(),batum:ilk()},yazmalar=[],hesapCagrilari=[];
 const b=await chromium.launch();
 let hatasiz=true;
 try{
@@ -50,7 +50,25 @@ for(const width of [390,1440]){
    }
    if(name==='logout')return r.fulfill({status:204,body:''});
    const eposta=(r.request().headers().authorization||'').replace('Bearer ORNEK.',''),h=hesaplar[eposta];
-   if(name==='depo_durum')return r.fulfill({json:h?{firma:firmalar[h.firma],uye:h.uye,okunan:h.okunan,yazilan:h.yazilan}:null});
+   if(name==='uyeler')return r.fulfill({json:h?.uye.rol==='yonetici'?Object.entries(hesaplar).filter(([,x])=>x?.firma===h.firma).map(([e,x])=>({kullanici_id:e,subeler:null,etkin:x.etkin!==false,...x.uye})).sort((a,b)=>a.ad_soyad.localeCompare(b.ad_soyad,'tr')):[]});
+   if(name==='hesap'){
+     const g=r.request().postDataJSON();
+     if(h?.uye.rol!=='yonetici')return r.fulfill({status:403,json:{}});
+     const e=h.firma+'.'+g.kullanici_adi+'@example.com';
+     if(g.islem==='uye_ekle'){
+       if(Object.hasOwn(hesaplar,e))return r.fulfill({status:409,json:{}});
+       hesaplar[e]={firma:h.firma,uye:{ad_soyad:g.ad_soyad,kullanici_adi:g.kullanici_adi,rol:g.rol,ekranlar:g.ekranlar,yazar:g.yazar},yazilan:g.yazar?['ana/activity','ana/orders','ana/routeDetails']:[],okunan:['ana','ana/branches','ana/activity','ana/orders']};
+     }
+     hesapCagrilari.push(g.islem+':'+g.kullanici_adi);
+     return r.fulfill({json:{tamam:true}});
+   }
+   if(name==='uye_guncelle'){
+     const g=r.request().postDataJSON(),x=hesaplar[g.p_kullanici];
+     if(h?.uye.rol!=='yonetici'||x?.firma!==h.firma)return r.fulfill({status:400,json:{}});
+     Object.assign(x.uye,{ad_soyad:g.p_ad_soyad,rol:g.p_rol,ekranlar:g.p_ekranlar,yazar:g.p_yazar});x.etkin=g.p_etkin;
+     return r.fulfill({status:204,body:''});
+   }
+   if(name==='depo_durum')return r.fulfill({json:h&&h.etkin!==false?{firma:firmalar[h.firma],uye:h.uye,okunan:h.okunan,yazilan:h.yazilan}:null});
    if(!h)return r.fulfill({json:[]});
    const satir=depo[h.firma];
    if(name==='depo_oku')return r.fulfill({json:[...satir].filter(([k])=>h.okunan.includes(k.split('|')[0])).map(([k,v])=>({alan:k.split('|')[0],kayit:k.split('|')[1],veri:JSON.parse(v.veri),surum:v.surum}))});
@@ -67,7 +85,7 @@ for(const width of [390,1440]){
  const giris=async(firma,ad,sifre='ORNEK-SIFRE-123')=>{
    await p.fill('#ntFirm',firma);await p.fill('#ntUser',ad);await p.fill('#ntPassword',sifre);await p.press('#ntPassword','Enter');
  };
- const cikis=async()=>{await p.click('#ntBar button');await p.waitForSelector('#ntPassword')};
+ const cikis=async()=>{await p.click('#ntBar [data-cikis]');await p.waitForSelector('#ntPassword')};
  const anaYaz=fn=>p.evaluate(async src=>{
    const {storage}=await import('./src/bridge.js'),k='nakliye.preview.v1',d=JSON.parse(storage.getItem(k));
    try{new Function('d',src)(d);storage.setItem(k,JSON.stringify(d));return 'tamam'}catch(e){return e.message}
@@ -117,9 +135,61 @@ for(const width of [390,1440]){
  assert.match(await p.textContent('#ntBar b'),/BATUM LOJİSTİK/);
  assert.equal(await p.evaluate(async()=>{const {storage}=await import('./src/bridge.js');return JSON.parse(storage.getItem('nakliye.preview.v1')).customers.length}),0,'başka firmanın kaydı göründü');
  await cikis();
+ // yönetici kullanıcı ekler, düzenler, kapatır
+ await giris('aras','ayse');
+ await p.waitForSelector('.workspace');
+ await p.click('#ntBar >> text=KULLANICILAR');
+ await p.waitForSelector('#team article');
+ await p.screenshot({path:`${out}/kullanicilar-${width}.png`});
+ await p.click('#team >> text=+ KULLANICI EKLE');
+ const ad='zeynep'+width;
+ await p.fill('#team [name=ad_soyad]','Zeynep Kaya '+width);
+ await p.fill('#team [name=kullanici_adi]','ali');
+ await p.fill('#team [name=sifre]','ORNEK-SIFRE-123');
+ await p.check('#team [name=ekranlar][value=siparisler]');
+ await p.click('#team [type=submit]');
+ await p.waitForFunction(()=>document.querySelector('#team output[role=alert]').textContent.startsWith('BU KULLANICI ADI'));
+ await p.fill('#team [name=kullanici_adi]',ad);
+ await p.fill('#team [name=sifre]','kisa');
+ await p.click('#team [type=submit]');
+ await p.fill('#team [name=sifre]','ORNEK-SIFRE-123');
+ await p.check('#team [name=ekranlar][value=finans]');
+ await p.check('#team [name=yazar]');
+ assert.ok(await p.evaluate(()=>document.querySelector('#team').scrollWidth<=document.querySelector('#team').clientWidth+1),'kullanıcı formu taşıyor');
+ await p.evaluate(()=>{document.querySelector('#team').scrollTop=0});
+ await p.screenshot({path:`${out}/kullanici-ekle-${width}.png`});
+ await p.click('#team [type=submit]');
+ await p.waitForFunction(()=>document.querySelector('#team output')?.textContent.startsWith('KAYDEDİLDİ'));
+ assert.deepEqual(hesaplar['aras.'+ad+'@example.com'].uye,{ad_soyad:'Zeynep Kaya '+width,kullanici_adi:ad,rol:'personel',ekranlar:['siparisler','finans'],yazar:true});
+ // düzenle: yalnızca görür yap ve şifre yenile
+ await p.click(`#team article:has-text("${ad}") button`);
+ assert.equal(await p.getAttribute('#team [name=kullanici_adi]','readonly'),'');
+ await p.uncheck('#team [name=yazar]');
+ await p.fill('#team [name=sifre]','YENI-SIFRE-12345');
+ await p.click('#team [type=submit]');
+ await p.waitForFunction(()=>document.querySelector('#team output')?.textContent.startsWith('KAYDEDİLDİ'));
+ assert.equal(hesaplar['aras.'+ad+'@example.com'].uye.yazar,false);
+ assert.ok(hesapCagrilari.includes('sifre:'+ad));
+ // kendi hesabını kapatamaz
+ await p.click('#team article:has-text("ayse") button');
+ assert.ok(await p.isDisabled('#team [name=etkin]'));
+ await p.click('#team >> text=VAZGEÇ');
+ // hesabı kapat: giremez
+ await p.click(`#team article:has-text("${ad}") button`);
+ await p.uncheck('#team [name=etkin]');
+ await p.click('#team [type=submit]');
+ await p.waitForFunction(()=>document.querySelector('#team output')?.textContent.startsWith('KAYDEDİLDİ'));
+ await p.waitForSelector('#team i.kapali');
+ await p.click('#team >> text=KAPAT');
+ await cikis();
+ await giris('aras',ad);
+ await p.waitForFunction(()=>document.querySelector('#ntLogin h1')?.textContent==='HESABINIZ ETKİN DEĞİL');
+ await p.click('#ntLogin button');
+ await p.waitForSelector('#ntPassword');
  // personel: sipariş yazar, araç yazamaz, gider göremez
  await giris('aras','ali');
  await p.waitForSelector('.workspace');
+ assert.equal(await p.locator('#ntBar >> text=KULLANICILAR').count(),0,'personel kullanıcı yönetimini görmemeli');
  const sayi=yazmalar.length;
  assert.equal(await anaYaz(`d.vehicles.push({id:'v1',plate:'34 ABC 01'})`),'BU KAYIT İÇİN YETKİNİZ YOK.');
  assert.equal(yazmalar.length,sayi,'yetkisiz yazma sunucuya gitti');

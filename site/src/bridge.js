@@ -2,6 +2,7 @@ import {normalize,valid} from './mrn-model.js';
 import {url,key} from './nt-public.js';
 import {loginName} from './staff.js';
 import {depoBagla} from './bulut/oturum.js';
+import {yonet} from './bulut/uyeler.js';
 const authKey='nt.private.session.1';
 const get=()=>JSON.parse(sessionStorage.getItem(authKey)||'null');
 const exit=()=>{sessionStorage.removeItem(authKey);location.reload()};
@@ -110,11 +111,27 @@ const depo=await (async()=>{
 export const space={firma:depo.durum.firma,uye:depo.durum.uye,yazilan:depo.durum.yazilan,okunan:depo.durum.okunan};
 const bar=document.createElement('nav');
 bar.id='ntBar';
-bar.innerHTML='<b></b><span role="status">BULUT BAĞLI</span><a href="./">ANA SAYFA</a><a href="./mrn.html">T1 / T2</a><a href="./telefon.html">TELEFON</a><button>ÇIKIŞ</button>';
+bar.innerHTML='<b></b><span role="status">BULUT BAĞLI</span><a href="./">ANA SAYFA</a><a href="./mrn.html">T1 / T2</a><a href="./telefon.html">TELEFON</a><button data-cikis>ÇIKIŞ</button>';
 document.body.prepend(bar);
 bar.querySelector('b').textContent=space.firma.ad+' · '+space.uye.ad_soyad;
+async function hesap(govde){
+ const r=await fetch(url+'/functions/v1/hesap',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(govde),signal:AbortSignal.timeout(18000),redirect:'error'});
+ if(!r.ok)throw Error(r.status===409?'zaten_var':'hesap');
+}
+if(space.uye.rol==='yonetici'){
+ const users=document.createElement('button');
+ users.textContent='KULLANICILAR';
+ users.onclick=()=>yonet({
+   ben:space.uye.kullanici_adi,
+   liste:()=>api('uyeler?select=kullanici_id,kullanici_adi,ad_soyad,rol,ekranlar,yazar,subeler,etkin&order=ad_soyad'),
+   ekle:k=>hesap({islem:'uye_ekle',kullanici_adi:k.kullanici_adi,ad_soyad:k.ad_soyad,sifre:k.sifre,rol:k.rol,ekranlar:k.ekranlar,yazar:k.yazar}),
+   guncelle:(u,k)=>rpc('uye_guncelle',{p_kullanici:u.kullanici_id,p_ad_soyad:k.ad_soyad,p_rol:k.rol,p_ekranlar:k.ekranlar,p_yazar:k.yazar,p_subeler:u.subeler??null,p_etkin:k.etkin}),
+   sifre:(ad,sifre)=>hesap({islem:'sifre',kullanici_adi:ad,sifre}),
+ });
+ bar.append(users);
+}
 if(!space.firma.acik)status('FİRMA KAYDA KAPALI · YALNIZCA GÖRÜNTÜLEME',true);
-bar.querySelector('button').onclick=async()=>{
+bar.querySelector('[data-cikis]').onclick=async()=>{
  if(depo.bekleyen&&!depo.durdu)return;
  if(depo.durdu&&!confirm('KAYDEDİLEMEYEN DEĞİŞİKLİKLER VAR. ÇIKIŞ YAPILSIN MI?'))return;
  signOut();

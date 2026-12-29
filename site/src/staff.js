@@ -2,7 +2,7 @@ const pages={overview:'GENEL SAYILAR',orders:'SİPARİŞLER',trips:'SEFERLER',fl
 const labels={orders:'SİPARİŞ',vehicles:'ARAÇ',trips:'SEFER',branch:'ŞUBE',code:'NUMARA',origin:'ÇIKIŞ',destination:'VARIŞ',weight:'AĞIRLIK',delivery:'TESLİM',date:'TARİH',owner:'İŞİ ALAN',executor:'TAŞIYAN',status:'DURUM',plate:'PLAKA',trailer:'DORSE',capacity:'KAPASİTE',inspection:'MUAYENE',insurance:'SİGORTA',name:'AD',city:'ŞEHİR',kind:'TÜR',licence:'EHLİYET',expiry:'BİTİŞ',healthExpiry:'SAĞLIK RAPORU',terms:'VADE',mrn:'MRN',result:'SONUÇ',checked:'KONTROL',active:'AKTİF',amount:'TUTAR',currency:'PARA BİRİMİ',cost:'MALİYET',paid:'TAHSİLAT',due:'VADE',category:'KATEGORİ',site:'TESİS',address:'ADRES',postal:'POSTA KODU',country:'ÜLKE',gate:'KAPI',dock:'RAMPA',hours:'SAAT',pallets:'PALET',count:'ADET'};
 export const loginName=s=>s.trim().toLowerCase().replaceAll('i\u0307','i');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const css=`<style>
+export const css=`<style>
 #team{color-scheme:dark;box-sizing:border-box;background:linear-gradient(135deg,#191b20,#090b0f 70%);color:#fff;font:700 16px/1.45 Manrope,Arial,sans-serif;letter-spacing:0;text-align:left;text-transform:uppercase;padding:clamp(16px,3vw,38px);overflow:auto;overflow-wrap:anywhere}
 dialog#team{width:min(94vw,940px);max-height:92dvh;margin:auto;border:1px solid #9e8051;border-radius:20px;position:fixed;inset:0}
 dialog#team::backdrop{background:#000b}
