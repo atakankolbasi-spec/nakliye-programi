@@ -1,18 +1,23 @@
 import {normalize,valid} from './mrn-model.js';
 import {url,key,alias} from './nt-public.js';
 import {loginName,manage,employee} from './staff.js';
+import {acilis} from '../acilis/bagla.js';
 const authKey='nt.private.session.1';
 const get=()=>JSON.parse(sessionStorage.getItem(authKey)||'null');
 const exit=()=>{sessionStorage.removeItem(authKey);location.reload()};
 const style=document.createElement('style');
 style.textContent=`
-#ntLogin{position:fixed;inset:0;z-index:2147483647;background:linear-gradient(100deg,#050607f7 12%,#06090fd1 54%,#09080640),url("./assets/mrn.png") center/cover;color:#fff;display:grid;align-items:center;padding:7vw;font:800 16px/1.5 Manrope,Arial,sans-serif;overflow:auto}
-#ntLogin form{width:min(100%,460px);display:grid;gap:19px;background:#0c0d10eb;border:1px solid #957446;border-radius:18px;padding:clamp(20px,4vw,40px)}
+#ntLogin{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 35%,#1b1307,#000 68%);color:#fff;display:grid;place-content:center;justify-items:center;gap:8px;padding:24px 6vw;font:800 16px/1.5 Manrope,Arial,sans-serif;overflow:auto}
+#ntLogin form{width:min(88vw,400px);display:grid;gap:19px}
+#ntLogin img{display:block;width:min(39dvh,72vw,345px);height:auto;mix-blend-mode:screen}
+#ntLogin h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#ntLogin label{color:#ffe3a6;font-size:13px;letter-spacing:1.3px}
+@media(max-height:600px) and (min-width:700px){#ntLogin{grid-template-columns:auto auto;align-items:center;gap:5vw}}
 #ntLogin h1{font:800 34px/1.1 Manrope,Arial,sans-serif;color:#ffe5ac;border:0;padding:0;margin:0}
 #ntLogin input,#ntLogin button{box-sizing:border-box;width:100%;background:#17191c;color:#fff;border:1px solid #d0ae72;border-radius:10px;padding:14px;font-size:17px;text-transform:none}
 #ntLogin button{background:linear-gradient(120deg,#ffe4af,#dfa654);font-weight:800;color:#100b04;cursor:pointer}
 #ntLogin output{color:#ffcb94;font-size:14px}
-#ntLogin form{box-sizing:border-box;min-width:0;gap:14px;box-shadow:0 20px 70px #0008}
+#ntLogin form{box-sizing:border-box;min-width:0;gap:10px}
 #ntLogin strong{color:#f6ca82;letter-spacing:2px}
 #ntLogin input{min-width:0;letter-spacing:normal}
 #ntLogin :focus-visible{outline:3px solid #ffe0a1;outline-offset:3px}
@@ -55,14 +60,15 @@ function gate(){
  sessionStorage.removeItem(authKey);
  const box=document.createElement('div');
  box.id='ntLogin';
- box.innerHTML=`<form method="post">
- <strong>TIRRANDEVU.COM</strong><h1>PROGRAM GİRİŞİ</h1>
+ box.innerHTML=`<img src="${new URL('../acilis/logo.png',import.meta.url).href}" alt="TRUCK OPERATION" width="1254" height="1254"><form method="post">
+ <h1>PROGRAM GİRİŞİ</h1>
  <label for="ntUser">KULLANICI ADI</label>
  <input id="ntUser" name="username" required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false">
  <label for="ntPassword">ŞİFRE</label>
  <input type="password" id="ntPassword" name="password" required autocomplete="current-password">
  <button type="submit">GİRİŞ YAP　→</button><output role="status"></output></form>`;
  document.body.replaceChildren(box);
+ acilis(box);
  const user=box.querySelector('#ntUser'),field=box.querySelector('#ntPassword'),message=box.querySelector('output');
  box.querySelector('form').onsubmit=async e=>{
    e.preventDefault();
