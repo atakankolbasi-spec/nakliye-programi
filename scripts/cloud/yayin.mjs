@@ -7,6 +7,17 @@ const kurallar={
  NT_KEY:[/^sb_publishable_[A-Za-z0-9_-]+$/,'sb_publishable_ ile başlayan herkese açık anahtar olmalı; gizli anahtar girilmez'],
  NT_ALIAS:[/^[^\s@]+@[^\s@]+\.[^\s@]+$/,'yönetici giriş e-postası olmalı'],
 };
+// Deneme (önizleme) yayınlarına Cloudflare yapı değişkenlerini vermez. Üçü de yoksa giriş ayarı
+// yayındaki siteden alınır; o dosya zaten herkese açıktır. Alınan değerler de aşağıdaki kurallardan geçer.
+const KAYNAK=process.env.NT_KAYNAK??'https://tirrandevu.com/src/nt-public.js';
+if(Object.keys(kurallar).every(ad=>!process.env[ad])){
+ try{
+   const yazi=await (await fetch(KAYNAK,{redirect:'error',signal:AbortSignal.timeout(15000)})).text();
+   const ayar=JSON.parse(yazi.match(/=\s*(\{[^{}]*\})\s*;?\s*$/)[1]);
+   process.env.NT_URL=ayar.url;process.env.NT_KEY=ayar.key;process.env.NT_ALIAS=ayar.alias;
+   console.log('Yapı değişkenleri yok; giriş ayarı yayındaki siteden alındı.');
+ }catch{console.error('Yapı değişkenleri yok ve yayındaki siteden giriş ayarı alınamadı.')}
+}
 const hatalar=Object.entries(kurallar).filter(([ad,[kural]])=>!kural.test(process.env[ad]??'')).map(([ad,[,aciklama]])=>`${ad}: ${process.env[ad]?'geçersiz':'eksik'} — ${aciklama}`);
 if(hatalar.length){console.error('YAYIN DURDU. Cloudflare yapı değişkenlerini kontrol edin:\n'+hatalar.join('\n'));process.exit(1)}
 await rm(cikti,{recursive:true,force:true});
