@@ -25,8 +25,10 @@ const hesaplar={
  'aras.ali@example.com':{firma:'aras',uye:{ad_soyad:'ALİ ARAS',kullanici_adi:'ali',rol:'personel',ekranlar:['siparisler','musteriler'],yazar:true},yazilan:['ana/activity','ana/orders','ana/customers','ana/routeDetails'],okunan:['ana','ana/branches','ana/activity','ana/orders','ana/customers','ana/trips','ana/routeDetails']},
  'batum.baran@example.com':{firma:'batum',uye:{ad_soyad:'BARAN BATUM',kullanici_adi:'baran',rol:'yonetici',ekranlar:[],yazar:true},yazilan:HEPSI,okunan:HEPSI},
  'aras.eski@example.com':null,
+ 'platform.sahip@example.com':null,
 };
-const firmalar={aras:{ad:'ARAS NAKLİYAT',kod:'aras',durum:'etkin',acik:true},batum:{ad:'BATUM LOJİSTİK',kod:'batum',durum:'etkin',acik:true}};
+const firmalar={aras:{id:'f-aras',ad:'ARAS NAKLİYAT',kod:'aras',paket:'standart',arac_siniri:50,durum:'etkin',deneme_bitis:'2026-01-01',acik:true},batum:{id:'f-batum',ad:'BATUM LOJİSTİK',kod:'batum',paket:'filo',arac_siniri:120,durum:'deneme',deneme_bitis:new Date(Date.now()+5*86400000).toISOString().slice(0,10),acik:true}};
+const SAHIP='platform.sahip@example.com';
 const ilk=()=>new Map([['ana|#tum',{veri:'{"version":1,"companyId":"demo-a"}',surum:1}],['ana/branches|#sira',{veri:'["b1"]',surum:1}],['ana/branches|b1',{veri:'{"id":"b1","name":"MERKEZ","city":"MERKEZ","archived":false}',surum:1}]]);
 const depo={aras:ilk(),batum:ilk()},yazmalar=[],hesapCagrilari=[];
 let kurKapali=false,yakitKapali=false;
@@ -56,6 +58,15 @@ for(const width of [390,1440]){
    if(name==='uyeler')return r.fulfill({json:h?.uye.rol==='yonetici'?Object.entries(hesaplar).filter(([,x])=>x?.firma===h.firma).map(([e,x])=>({kullanici_id:e,subeler:null,etkin:x.etkin!==false,...x.uye})).sort((a,b)=>a.ad_soyad.localeCompare(b.ad_soyad,'tr')):[]});
    if(name==='hesap'){
      const g=r.request().postDataJSON();
+     if(g.islem==='firma_ac'){
+       if(eposta!==SAHIP)return r.fulfill({status:403,json:{}});
+       if(firmalar[g.kod])return r.fulfill({status:409,json:{}});
+       firmalar[g.kod]={id:'f-'+g.kod,ad:g.ad,kod:g.kod,paket:g.paket,arac_siniri:g.arac_siniri,durum:'deneme',deneme_bitis:new Date(Date.now()+g.deneme_gun*86400000).toISOString().slice(0,10),acik:true};
+       depo[g.kod]=ilk();
+       hesaplar[g.kod+'.'+g.kullanici_adi+'@example.com']={firma:g.kod,uye:{ad_soyad:g.ad_soyad,kullanici_adi:g.kullanici_adi,rol:'yonetici',ekranlar:[],yazar:true},yazilan:HEPSI,okunan:HEPSI};
+       hesapCagrilari.push('firma_ac:'+g.kod);
+       return r.fulfill({json:{tamam:true}});
+     }
      if(h?.uye.rol!=='yonetici')return r.fulfill({status:403,json:{}});
      const e=h.firma+'.'+g.kullanici_adi+'@example.com';
      if(g.islem==='uye_ekle'){
@@ -72,6 +83,14 @@ for(const width of [390,1440]){
      return r.fulfill({status:204,body:''});
    }
    if(name==='yakit')return yakitKapali?r.fulfill({status:503,json:{}}):r.fulfill({json:{tarih:{il:'2026-12-24',kapi:'2026-12-29',ulke:'2026-12-21'},iller:{'EDİRNE':{fiyat:90.4,ilceler:{}},'İSTANBUL':{fiyat:89.2,ilceler:{'KADIKOY':89}}},kapilar:{'KAPIKULE':51.26,'HAMZABEYLİ':51.25},ulkeler:{BG:{ad:'BULGARİSTAN',fiyat:1.668,tarih:'2026-12-21'},DE:{ad:'ALMANYA',fiyat:2.078,tarih:'2026-12-21'}},eksik:[]}});
+   if(name==='platformdayim')return r.fulfill({json:eposta===SAHIP});
+   if(name==='firmalar')return eposta===SAHIP?r.fulfill({json:Object.values(firmalar).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'))}):r.fulfill({json:Object.values(firmalar).filter(f=>f.kod===h?.firma)});
+   if(name==='platform_firma_guncelle'){
+     if(eposta!==SAHIP)return r.fulfill({status:400,json:{}});
+     const g=r.request().postDataJSON(),f=Object.values(firmalar).find(f=>f.id===g.p_firma);
+     if(g.p_durum)f.durum=g.p_durum;if(g.p_deneme_bitis)f.deneme_bitis=g.p_deneme_bitis;
+     return r.fulfill({status:204,body:''});
+   }
    if(name==='kur')return kurKapali?r.fulfill({status:503,json:{}}):r.fulfill({json:{tarih:'2026-12-29',kurlar:{TRY:1,EUR:60.1234,USD:51.6761},kaynak:'TCMB DÖVİZ SATIŞ'}});
    if(name==='depo_durum')return r.fulfill({json:h&&h.etkin!==false?{firma:firmalar[h.firma],uye:h.uye,okunan:h.okunan,yazilan:h.yazilan}:null});
    if(!h)return r.fulfill({json:[]});
@@ -267,6 +286,67 @@ for(const width of [390,1440]){
  assert.equal(yazmalar.length,sayi,'yetkisiz yazma sunucuya gitti');
  assert.equal(await anaYaz(`d.customers.push({id:'cp-${width}',name:'PERSONEL ${width}',city:'ADANA',kind:'MÜŞTERİ',archived:false})`),'tamam');
  await kaydedildi();
+ await cikis();
+ // süresi 7 gün içinde biten firmanın kullanıcısı program içinde uyarı görür; süresiz firma görmez
+ firmalar.batum.deneme_bitis=new Date(Date.now()+5*86400000).toISOString().slice(0,10);
+ await giris('batum','baran');await p.waitForSelector('.workspace');
+ assert.match(await p.textContent('#ntSure'),/KULLANIM SÜRENİZ \d GÜN SONRA BİTİYOR/);
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'süre uyarısı taşıyor');
+ await p.screenshot({path:`${out}/sure-${width}.png`,clip:{x:0,y:0,width,height:220}});
+ await cikis();
+ // program sahibi firmaları görür, firma açar, süre uzatır, durdurur
+ await giris('platform','sahip');
+ await p.waitForSelector('main#team article.firma');
+ assert.equal(await p.locator('#ntBar').count(),0,'program sahibi firma ekranlarını görmez');
+ const firmaSayisi=await p.locator('main#team article.firma').count();
+ assert.match(await p.textContent('main#team .sayilar'),new RegExp(firmaSayisi+'FİRMA'));
+ assert.match(await p.textContent('main#team article[data-kod=batum]'),/GÜN KALDI/);
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#team').scrollWidth<=innerWidth),'firma listesi taşıyor');
+ await p.screenshot({path:`${out}/firmalar-${width}.png`});
+ await p.click('main#team >> text=+ FİRMA AÇ');
+ const ff=p.locator('main#team form');
+ await ff.locator('[name=ad]').fill('Çınar Lojistik '+width);await ff.locator('[name=kod]').fill(' CINAR'+width+' ');
+ await ff.locator('[name=sure]').selectOption('182');
+ await ff.locator('[name=ad_soyad]').fill('Deniz Çınar');await ff.locator('[name=kullanici_adi]').fill('Deniz');
+ await ff.locator('[name=sifre]').fill('kisa');
+ await p.evaluate(()=>document.querySelector('main#team form').noValidate=true);
+ await ff.locator('[type=submit]').click();
+ assert.match(await ff.locator('output[role=alert]').textContent(),/ŞİFRE EN AZ 12/);
+ await ff.locator('[name=sifre]').fill('ORNEK-SIFRE-123');
+ await p.screenshot({path:`${out}/firma-ac-${width}.png`});
+ await ff.locator('[type=submit]').click();
+ await p.waitForFunction(()=>document.querySelector('main#team output')?.textContent.startsWith('FİRMA AÇILDI'));
+ assert.equal(await p.locator('main#team article.firma').count(),firmaSayisi+1);
+ assert.match(await p.textContent(`main#team article[data-kod=cinar${width}]`),/18[12] GÜN KALDI/);
+ // aynı kod ikinci kez açılamaz
+ await p.click('main#team >> text=+ FİRMA AÇ');
+ await ff.locator('[name=ad]').fill('Başka');await ff.locator('[name=kod]').fill('cinar'+width);
+ await ff.locator('[name=ad_soyad]').fill('Başka Kişi');await ff.locator('[name=kullanici_adi]').fill('baska');await ff.locator('[name=sifre]').fill('ORNEK-SIFRE-123');
+ await ff.locator('[type=submit]').click();
+ await p.waitForFunction(()=>document.querySelector('main#team form output[role=alert]')?.textContent.startsWith('BU FİRMA KODU KULLANILIYOR'));
+ await ff.getByRole('button',{name:'VAZGEÇ'}).click();
+ await p.waitForSelector('main#team article.firma');
+ const onceBitis=firmalar.batum.deneme_bitis;
+ await p.click('main#team article[data-kod=batum] >> text=+ 1 AY');
+ await p.waitForFunction(()=>document.querySelector('main#team output')?.textContent.startsWith('SÜRE UZATILDI'));
+ assert.equal(Math.round((Date.parse(firmalar.batum.deneme_bitis)-Date.parse(onceBitis))/86400000),30,'süre kalan günün üstüne eklenmeli');
+ p.once('dialog',d=>d.accept());
+ await p.click(`main#team article[data-kod=cinar${width}] >> text=DURDUR`);
+ await p.waitForFunction(()=>document.querySelector('main#team output')?.textContent.startsWith('DURDURULDU'));
+ assert.equal(firmalar['cinar'+width].durum,'durduruldu');
+ await p.click(`main#team article[data-kod=cinar${width}] >> text=YENİDEN AÇ`);
+ await p.waitForFunction(()=>document.querySelector('main#team output')?.textContent.startsWith('YENİDEN AÇILDI'));
+ await p.click('main#team header button');
+ await p.waitForSelector('#ntPassword');
+ // yeni firmanın yöneticisi kendi boş firmasına girer
+ await giris('cinar'+width,'deniz');await p.waitForSelector('.workspace');
+ assert.match(await p.textContent('#ntBar b'),/Çınar Lojistik/);
+ assert.equal(await p.evaluate(async()=>{const {storage}=await import('./src/bridge.js');return JSON.parse(storage.getItem('nakliye.preview.v1')).customers.length}),0,'yeni firma boş başlamalı');
+ await cikis();
+ // firma yöneticisi program sahibinin işlemlerini yapamaz
+ await giris('aras','ayse');await p.waitForSelector('.workspace');
+ assert.equal(await p.evaluate(async()=>{const m=await import('./src/nt-public.js');const r=await fetch(m.url+'/rest/v1/rpc/platform_firma_guncelle',{method:'POST',headers:{apikey:m.key,Authorization:'Bearer ORNEK.aras.ayse@example.com','Content-Type':'application/json'},body:JSON.stringify({p_firma:'f-batum',p_durum:'durduruldu'})});return r.status}),400);
+ assert.equal(firmalar.batum.durum,'deneme');
  await cikis();
  assert.deepEqual(errors,[],'sayfa hatası');
  await c.close();

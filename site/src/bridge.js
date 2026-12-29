@@ -7,6 +7,7 @@ import {acilis} from '../acilis/bagla.js';
 import {sampleRates} from './domain.js';
 import {kurAl,kurYazi} from './bulut/kur.js';
 import {yakitYukle} from './yakit.js';
+import {platformEkrani,sureUyari} from './bulut/platform.js';
 const authKey='nt.private.session.1';
 const get=()=>JSON.parse(sessionStorage.getItem(authKey)||'null');
 const exit=()=>{sessionStorage.removeItem(authKey);location.reload()};
@@ -32,6 +33,8 @@ style.textContent=`
 #ntBar i{font-style:normal;color:#cdbb97;font-size:13px;margin-right:auto;white-space:nowrap}
 #ntBar a,#ntBar button{color:#ffe1a3;background:none;border:0;cursor:pointer;font:inherit;min-height:0;padding:4px;text-decoration:none}
 #ntBar span{margin-right:auto;color:#70e7cf}
+#ntSure{margin:0;padding:9px 4vw;background:#3a2408;color:#ffd9a0;border-bottom:1px solid #9e6a2a;font:800 14px/1.4 Manrope,Arial,sans-serif;text-align:center}
+@media print{#ntSure{display:none}}
 #ntBar.busy{position:sticky;top:0;z-index:99999}
 #ntBar.busy span{color:#ffd7a6}
 @media(max-width:760px){#ntBar{padding:8px 14px;gap:6px 12px;justify-content:flex-start}}
@@ -110,6 +113,18 @@ const depo=await (async()=>{
    return await depoBagla(rpc,(olay,mesaj)=>status(olay==='kaydediliyor'?'BULUTA KAYDEDİLİYOR…':olay==='kaydedildi'?'BULUTA KAYDEDİLDİ':mesaj,olay!=='kaydedildi'));
  }catch(e){
    if(e.message!=='uye_degil')return gate();
+   // Program sahibi bir firmaya bağlı değildir; firmaları yönettiği ekranı görür.
+   let sahip=false;
+   try{sahip=await rpc('platformdayim')===true}catch{}
+   if(sahip){
+     platformEkrani({
+       liste:()=>api('firmalar?select=id,kod,ad,paket,arac_siniri,durum,deneme_bitis&order=ad'),
+       ac:k=>hesap({islem:'firma_ac',...k}),
+       guncelle:(f,d)=>rpc('platform_firma_guncelle',{p_firma:f.id,p_durum:d.durum??null,p_deneme_bitis:d.deneme_bitis??null}),
+       cikis:signOut,
+     });
+     return new Promise(()=>{});
+   }
    const box=document.createElement('div');
    box.id='ntLogin';
    box.innerHTML='<form><strong>GİRİŞ KAPALI</strong><h1>HESABINIZ ETKİN DEĞİL</h1><output role="status">BU HESAP BİR FİRMAYA BAĞLI DEĞİL YA DA KAPATILMIŞ. FİRMA YÖNETİCİNİZE BAŞVURUN.</output><button type="submit">ÇIKIŞ</button></form>';
@@ -150,6 +165,11 @@ if(space.uye.rol==='yonetici'){
  bar.append(users);
 }
 if(!space.firma.acik)status('FİRMA KAYDA KAPALI · YALNIZCA GÖRÜNTÜLEME',true);
+{
+ // Süre bitmeden 7 gün önce firma kullanıcılarına program içinde haber verilir.
+ const uyari=sureUyari(space.firma,new Date().toISOString().slice(0,10));
+ if(uyari){const u=document.createElement('p');u.id='ntSure';u.setAttribute('role','status');u.textContent=uyari;bar.after(u)}
+}
 bar.querySelector('[data-cikis]').onclick=async()=>{
  if(depo.bekleyen&&!depo.durdu)return;
  if(depo.durdu&&!confirm('KAYDEDİLEMEYEN DEĞİŞİKLİKLER VAR. ÇIKIŞ YAPILSIN MI?'))return;
