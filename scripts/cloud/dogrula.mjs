@@ -29,6 +29,7 @@ const hesaplar={
 const firmalar={aras:{ad:'ARAS NAKLİYAT',kod:'aras',durum:'etkin',acik:true},batum:{ad:'BATUM LOJİSTİK',kod:'batum',durum:'etkin',acik:true}};
 const ilk=()=>new Map([['ana|#tum',{veri:'{"version":1,"companyId":"demo-a"}',surum:1}],['ana/branches|#sira',{veri:'["b1"]',surum:1}],['ana/branches|b1',{veri:'{"id":"b1","name":"MERKEZ","city":"MERKEZ","archived":false}',surum:1}]]);
 const depo={aras:ilk(),batum:ilk()},yazmalar=[],hesapCagrilari=[];
+let kurKapali=false;
 const b=await chromium.launch();
 let hatasiz=true;
 try{
@@ -70,6 +71,7 @@ for(const width of [390,1440]){
      Object.assign(x.uye,{ad_soyad:g.p_ad_soyad,rol:g.p_rol,ekranlar:g.p_ekranlar,yazar:g.p_yazar});x.etkin=g.p_etkin;
      return r.fulfill({status:204,body:''});
    }
+   if(name==='kur')return kurKapali?r.fulfill({status:503,json:{}}):r.fulfill({json:{tarih:'2026-12-29',kurlar:{TRY:1,EUR:60.1234,USD:51.6761},kaynak:'TCMB DÖVİZ SATIŞ'}});
    if(name==='depo_durum')return r.fulfill({json:h&&h.etkin!==false?{firma:firmalar[h.firma],uye:h.uye,okunan:h.okunan,yazilan:h.yazilan}:null});
    if(!h)return r.fulfill({json:[]});
    const satir=depo[h.firma];
@@ -140,6 +142,16 @@ for(const width of [390,1440]){
  // yönetici kullanıcı ekler, düzenler, kapatır
  await giris('aras','ayse');
  await p.waitForSelector('.workspace');
+ // günün kuru üst çubukta görünür ve formların hazır değeri olur
+ assert.equal(await p.textContent('#ntBar [data-kur]'),'€ 60,1234 · $ 51,6761 · MERKEZ BANKASI 29.12.2026');
+ assert.deepEqual(await p.evaluate(()=>import('./src/domain.js').then(m=>({...m.sampleRates}))),{TRY:1,EUR:60.1234,USD:51.6761});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'üst çubuk taşıyor');
+ await p.screenshot({path:`${out}/kur-${width}.png`,clip:{x:0,y:0,width,height:Math.min(300,900)}});
+ // kur servisi kapalıyken son alınan kur kullanılır ve eski olduğu yazılır
+ kurKapali=true;await p.reload({waitUntil:'commit'});await p.waitForSelector('.workspace');
+ assert.ok((await p.textContent('#ntBar [data-kur]')).endsWith('· ESKİ KUR'));
+ assert.equal(await p.evaluate(()=>import('./src/domain.js').then(m=>m.sampleRates.EUR)),60.1234);
+ kurKapali=false;await p.reload({waitUntil:'commit'});await p.waitForSelector('.workspace');
  await p.click('#ntBar >> text=KULLANICILAR');
  await p.waitForSelector('#team article');
  await p.screenshot({path:`${out}/kullanicilar-${width}.png`});

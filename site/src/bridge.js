@@ -4,6 +4,8 @@ import {loginName} from './staff.js';
 import {depoBagla} from './bulut/oturum.js';
 import {yonet} from './bulut/uyeler.js';
 import {acilis} from '../acilis/bagla.js';
+import {sampleRates} from './domain.js';
+import {kurAl,kurYazi} from './bulut/kur.js';
 const authKey='nt.private.session.1';
 const get=()=>JSON.parse(sessionStorage.getItem(authKey)||'null');
 const exit=()=>{sessionStorage.removeItem(authKey);location.reload()};
@@ -26,6 +28,7 @@ style.textContent=`
 #ntLogin button:disabled{opacity:.7;cursor:wait}
 #ntLogin output:empty{display:none}
 #ntBar{position:relative;z-index:21;background:#141618;border-bottom:1px solid #775934;padding:9px 3vw 9px max(4vw,95px);display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;font:800 14px/1.5 Manrope,Arial,sans-serif}
+#ntBar i{font-style:normal;color:#cdbb97;font-size:13px;margin-right:auto;white-space:nowrap}
 #ntBar a,#ntBar button{color:#ffe1a3;background:none;border:0;cursor:pointer;font:inherit;min-height:0;padding:4px;text-decoration:none}
 #ntBar span{margin-right:auto;color:#70e7cf}
 #ntBar.busy{position:sticky;top:0;z-index:99999}
@@ -117,8 +120,14 @@ const depo=await (async()=>{
 export const space={firma:depo.durum.firma,uye:depo.durum.uye,yazilan:depo.durum.yazilan,okunan:depo.durum.okunan};
 const bar=document.createElement('nav');
 bar.id='ntBar';
-bar.innerHTML='<b></b><span role="status">BULUT BAĞLI</span><a href="./">ANA SAYFA</a><a href="./mrn.html">T1 / T2</a><a href="./telefon.html">TELEFON</a><button data-cikis>ÇIKIŞ</button>';
+bar.innerHTML='<b></b><i data-kur></i><span role="status">BULUT BAĞLI</span><a href="./">ANA SAYFA</a><a href="./mrn.html">T1 / T2</a><a href="./telefon.html">TELEFON</a><button data-cikis>ÇIKIŞ</button>';
 document.body.prepend(bar);
+// Günün Merkez Bankası kuru: formlarda hazır gelir, kullanıcı değiştirebilir.
+bar.querySelector('[data-kur]').textContent=kurYazi(await kurAl(async()=>{
+ const r=await fetch(url+'/functions/v1/kur',{headers:{apikey:key},signal:AbortSignal.timeout(4000),redirect:'error'});
+ if(!r.ok)throw Error();
+ return r.json();
+},localStorage,sampleRates));
 bar.querySelector('b').textContent=space.firma.ad+' · '+space.uye.ad_soyad;
 async function hesap(govde){
  const r=await fetch(url+'/functions/v1/hesap',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(govde),signal:AbortSignal.timeout(18000),redirect:'error'});
