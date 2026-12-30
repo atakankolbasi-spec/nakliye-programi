@@ -19,6 +19,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port;
+const HEPSI=['ana','ana/branches','ana/activity','ana/orders','ana/trips','ana/routeDetails','ana/vehicles','ana/drivers','ana/customers','ana/carriers','ana/expenses','ana/payments','v5','mrn','watchId','trial.*'];
 const acik=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 // Tarayıcının sesi kendiliğinden başlatmaya izin vermediği durum (telefonların çoğu, ilk ziyaret)
 const engelli=await chromium.launch({args:['--autoplay-policy=document-user-activation-required']});
@@ -28,15 +29,16 @@ async function sayfa(width,height,{video=false,azHareket=false,bozuk=null,b=acik
  const p=await c.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  p.setDefaultTimeout(9000);
- let space={data:{},rev:0,read_to:0,company:'a',branch:'b',last_success:new Date().toISOString()};
  await p.route('**/*',async r=>{
    const u=r.request().url();
    if(u.startsWith(base)){if(bozuk&&u.endsWith(bozuk))return r.abort();return r.continue()}
    const url=new URL(u),name=url.pathname.split('/').at(-1);
    if(!url.hostname.endsWith('.supabase.co'))return r.abort();
-   if(name==='token'){const g=r.request().postDataJSON();return g.password==='EXAMPLE'&&g.email==='owner@example.com'?r.fulfill({json:{access_token:'EXAMPLE',expires_in:3600}}):r.fulfill({status:400,json:{}})}
+   if(name==='token'){const g=r.request().postDataJSON();return g.password==='ORNEK-SIFRE-123'&&g.email==='aras.ayse@example.com'?r.fulfill({json:{access_token:'EXAMPLE',expires_in:3600}}):r.fulfill({status:400,json:{}})}
    if(name==='logout')return r.fulfill({status:204,body:''});
-   return r.fulfill({json:name==='nt_space'?[space]:[]});
+   if(name==='depo_durum')return r.fulfill({json:{firma:{ad:'ARAS NAKLİYAT',kod:'aras',durum:'etkin',acik:true},uye:{ad_soyad:'AYŞE ARAS',kullanici_adi:'ayse',rol:'yonetici',ekranlar:[],yazar:true},okunan:HEPSI,yazilan:HEPSI}});
+   if(name==='depo_oku')return r.fulfill({json:[{alan:'ana',kayit:'#tum',veri:{version:1,companyId:'demo-a'},surum:1},{alan:'ana/branches',kayit:'#sira',veri:['b1'],surum:1},{alan:'ana/branches',kayit:'b1',veri:{id:'b1',name:'MERKEZ',city:'MERKEZ',archived:false},surum:1}]});
+   return r.fulfill({json:[]});
  });
  // Deneme aracının sayfa içi komutları tarayıcıya "kullanıcı dokundu" dedirtir. Ses engelini gerçekçi sınamak için
  // ilk durum sayfanın kendi içinden kaydedilir ve o ana kadar araç komutu çalıştırılmaz.
@@ -66,7 +68,7 @@ for(const [width,height] of [[390,844],[1440,900]]){
   await p.waitForTimeout(1200);await p.screenshot({path:`${out}/${ad}-3-parlama.png`});
   await p.waitForFunction(()=>!document.querySelector('iframe'),null,{timeout:9000});
   assert.equal(await formKilitli(p),false,'bitince form açılmalı');
-  assert.equal(await p.evaluate(()=>document.activeElement.id),'ntUser','bitince ilk alan seçili olmalı');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'ntFirm','bitince ilk alan seçili olmalı');
   await p.waitForTimeout(400);
   await p.screenshot({path:`${out}/${ad}-4-giris.png`});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#ntLogin').scrollWidth<=innerWidth),'giriş ekranı taşıyor');
@@ -75,10 +77,10 @@ for(const [width,height] of [[390,844],[1440,900]]){
   await p.reload({waitUntil:'commit'});await p.waitForSelector('#ntPassword');
   assert.equal(await acilisVar(p),0,'yenilemede tekrar gösterildi');
   // yanlış ve doğru giriş: mevcut giriş değişmedi
-  await p.fill('#ntUser','admin');await p.fill('#ntPassword','YANLIS');await p.press('#ntPassword','Enter');
+  await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','YANLIS');await p.press('#ntPassword','Enter');
   await p.waitForSelector('#ntLogin output:not(:empty)');
   assert.equal(await acilisVar(p),0);
-  await p.fill('#ntPassword','EXAMPLE');await p.press('#ntPassword','Enter');
+  await p.fill('#ntPassword','ORNEK-SIFRE-123');await p.press('#ntPassword','Enter');
   await p.waitForSelector('#ntBar');await p.waitForSelector('.workspace');
   assert.equal(await acilisVar(p),0,'giriş yapmış kullanıcıya gösterildi');
   await p.reload({waitUntil:'commit'});await p.waitForSelector('.workspace');
@@ -90,7 +92,7 @@ for(const [width,height] of [[390,844],[1440,900]]){
   await kare(p).locator('button').first().click();
   await p.waitForFunction(()=>!document.querySelector('iframe'));
   assert.equal(await formKilitli(p),false);
-  await p.fill('#ntUser','admin');await p.fill('#ntPassword','EXAMPLE');await p.press('#ntPassword','Enter');
+  await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','ORNEK-SIFRE-123');await p.press('#ntPassword','Enter');
   await p.waitForSelector('.workspace');
   assert.deepEqual(errors,[]);await c.close();}
  // 3. sessiz: sesi kapatıp başlat; yine oynar ve biter
@@ -107,7 +109,7 @@ for(const [width,height] of [[390,844],[1440,900]]){
   if(bozuk.endsWith('intro.html'))await p.evaluate(()=>document.querySelector('iframe')?.dispatchEvent(new Event('error')));
   await p.waitForFunction(()=>!document.querySelector('iframe'),null,{timeout:9000});
   assert.equal(await formKilitli(p),false,bozuk+' hatasında form açılmalı');
-  await p.fill('#ntUser','admin');await p.fill('#ntPassword','EXAMPLE');await p.press('#ntPassword','Enter');
+  await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','ORNEK-SIFRE-123');await p.press('#ntPassword','Enter');
   await p.waitForSelector('.workspace');
   await c.close();}
  // 5. tarayıcı sesi engellerse: sessiz ve kendiliğinden oynar, ilk dokunuşta ses açılır

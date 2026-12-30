@@ -1,0 +1,25 @@
+@font-face{font-family:Manrope;src:url(../assets/fonts/manrope-latin.woff2);font-weight:200 800}
+@font-face{font-family:Manrope;src:url(../assets/fonts/manrope-latin-ext.woff2);font-weight:200 800;unicode-range:U+0100-024F}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 0,#1b1307,#000 70%);color:#fff;font:700 16px/1.5 Manrope,Arial,sans-serif;text-transform:uppercase}
+main{width:min(100%,640px);margin:0 auto;padding:28px 20px 40px}
+header small{display:block;color:#d9b676;font-size:14px;letter-spacing:1.4px}
+h1{margin:4px 0 0;font-size:40px;line-height:1.1;color:#ffe5ac}
+.iz-yol{font-size:24px;margin:18px 0 20px;overflow-wrap:anywhere}
+.iz-adim{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0}
+.iz-adim li{border-top:5px solid #3a3530;padding-top:8px;font-size:12px;color:#8f8676;letter-spacing:.4px;overflow-wrap:anywhere}
+.iz-adim li.done{border-color:#8a6a3a;color:#c9b48c}.iz-adim li.now{border-color:#ffd48a;color:#ffe5ac}
+.iz-durum{margin:18px 0;padding:18px;border:1px solid #d0ae72;border-radius:16px;background:linear-gradient(130deg,#30271e,#111115);font-size:28px;font-weight:800;text-align:center;color:#ffe5ac}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 22px}
+dl div{border:1px solid #57452b;border-radius:12px;padding:10px 12px;background:#121214}
+dt{font-size:12px;color:#a9987a;letter-spacing:.6px}dd{margin:0;font-size:18px}
+h2{font-size:15px;color:#fcd598;letter-spacing:1px;margin:0 0 8px}
+.iz-yuk{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.iz-yuk li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;border:1px solid #57452b;border-radius:12px;padding:12px;background:#121214}
+.iz-yuk b{font-size:17px}.iz-yuk span{grid-column:1;color:#d9c7a4;font-size:14px;overflow-wrap:anywhere}
+.iz-yuk i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:13px;border:1px solid #9e8051;border-radius:999px;padding:4px 10px;color:#fcd598;white-space:nowrap}
+footer{margin-top:26px;color:#8f8676;font-size:12px;line-height:1.6}
+.iz-yok,.iz-bekle{text-align:center;padding:18vh 0;color:#d9c7a4}
+.iz-yok h1{font-size:26px}
+@media(max-width:420px){h1{font-size:32px}.iz-yol{font-size:20px}.iz-durum{font-size:23px}.iz-adim li{font-size:10.5px}}

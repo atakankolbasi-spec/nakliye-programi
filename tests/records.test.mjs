@@ -76,3 +76,25 @@ test('separate demo companies start with independent records and no shared balan
   assert.equal(totals(b).profit,0);assert.equal(totals(a).profit,2090000);
   assert.notEqual(a.branches,b.branches);
 });
+
+test('a vehicle card can carry its usual driver, and the driver follows the vehicle rules',()=>{
+  const data=seed();
+  const own=data.vehicles.find(v=>!v.carrierId&&!v.archived),ownDriver=data.drivers.find(d=>!d.carrierId&&!d.archived);
+  const base={...own,insurance:own.insurance??own.inspection};
+  assert.equal(upsertCard(data,'vehicles',own.id,{...base,driverId:ownDriver.id}).driverId,ownDriver.id);
+  assert.equal(upsertCard(data,'vehicles',own.id,{...base,driverId:''}).driverId,null,'boş seçim sürücüyü kaldırır');
+  assert.throws(()=>upsertCard(data,'vehicles',own.id,{...base,driverId:'yok'}),/SÜRÜCÜ/);
+  const other=data.drivers.find(d=>d.carrierId&&!d.archived);
+  assert.throws(()=>upsertCard(data,'vehicles',own.id,{...base,driverId:other.id}),/KAYNA/,'başka kaynağın sürücüsü bağlanamaz');
+  // bir sürücü aynı anda tek aracın sürücüsüdür: yeni araca bağlanınca eskisinden düşer
+  upsertCard(data,'vehicles',own.id,{...base,driverId:ownDriver.id});
+  const second=data.vehicles.find(v=>!v.carrierId&&!v.archived&&v.id!==own.id);
+  upsertCard(data,'vehicles',second.id,{...second,insurance:second.insurance??second.inspection,driverId:ownDriver.id});
+  assert.equal(data.vehicles.find(v=>v.id===own.id).driverId,null);
+  assert.equal(data.vehicles.find(v=>v.id===second.id).driverId,ownDriver.id);
+  // arşivlenen sürücü araç kartlarından düşer
+  if(!data.trips.some(t=>t.driverId===ownDriver.id&&t.status!=='TESLİM EDİLDİ')){
+    archiveCard(data,'drivers',ownDriver.id);
+    assert.equal(data.vehicles.find(v=>v.id===second.id).driverId,null);
+  }
+});
