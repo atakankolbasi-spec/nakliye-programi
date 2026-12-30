@@ -22,6 +22,7 @@ test('etiketler ayrılır ve ziyaretçiye gösterilmez',()=>{
  assert.deepEqual(etiketAyir('Formu doldurun [INSAN]'),{metin:'Formu doldurun',insan:true,kart:''});
  assert.deepEqual(etiketAyir('Düz cevap [ODEME:EUR]'),{metin:'Düz cevap',insan:false,kart:''});
  assert.equal(etiketAyir(null).metin,'');
+ assert.equal(etiketAyir('Şu an目前 hangi programı kullanıyorsunuz?').metin,'Şu an hangi programı kullanıyorsunuz?','araya karışan yabancı yazı temizlenir');
 });
 
 test('hazır cevaplar: fiyat, satın alma, bilinmeyen',()=>{
