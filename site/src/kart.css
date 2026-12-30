@@ -1,0 +1,56 @@
+/* KART VE SEFER EKLEME · CANLI ÖNİZLEMELİ GÖRÜNÜM */
+dialog:has(>.ka){width:min(1120px,calc(100vw - 24px));padding:0;overflow:hidden;border-radius:22px;border-color:#7a6038;background:linear-gradient(160deg,#1b1a1d,#0e0e10)}
+dialog:has(>.ka #quick-form){width:min(1320px,calc(100vw - 24px))}
+.ka{display:grid;grid-template-columns:370px minmax(0,1fr);max-height:calc(90dvh - 2px)}
+.ka-on{padding:28px;background:linear-gradient(180deg,#221a10,#0f0e0f);border-right:1px solid #4d3f2a;display:flex;flex-direction:column;gap:16px;overflow:auto;text-transform:uppercase}
+.ka-sag{padding:28px 32px;overflow:auto;min-width:0}
+.ka-ust{font-size:11px;letter-spacing:2.2px;color:#e9c48a;font-weight:800}
+.ka-resim{position:relative;border-radius:16px;border:1px solid #5d4a2e;aspect-ratio:16/10;background:#0c0c0e center/cover no-repeat;flex:none}
+.ka-vehicles{background-image:url(../assets/truck-scene.png)}
+.ka-drivers{background-image:linear-gradient(#0006,#000a),url(../assets/driver.png);background-size:auto,300% 100%;background-position:center,left}
+.ka-customers,.ka-carriers,.ka-branches{background-image:linear-gradient(#0008,#000c),url(../assets/depot.png)}
+.ka-harf{position:absolute;inset:0;margin:auto;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font:800 34px/1 Inter,Arial,sans-serif;color:#16100b;background:linear-gradient(120deg,#ffe7b1,#e8aa59);box-shadow:0 14px 34px #000a,0 0 0 6px #ffe7b122}
+.ka-plakalar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ka-plaka{display:inline-flex;align-items:stretch;border-radius:9px;overflow:hidden;border:2px solid #111;box-shadow:0 0 0 2px #d9d9d9,0 10px 24px #0009;background:#f7f7f4;color:#111;font:800 28px/1 Inter,Arial,sans-serif;letter-spacing:2px;max-width:100%}
+.ka-plaka b{background:#1d4fb3;color:#fff;font-size:10px;display:flex;align-items:flex-end;padding:5px 5px 4px;letter-spacing:0}
+.ka-plaka span{padding:10px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ka-plaka.kucuk{font-size:18px}.ka-plaka.kucuk span{padding:7px 10px}
+.ka-ad{font:800 25px/1.2 Inter,Arial,sans-serif;color:#fff;overflow-wrap:anywhere}.ka-ad.bos{color:#6f675a}
+.ka-yol{font:800 17px/1.35 Inter,Arial,sans-serif;color:#ffe7b1;overflow-wrap:anywhere}
+.ka-rozetler{display:flex;gap:8px;flex-wrap:wrap}.ka-rozetler:empty{display:none}
+.ka-rozet{border-radius:999px;padding:6px 11px;font:800 11px Inter,Arial,sans-serif;letter-spacing:.6px;border:1px solid #9e8051;color:#fcd598;background:#1a150c}
+.ka-ozet{display:grid;gap:10px;font-size:13px;color:#d9cdb8}
+.ka-ozet div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid #2c261c;padding-bottom:9px}
+.ka-ozet b{color:#fff;text-align:right;overflow-wrap:anywhere;min-width:0}
+.ka-dolu{margin-top:auto}.ka-dolu>div:first-child{display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px;color:#cdb48a;margin-bottom:7px}
+.ka-cubuk{height:6px;border-radius:99px;background:#2a241a;overflow:hidden}.ka-cubuk i{display:block;height:100%;background:linear-gradient(90deg,#ffe7b1,#e8aa59);border-radius:99px;transition:width .35s ease}
+.ka-cipler{display:flex;gap:8px;flex-wrap:wrap}.ka-kisa{margin-top:8px}
+.ka-cip{border:1px solid #4d3f2a;background:#101012;border-radius:999px;padding:10px 15px;min-height:42px;font:800 13px Inter,Arial,sans-serif;color:#d9cdb8;cursor:pointer;text-transform:uppercase;transition:background .18s,color .18s,border-color .18s,transform .18s}
+.ka-cip:hover{border-color:#ffd48f;color:#fff}.ka-cip:active{transform:scale(.96)}
+.ka-cip:focus-visible{outline:2px solid #ffd48f;outline-offset:2px}
+.ka-cip[aria-pressed=true]{background:linear-gradient(120deg,#ffe7b1,#e8aa59);color:#16100b;border-color:transparent;box-shadow:0 8px 20px #e8aa5933}
+.ka-kisa .ka-cip{padding:7px 12px;min-height:36px;font-size:12px}
+.ka-gizli{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
+.ka .field{position:relative}
+.ka .field :is(input,select,textarea){border-radius:13px;transition:border-color .18s,box-shadow .18s}
+.ka .field :is(input,select,textarea):focus{border-color:#ffd48f;box-shadow:0 0 0 4px #e8aa5926;outline:0}
+.ka-sag{padding-bottom:0}
+.ka .dialog-footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;position:sticky;bottom:0;z-index:2;background:linear-gradient(180deg,#0f0f11f2,#0e0e10);padding:16px 0 22px;margin-top:18px;border-top:1px solid #4d3f2a}
+.ka .qs-foot{bottom:0;z-index:2;background:#0b0c0e;margin:0 -32px;padding:14px 32px}.ka .dialog-footer>span{margin-right:auto}
+.ka .primary,.ka .secondary{border-radius:13px}
+@media screen and (prefers-reduced-motion:no-preference){
+ .ka-on>*{animation:ka-gel .4s ease-out both}.ka-on>:nth-child(2){animation-delay:.05s}.ka-on>:nth-child(3){animation-delay:.1s}.ka-on>:nth-child(n+4){animation-delay:.15s}
+ .ka-on.ka-cizildi>*{animation:none}
+ .ka-sag .field,.ka-sag .qs-box{animation:ka-gel .35s ease-out both}
+ @keyframes ka-gel{from{opacity:0;transform:translateY(10px)}}
+}
+@media(max-width:900px){
+ dialog:has(>.ka){overflow:auto}
+ .ka{grid-template-columns:minmax(0,1fr);max-height:none}
+ .ka-on{border-right:0;border-bottom:1px solid #4d3f2a;padding:16px 18px;gap:10px;overflow:visible}
+ .ka-resim,.ka-ozet,.ka-dolu,.ka-ust{display:none}
+ .ka-plaka{font-size:22px}.ka-ad{font-size:20px}
+ .ka-sag{padding:18px;overflow:visible}
+ .ka .dialog-footer{display:grid;grid-template-columns:minmax(0,1fr);position:static}.ka .qs-foot{margin:0 -18px;padding:14px 18px}.ka .dialog-footer>span{margin:0}
+ .ka-cip{min-height:44px}
+}

@@ -1,5 +1,6 @@
 import {storage as localStorage} from './bridge.js';
 import {registerExisting} from './mrn-watch.js';
+import {kartSusle,seferSusle} from './kart.js';
 registerExisting();
 import {installPlanCheck} from './plan-check.js';
 import {linkOrder} from './quotes.js';
@@ -300,7 +301,7 @@ function quickDialog(){
   <section class="qs-box">${head(3,'GİDER','BOŞ BIRAKILABİLİR, SONRA EKLENİR')}<div class="qs-grid">${field('SEFER GİDERİ / TAŞIYICI BEDELİ','<input name="cost" type="number" min="0" max="999999999" step="0.01" placeholder="0">')}${field('GİDER PARA BİRİMİ',`<select name="costCurrency">${currencies(view.currency)}</select>`)}<div class="field wide"><span>KUR · AYRINTILARDAN DEĞİŞTİRİLEBİLİR</span><output id="qs-rate"></output></div></div></section>
   <details class="qs-more"><summary>DİĞER AYRINTILAR · ŞUBE · VADE · TAHSİLAT · KUR · NOT</summary><div class="qs-grid">${field('İŞİ ALAN ŞUBE',`<select name="branch"><option value="">ARACIN ŞUBESİ</option>${branches('')}</select>`)}${field('YÜRÜTEN ŞUBE',`<select name="executor"><option value="">AYNI ŞUBE</option>${branches('')}</select>`)}${field('ŞUBELER ARASI İÇ TAŞIMA BEDELİ','<input name="transfer" type="number" min="0" max="999999999" step="0.01" placeholder="0">')}${field('TAŞIMA ALANI',`<select name="international">${options([['','KENDİLİĞİNDEN'],['false','YURT İÇİ'],['true','ULUSLARARASI']])}</select>`)}${field('TAHSİL EDİLEN','<input name="paid" type="number" min="0" max="999999999" step="0.01" placeholder="0">')}${field('MÜŞTERİ ÖDEME VADESİ','<input name="due" type="date">')}${field('TAŞIYICI ÖDEME VADESİ','<input name="payDue" type="date">')}${field('1 EUR / TL',`<input name="EUR" type="number" min="0.0001" step="0.0001" value="${sampleRates.EUR}" required>`)}${field('1 USD / TL',`<input name="USD" type="number" min="0.0001" step="0.0001" value="${sampleRates.USD}" required>`)}${field('NOT','<textarea name="notes" maxlength="500"></textarea>',true)}</div></details>
   <p class="form-error" role="alert"></p><div class="qs-foot"><span><small id="qs-route"></small><b id="qs-profit"></b></span><button type="button" class="secondary" data-action="close">VAZGEÇ</button><button type="submit" class="primary">SEFERİ AÇ</button></div></form>`,'trip');
-  quickSum();
+  quickSum();seferSusle(dialog);
 }
 function afterTrip(id){
   const t=find('trips',id);if(!t)return;
@@ -407,7 +408,7 @@ function cardDialog(type,id='') {
   if(['vehicles','drivers'].includes(type))fields+=field('BAĞLI ŞUBE',`<select name="branch">${branches(record.branch??(view.branch==='ALL'?branchNames(data,true)[0]:view.branch))}</select>`)+source();
   if(type==='vehicles')fields+=field('KAPASİTE / TON',input('capacity',{kind:'number',value:record.capacity??24,min:.01,max:1000,step:.01}))+field('MUAYENE BİTİŞİ',input('inspection',{kind:'date',value:record.inspection??isoToday()}))+field('SİGORTA BİTİŞİ',input('insurance',{kind:'date',value:record.insurance??record.inspection??isoToday()}))+field('SÜRÜCÜSÜ · SEFERDE KENDİLİĞİNDEN GELİR',`<select name="driverId"><option value="">SÜRÜCÜ BAĞLI DEĞİL</option>${options(data.drivers.filter(d=>!d.archived).map(d=>[d.id,`${d.name} · ${carrierName(d.carrierId)}`]),record.driverId??'')}</select>`);
   if(type==='drivers')fields+=field('EHLİYET SINIFI',`<select name="licence">${options(['CE','C','C1E','C1'].map(x=>[x,x]),record.licence??'CE')}</select>`)+field('EHLİYET BİTİŞİ',input('expiry',{kind:'date',value:record.expiry??isoToday()}))+field('SAĞLIK RAPORU BİTİŞİ',input('healthExpiry',{kind:'date',value:record.healthExpiry??record.expiry??isoToday()}));
-  openDialog(`${dialogHeader('KART YÖNETİMİ',`${id?'DÜZENLE':'YENİ'} · ${cardLabels[type]}`)}<form id="card-form" data-card-type="${type}" data-record-id="${e(id)}"><div class="form-grid">${fields}<p class="wide section-note">YALNIZCA ÖRNEK BİLGİ GİRİN. GEÇMİŞ İŞLEMLER KORUNUR; SEFERDEKİ ARAÇ VE SÜRÜCÜNÜN KAYNAĞI DEĞİŞTİRİLEMEZ.</p></div>${formFooter('KARTI KAYDET')}</form>`,'card');
+  openDialog(`${dialogHeader('KART YÖNETİMİ',`${id?'DÜZENLE':'YENİ'} · ${cardLabels[type]}`)}<form id="card-form" data-card-type="${type}" data-record-id="${e(id)}"><div class="form-grid">${fields}<p class="wide section-note">YALNIZCA ÖRNEK BİLGİ GİRİN. GEÇMİŞ İŞLEMLER KORUNUR; SEFERDEKİ ARAÇ VE SÜRÜCÜNÜN KAYNAĞI DEĞİŞTİRİLEMEZ.</p></div>${formFooter('KARTI KAYDET')}</form>`,'card');kartSusle(dialog);
 }
 function archiveDialog(type,id) {
   const record=find(type,id);if(!record)return;
@@ -573,13 +574,13 @@ document.addEventListener('submit',event=>{
       next.activity.unshift({at:new Date().toISOString(),text:`${p.side==='customer'?'MÜŞTERİ TAHSİLATI':'TAŞIYICI ÖDEMESİ'} · ${money(p.amount,p.currency)}`});save(next,'HESAP HAREKETİ KAYDEDİLDİ.');
     }
     if(event.target.id==='card-form'){
-      const type=event.target.dataset.cardType,id=event.target.dataset.recordId;
+      const type=event.target.dataset.cardType,id=event.target.dataset.recordId,again=event.target.dataset.again==='1';
       const oldName=id?find(type,id)?.name:null;const input=Object.fromEntries(f);
       if(type==='vehicles')input.capacity=Number(input.capacity);
       if(type==='customers')input.addresses=String(f.get('addresses')??'').split('\n');
       const card=upsertCard(next,type,id,input);
       next.activity.unshift({at:new Date().toISOString(),text:`${cardLabels[type]} KARTI · ${id?'DÜZENLENDİ':'EKLENDİ'}`});
-      if(save(next,'KART KAYDEDİLDİ.')&&type==='branches'&&view.branch===oldName){view.branch=card.name;render();}
+      const ok=save(next,'KART KAYDEDİLDİ.');if(ok&&type==='branches'&&view.branch===oldName){view.branch=card.name;render();}if(ok&&again&&!id)cardDialog(type);
     }
     if(event.target.id==='expense-form'){
       const y=str('category')==='YAKIT'&&f.get('fuelPlace')?yakitYerleri(data).find(y=>y.id===f.get('fuelPlace')):null;
