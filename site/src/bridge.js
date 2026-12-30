@@ -146,6 +146,7 @@ const depo=await (async()=>{
        cikis:signOut,
        uyeler:()=>api('uyeler?select=kullanici_id,firma_id,kullanici_adi,ad_soyad,rol,etkin&order=ad_soyad'),
        ozet:()=>rpc('platform_ozet'),
+       hareket:()=>rpc('platform_hareket'),
        odemeler:()=>api('platform_odemeler?select=id,firma_id,tarih,tutar,para,sure,notu&order=tarih.desc,olusturuldu.desc&limit=2000'),
        odemeEkle:k=>rpc('platform_odeme_ekle',{p_firma:k.firma_id,p_tarih:k.tarih,p_tutar:k.tutar,p_para:k.para,p_sure:k.sure,p_notu:k.notu||null}),
        odemeSil:id=>rpc('platform_odeme_sil',{p_id:id}),

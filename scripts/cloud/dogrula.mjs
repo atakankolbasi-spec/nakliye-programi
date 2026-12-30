@@ -28,11 +28,12 @@ const hesaplar={
  'platform.sahip@example.com':null,
 };
 const firmalar={aras:{id:'f-aras',ad:'ARAS NAKLİYAT',kod:'aras',paket:'standart',arac_siniri:50,durum:'etkin',deneme_bitis:'2026-01-01',acik:true},batum:{id:'f-batum',ad:'BATUM LOJİSTİK',kod:'batum',paket:'filo',arac_siniri:120,durum:'deneme',deneme_bitis:new Date(Date.now()+5*86400000).toISOString().slice(0,10),acik:true}};
+const AYSE='aras.ayse@example.com';
 const SAHIP='platform.sahip@example.com';
 const izlemeler=new Map();
 const ilk=()=>new Map([['ana|#tum',{veri:'{"version":1,"companyId":"demo-a"}',surum:1}],['ana/branches|#sira',{veri:'["b1"]',surum:1}],['ana/branches|b1',{veri:'{"id":"b1","name":"MERKEZ","city":"MERKEZ","archived":false}',surum:1}]]);
 const depo={aras:ilk(),batum:ilk()},yazmalar=[],hesapCagrilari=[];
-const YONETIM=['platform_ozet','platform_odemeler','platform_odeme_ekle','platform_odeme_sil','platform_firma_notu','platform_firma_not_yaz','sohbet_kisi','sohbet_mesaj','platform_sohbet_yanit','platform_sohbet_guncelle','platform_sohbet_sil','asistan_ayar','platform_asistan_ayar_yaz'];
+const YONETIM=['platform_hareket','platform_ozet','platform_odemeler','platform_odeme_ekle','platform_odeme_sil','platform_firma_notu','platform_firma_not_yaz','sohbet_kisi','sohbet_mesaj','platform_sohbet_yanit','platform_sohbet_guncelle','platform_sohbet_sil','asistan_ayar','platform_asistan_ayar_yaz'];
 const yeniYonetim=()=>({kurulu:false,cagrilar:[],odemeler:[],notlar:{},ayar:{acik:true,ek_bilgi:'',karsilama:''},
  sohbetler:[{zid:'d0000000-0000-4000-8000-000000000001',ad:'DENİZ ÖRNEK',telefon:'0500 000 00 00',eposta:null,firma:'ÖRNEK LOJİSTİK',dil:'tr',asistan:true,arsiv:false,okunmamis:2,notu:null,son_metin:'DENEMEK İSTİYORUM',son_kim:'m',olusturuldu:'2026-12-29T08:00:00Z',son:'2026-12-29T08:05:00Z'},
    {zid:'d0000000-0000-4000-8000-000000000002',ad:null,telefon:null,eposta:null,firma:null,dil:'en',asistan:true,arsiv:false,okunmamis:0,notu:null,son_metin:'Packages: 1 month 50 €',son_kim:'a',olusturuldu:'2026-12-28T10:00:00Z',son:'2026-12-28T10:01:00Z'}],
@@ -66,7 +67,15 @@ for(const width of [390,1440]){
    // Program sahibi paneli: veritabanı adımı kurulmadan (404) ve kurulduktan sonra.
    if(YONETIM.includes(name)){
      if(eposta!==SAHIP)return r.fulfill(name==='asistan_ayar'?{json:yonetim.ayar}:{status:name.startsWith('platform_')&&r.request().method()==='POST'?400:200,json:[]});
-     if(!yonetim.kurulu)return r.fulfill({status:404,json:{code:'PGRST202'}});
+     if(!yonetim.kurulu||(name==='platform_hareket'&&!yonetim.hareketKurulu))return r.fulfill({status:404,json:{code:'PGRST202'}});
+     if(name==='platform_hareket'){
+       const once=dk=>new Date(Date.now()-dk*60000).toISOString(),kul=Object.entries(hesaplar).filter(([,x])=>x);
+       return r.fulfill({json:{kullanicilar:kul.map(([e,x])=>({kullanici_id:e,firma_id:'f-'+x.firma,ad_soyad:x.uye.ad_soyad,kullanici_adi:x.uye.kullanici_adi,rol:x.uye.rol,etkin:x.etkin!==false,
+           son_giris:e===AYSE?once(4):e.startsWith('batum.')?once(3*1440):null,son_islem:e===AYSE?once(3):null,islem_bugun:e===AYSE?4:0,islem_7:e===AYSE?9:0})),
+         son:[{id:9,firma_id:'f-aras',kullanici_id:AYSE,alan:'ana/orders',islem:'ekle',t:once(3)},{id:8,firma_id:'f-aras',kullanici_id:AYSE,alan:'ana/orders',islem:'ekle',t:once(4)},{id:7,firma_id:'f-aras',kullanici_id:AYSE,alan:'ana/vehicles',islem:'guncelle',t:once(50)},{id:6,firma_id:'f-aras',kullanici_id:AYSE,alan:'mrn',islem:'sil',t:once(70)},{id:5,firma_id:'f-batum',kullanici_id:null,alan:'ana/branches',islem:'ekle',t:once(9*1440)}],
+         gunler:[{gun:new Date(Date.now()-86400000).toISOString().slice(0,10),islem:5,kullanici:1},{gun:new Date().toISOString().slice(0,10),islem:4,kullanici:1}],
+         bolumler:[{firma_id:'f-aras',alan:'ana/orders',islem:6},{firma_id:'f-aras',alan:'ana/vehicles',islem:2},{firma_id:'f-aras',alan:'mrn',islem:1},{firma_id:'f-batum',alan:'ana/branches',islem:1}]}});
+     }
      const g=r.request().method()==='POST'?r.request().postDataJSON():{},bos=()=>r.fulfill({status:204,body:''});
      yonetim.cagrilar.push(name);
      if(name==='platform_ozet')return r.fulfill({json:{firmalar:Object.values(firmalar).map(f=>({id:f.id,uye:Object.values(hesaplar).filter(x=>x?.firma===f.kod&&x.etkin!==false).length,surucu:0,kapali_uye:0,sube:1,kayit:[...depo[f.kod].keys()].filter(k=>!k.endsWith('|#tum')&&!k.endsWith('|#sira')).length,son_hareket:'2026-12-29T09:30:00Z',
@@ -588,6 +597,29 @@ for(const width of [390,1440]){
  await T.locator('.sohbet').click();await T.locator('[data-sil]').waitFor();
  p.once('dialog',d=>d.accept());await T.locator('[data-sil]').click();await durumBekle('SOHBET SİLİNDİ');
  assert.equal(yonetim.sohbetler.length,1);
+ // hareketler: kurulmadan bekliyor, kurulunca kullanıcılar, son işlemler, özet
+ await sekme('HAREKETLER');await T.locator('.kutu.bekliyor').waitFor();
+ assert.match(await T.locator('.kutu.bekliyor').innerText(),/0009/);
+ yonetim.hareketKurulu=true;
+ await sekme('FİRMALAR');await T.locator('article.firma').first().waitFor();
+ await sekme('HAREKETLER');await T.locator('[data-kullanici]').first().waitFor();
+ assert.match(await T.locator('.sayilar').innerText(),/1\s*ŞU AN ÇALIŞAN[\s\S]*4\s*BUGÜNKÜ İŞLEM[\s\S]*9\s*SON 7 GÜN İŞLEM/);
+ assert.match(await T.locator('[data-kullanici]').first().innerText(),/AYŞE ARAS · ARAS NAKLİYAT[\s\S]*ŞU AN ÇALIŞIYOR[\s\S]*BUGÜN 4 · 7 GÜNDE 9 İŞLEM/);
+ assert.match(await T.locator('[data-kullanici=baran]').innerText(),/3 GÜN ÖNCE[\s\S]*SON İŞLEM: YOK/);
+ assert.match(await T.locator('[data-kullanici=ali]').innerText(),/HİÇ GİRMEDİ/);
+ await p.screenshot({path:`${out}/panel-hareket-kullanici-${width}.png`,fullPage:true});
+ await T.locator('[data-gorunum=akis]').click();
+ assert.match(await T.locator('[data-hareket] .satir').first().innerText(),/AYŞE ARAS · SİPARİŞLER · 2 KAYIT EKLEDİ[\s\S]*ARAS NAKLİYAT/);
+ assert.match(await T.locator('[data-hareket]').innerText(),/FİLO · DEĞİŞTİRDİ[\s\S]*T1 \/ T2 TAKİBİ · SİLDİ[\s\S]*SİSTEM · ŞUBELER · EKLEDİ/);
+ await p.screenshot({path:`${out}/panel-hareket-akis-${width}.png`,fullPage:true});
+ await T.locator('[data-hfirma]').selectOption('f-batum');
+ assert.equal(await T.locator('[data-hareket] .satir').count(),1,'firma seçilince yalnızca o firmanın işlemleri');
+ await T.locator('[data-hfirma]').selectOption('');
+ await T.locator('[data-gorunum=ozet]').click();
+ assert.match(await T.locator('[data-hareket]').innerText(),/SİPARİŞLER\s*6[\s\S]*FİLO\s*2/);
+ assert.match(await T.locator('[data-hareket]').innerText(),/7 GÜNDÜR İŞLEM YAPMAYAN AÇIK FİRMALAR[\s\S]*BATUM/i);
+ await p.screenshot({path:`${out}/panel-hareket-ozet-${width}.png`,fullPage:true});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#team').scrollWidth<=innerWidth),'hareket ekranı taşıyor');
  // asistan ayarı
  await sekme('ASİSTAN');const af=T.locator('form[data-asistan-ayar]');await af.waitFor();
  await af.locator('[name=acik]').uncheck();await af.locator('[name=ek_bilgi]').fill('Ocakta ilk ay ücretsiz.');await af.locator('[type=submit]').click();
