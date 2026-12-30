@@ -1,6 +1,6 @@
 import {storage as localStorage} from './bridge.js';
 import {registerExisting} from './mrn-watch.js';
-import {kartSusle,seferSusle} from './kart.js';
+import {kartSusle,seferSusle,kalanGun,basHarf} from './kart.js';
 registerExisting();
 import {installPlanCheck} from './plan-check.js';
 import {linkOrder} from './quotes.js';
@@ -210,17 +210,26 @@ function directoryPage(page) {
   const config={fleet:{key:'vehicles',label:'ARAÇ',heads:['ÇEKİCİ / DORSE','ŞUBE','KAYNAK','KAPASİTE','MUAYENE / SİGORTA','DURUM']},drivers:{key:'drivers',label:'SÜRÜCÜ',heads:['SÜRÜCÜ','ŞUBE','KAYNAK','EHLİYET','EHLİYET / SAĞLIK RAPORU','DURUM']},carriers:{key:'carriers',label:'TAŞIYICI',heads:['TAŞIYICI','ŞEHİR / VADE','BANKA / HESAP','KALAN BORÇ']},customers:{key:'customers',label:'MÜŞTERİ',heads:['MÜŞTERİ','ŞEHİR','TÜR','KAYITLI ADRESLER']},branches:{key:'branches',label:'ŞUBE',heads:['ŞUBE','ŞEHİR','GELİR','GİDER','NET KÂR']}}[page];
   const freeV=new Set(availableVehicles(data).map(v=>v.id));const freeD=new Set(availableDrivers(data).map(v=>v.id));
   const records=data[config.key].filter(x=>Boolean(x.archived)===view.archived&&(view.branch==='ALL'||!x.branch||x.branch===view.branch)&&upper(Object.values(x).join(' ')).includes(upper(view.search)));
+  const sure=iso=>{const g=kalanGun(iso,isoToday());return `<span class="ls-tarih ${g===null?'':g<0?'gecti':g<=30?'yakin':'iyi'}"${g===null?'':` data-kalan="${g<0?`${-g} GÜN GEÇTİ`:g===0?'BUGÜN':`${g} GÜN`}"`}>${dateLabel(iso)}</span>`;};
+  const harf=x=>`<td class="ls-ana" data-harf="${e(basHarf(x.name))}">`;
   const actions=x=>`<td class="card-actions">${x.archived?`<button class="secondary compact" data-restore-card="${e(x.id)}" data-card-type="${config.key}" aria-label="${e(x.name??x.plate)} KARTINI GERİ AL">GERİ AL</button>`:`<button class="secondary compact" data-edit-card="${e(x.id)}" data-card-type="${config.key}" aria-label="${e(x.name??x.plate)} KARTINI DÜZENLE">DÜZENLE</button><button class="cell-link" data-archive-card="${e(x.id)}" data-card-type="${config.key}" aria-label="${e(x.name??x.plate)} KARTINI ARŞİVLE">ARŞİVLE</button>`}</td>`;
   const rows=records.map(x=>{
     let cells;
-    if(page==='fleet')cells=`<td><b>${e(x.plate)}</b><small>${e(x.trailer)}</small>${x.driverId&&find('drivers',x.driverId)?`<small>SÜRÜCÜ · ${e(find('drivers',x.driverId).name)}</small>`:''}</td><td>${e(x.branch)}</td><td>${e(carrierName(x.carrierId))}</td><td>${x.capacity} TON</td><td><span class="record-detail-label">MUAYENE</span>${dateLabel(x.inspection)}<small><span class="record-detail-label">SİGORTA</span>${dateLabel(x.insurance??x.inspection)}</small></td><td>${badge(x.archived?'ARŞİV':freeV.has(x.id)?'MÜSAİT':'SEFERDE')}</td>`;
-    else if(page==='drivers')cells=`<td><b>${e(x.name)}</b>${x.archived?'':driverLink(x.id)}</td><td>${e(x.branch)}</td><td>${e(carrierName(x.carrierId))}</td><td>${e(x.licence)}</td><td><span class="record-detail-label">EHLİYET</span>${dateLabel(x.expiry)}<small><span class="record-detail-label">SAĞLIK RAPORU</span>${dateLabel(x.healthExpiry??x.expiry)}</small></td><td>${badge(x.archived?'ARŞİV':freeD.has(x.id)?'MÜSAİT':'SEFERDE')}</td>`;
-    else if(page==='carriers')cells=`<td><b>${e(x.name)}</b></td><td>${e(x.city)}<small>${e(x.terms)}</small></td><td>${e(x.bank)}<small>${e(x.iban)}</small></td><td>${Object.entries(carrierBalance(data,x.id)).filter(([,v])=>v).map(([c,v])=>`<small>${money(v,c)}</small>`).join('')||'—'}</td>`;
-    else if(page==='branches'){const r=totals(data,{branch:x.name,currency:view.currency,period:view.period});cells=`<td><b>${e(x.name)}</b>${x.archived?'<small>ARŞİV</small>':''}</td><td>${e(x.city)}</td><td>${money(r.revenue,view.currency)}</td><td>${money(r.cost,view.currency)}</td><td>${money(r.profit,view.currency)}</td>`;}
-    else cells=`<td><b>${e(x.name)}</b></td><td>${e(x.city)}</td><td>${e(x.kind)}</td><td>${(x.addresses??[]).map(a=>`<small>${e(a)}</small>`).join('')||'—'}</td>`;
+    if(page==='fleet')cells=`<td class="ls-ana"><span class="ls-plaka"><b>${e(x.plate)}</b></span><small>${e(x.trailer)}</small>${x.driverId&&find('drivers',x.driverId)?`<small>SÜRÜCÜ · ${e(find('drivers',x.driverId).name)}</small>`:''}</td><td>${e(x.branch)}</td><td>${e(carrierName(x.carrierId))}</td><td>${x.capacity} TON</td><td><span class="record-detail-label">MUAYENE</span>${sure(x.inspection)}<small><span class="record-detail-label">SİGORTA</span>${sure(x.insurance??x.inspection)}</small></td><td>${badge(x.archived?'ARŞİV':freeV.has(x.id)?'MÜSAİT':'SEFERDE')}</td>`;
+    else if(page==='drivers')cells=`${harf(x)}<b>${e(x.name)}</b>${x.archived?'':driverLink(x.id)}</td><td>${e(x.branch)}</td><td>${e(carrierName(x.carrierId))}</td><td>${e(x.licence)}</td><td><span class="record-detail-label">EHLİYET</span>${sure(x.expiry)}<small><span class="record-detail-label">SAĞLIK RAPORU</span>${sure(x.healthExpiry??x.expiry)}</small></td><td>${badge(x.archived?'ARŞİV':freeD.has(x.id)?'MÜSAİT':'SEFERDE')}</td>`;
+    else if(page==='carriers')cells=`${harf(x)}<b>${e(x.name)}</b></td><td>${e(x.city)}<small>${e(x.terms)}</small></td><td>${e(x.bank)}<small>${e(x.iban)}</small></td><td>${Object.entries(carrierBalance(data,x.id)).filter(([,v])=>v).map(([c,v])=>`<small>${money(v,c)}</small>`).join('')||'—'}</td>`;
+    else if(page==='branches'){const r=totals(data,{branch:x.name,currency:view.currency,period:view.period});cells=`${harf(x)}<b>${e(x.name)}</b>${x.archived?'<small>ARŞİV</small>':''}</td><td>${e(x.city)}</td><td>${money(r.revenue,view.currency)}</td><td>${money(r.cost,view.currency)}</td><td>${money(r.profit,view.currency)}</td>`;}
+    else cells=`${harf(x)}<b>${e(x.name)}</b></td><td>${e(x.city)}</td><td>${e(x.kind)}</td><td>${(x.addresses??[]).map(a=>`<small>${e(a)}</small>`).join('')||'—'}</td>`;
     return `<tr>${cells}${actions(x)}</tr>`;
   });
-  return `<section class="list-surface">${toolbar(`<button class="secondary" data-action="toggle-archive">${view.archived?'AKTİF KARTLAR':'ARŞİVİ GÖSTER'}</button><button class="secondary" data-new-card="${config.key}">${icon('plus')} ${config.label} EKLE</button>`)}${view.archived?'<p class="archive-label">ARŞİVLENEN KARTLAR · GERİ ALABİLİRSİNİZ</p>':''}${table([...config.heads,'İŞLEMLER'],rows)}<p class="section-note">KARTLAR KALICI SİLİNMEZ. ARŞİVLENEN KARTLARIN GEÇMİŞ İŞLEMLERİ KORUNUR. ${page==='branches'?'AYRINTILI KUR VE ŞUBE KARŞILAŞTIRMALARI RAPORLAR BÖLÜMÜNDEDİR.':''}</p></section>`;
+  const all=data[config.key].filter(x=>!x.archived&&(view.branch==='ALL'||!x.branch||x.branch===view.branch));
+  const soon=x=>[x.inspection,x.insurance,x.expiry,x.healthExpiry].some(d=>{const g=kalanGun(d,isoToday());return g!==null&&g<=30;});
+  const ozet=[['TOPLAM '+config.label,all.length,'']];
+  if(page==='fleet'||page==='drivers'){const free=page==='fleet'?freeV:freeD;ozet.push(['MÜSAİT',all.filter(x=>free.has(x.id)).length,'iyi'],['SEFERDE',all.filter(x=>!free.has(x.id)).length,'mavi'],['BELGESİ 30 GÜNDE BİTEN',all.filter(soon).length,'uyari']);}
+  if(page==='customers')ozet.push(['GÖNDERİCİ',all.filter(x=>upper(x.kind).includes('GÖNDERİCİ')).length,''],['ALICI',all.filter(x=>upper(x.kind).includes('ALICI')).length,'']);
+  if(page==='carriers')ozet.push(['BORCU OLAN',all.filter(x=>Object.values(carrierBalance(data,x.id)).some(v=>v>0)).length,'uyari']);
+  const ozetHTML=view.archived?'':`<div class="ls-ozet">${ozet.map(([k,v,c])=>`<div class="${c}${c==='uyari'&&!v?' yok':''}"><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
+  return `<section class="list-surface">${toolbar(`<button class="secondary" data-action="toggle-archive">${view.archived?'AKTİF KARTLAR':'ARŞİVİ GÖSTER'}</button><button class="secondary" data-new-card="${config.key}">${icon('plus')} ${config.label} EKLE</button>`)}${view.archived?'<p class="archive-label">ARŞİVLENEN KARTLAR · GERİ ALABİLİRSİNİZ</p>':''}${ozetHTML}${table([...config.heads,'İŞLEMLER'],rows)}<p class="section-note">KARTLAR KALICI SİLİNMEZ. ARŞİVLENEN KARTLARIN GEÇMİŞ İŞLEMLERİ KORUNUR. ${page==='branches'?'AYRINTILI KUR VE ŞUBE KARŞILAŞTIRMALARI RAPORLAR BÖLÜMÜNDEDİR.':''}</p></section>`;
 }
 
 function settingsPage() {

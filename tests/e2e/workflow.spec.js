@@ -57,8 +57,8 @@ for(const size of [{name:'desktop',width:1600,height:1040},{name:'phone',width:3
     await go(page,'overview');await expect(page.locator('.hero-finance')).toContainText('69.000');
     await go(page,'reports');await expect(page.locator('tr').filter({hasText:'ÖRNEK BURSA'})).toContainText('29.000');
     await go(page,'trips');
-    for(const next of ['YÜKLENİYOR','YOLDA']){await page.getByRole('button',{name:'İNCELE'}).click();await page.getByRole('dialog').getByRole('button',{name:`${next} OLARAK İŞARETLE`,exact:true}).click();}
     await page.getByRole('button',{name:'İNCELE'}).click();
+    for(const next of ['YÜKLENİYOR','YOLDA'])await page.getByRole('dialog').getByRole('button',{name:`${next} OLARAK İŞARETLE`,exact:true}).click();
     await page.getByRole('dialog').getByRole('button',{name:'TESLİM EDİLDİ OLARAK İŞARETLE',exact:true}).click();await expect(page.locator('#toast')).toContainText('ÖNCE PARSİYEL YÜKLERİN');
     for(const code of ['SP-2001','SP-2002']){await page.getByRole('dialog').getByRole('button',{name:code+' YÜKLENDİ',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:code+' TESLİM EDİLDİ',exact:true}).click();}
     await page.getByRole('dialog').getByRole('button',{name:'TESLİM EDİLDİ OLARAK İŞARETLE',exact:true}).click();

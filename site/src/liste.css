@@ -1,0 +1,47 @@
+/* LİSTE EKRANLARI · ÖZET ŞERİDİ, PLAKA VE BAŞ HARF ROZETLERİ, KART SATIRLAR */
+.ls-ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 20px}
+.ls-ozet>div{border:1px solid #4d3f2a;border-radius:16px;padding:14px 16px;background:linear-gradient(150deg,#1f1a13,#101012);display:grid;gap:2px;min-width:0}
+.ls-ozet b{font-size:28px;line-height:1.1;color:#fff;font-weight:800}
+.ls-ozet span{font-size:11px;letter-spacing:1.3px;color:#cdb48a;font-weight:700}
+.ls-ozet .iyi b{color:#8fe3bd}.ls-ozet .mavi b{color:#a9c8ff}.ls-ozet .uyari{border-color:#8a5a3c}.ls-ozet .uyari b{color:#ffb489}
+.ls-ozet .uyari.yok{border-color:#4d3f2a}.ls-ozet .uyari.yok b{color:#fff}
+.ls-ana{position:relative}
+.ls-ana[data-harf]{padding-left:74px!important;min-height:64px}
+.ls-ana[data-harf]::before{content:attr(data-harf);position:absolute;left:10px;top:18px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font:800 17px/1 Inter,Arial,sans-serif;color:#16100b;background:linear-gradient(120deg,#ffe7b1,#e8aa59);box-shadow:0 8px 18px #0008,0 0 0 4px #ffe7b11c}
+.ls-plaka{display:inline-flex;align-items:stretch;border-radius:8px;overflow:hidden;border:2px solid #111;box-shadow:0 0 0 2px #d9d9d9,0 8px 18px #0008;background:#f7f7f4;color:#111;font:800 18px/1 Inter,Arial,sans-serif;letter-spacing:1px;margin:2px 2px 6px}
+.ls-plaka::before{content:'TR';background:#1d4fb3;color:#fff;font-size:9px;display:flex;align-items:flex-end;padding:4px 4px 3px;letter-spacing:0}
+.ls-plaka b{padding:8px 11px;font-size:18px!important;line-height:1!important;color:#111;white-space:nowrap}
+.ls-tarih{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ls-tarih[data-kalan]::after{content:attr(data-kalan);font:800 11px/1 Inter,Arial,sans-serif;letter-spacing:.5px;border-radius:999px;padding:5px 9px;border:1px solid #3f8f6c;color:#8fe3bd;background:#0f1a15}
+.ls-tarih.yakin[data-kalan]::after{border-color:#9e8051;color:#fcd598;background:#1a150c}
+.ls-tarih.gecti[data-kalan]::after{border-color:#a5553f;color:#ffb39c;background:#21110d}
+@media screen and (min-width:1101px){
+ .list-surface table{border-collapse:separate;border-spacing:0 10px}
+ .list-surface tbody td{background:#131316;border-top:1px solid #2e281e;border-bottom:1px solid #2e281e;transition:background .18s,border-color .18s}
+ .list-surface tbody td:first-child{border-left:1px solid #2e281e;border-radius:14px 0 0 14px}
+ .list-surface tbody td:last-child{border-right:1px solid #2e281e;border-radius:0 14px 14px 0}
+ .list-surface tbody tr:hover td{background:#1b1813;border-color:#7a6038}
+ .list-surface tbody td{vertical-align:middle;padding:16px 12px}
+ .list-surface .card-actions{white-space:nowrap}
+ .list-surface .card-actions>button{display:inline-flex!important;width:auto!important;margin:0 0 0 8px!important;vertical-align:middle}
+ .list-surface table:has(.ls-ana){table-layout:auto}
+ .list-surface td.ls-ana{min-width:210px}
+ .ls-tarih{white-space:nowrap}
+ .list-surface table:has(.ls-ana) :is(th,.status){white-space:nowrap}
+}
+@media screen and (max-width:1100px){
+ .list-surface tbody tr{background:linear-gradient(160deg,#1b1a1d,#0f0f11);border-color:#4d3f2a;border-radius:16px}
+ .ls-ana[data-harf]{padding-left:64px!important}.ls-ana[data-harf]::before{left:0;top:0}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ main.enter .list-surface tbody tr,main.enter .ls-ozet>div{animation:ls-gel .4s ease-out both}
+ main.enter .list-surface tbody tr:nth-child(2){animation-delay:.04s}main.enter .list-surface tbody tr:nth-child(3){animation-delay:.08s}
+ main.enter .list-surface tbody tr:nth-child(4){animation-delay:.12s}main.enter .list-surface tbody tr:nth-child(n+5){animation-delay:.16s}
+ main.enter .ls-ozet>div:nth-child(2){animation-delay:.05s}main.enter .ls-ozet>div:nth-child(3){animation-delay:.1s}main.enter .ls-ozet>div:nth-child(4){animation-delay:.15s}
+ @keyframes ls-gel{from{opacity:0;transform:translateY(12px)}}
+}
+@media screen and (max-width:700px){
+ .demo-notice{flex-wrap:nowrap!important;padding:8px 16px!important}
+ .demo-notice span{flex:1 1 auto!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .ls-ozet{grid-template-columns:1fr 1fr;gap:10px}.ls-ozet b{font-size:24px}
+}
