@@ -206,10 +206,20 @@ export async function phoneRecord(number,kind,enabled,create=false){
  await depo.bitir();
  if(depo.durdu)throw Error('conflict');
 }
-// Otomatik T1/T2 takibi ve telefon bildirimi çok firmalı yapıya henüz bağlanmadı.
+// Otomatik T1/T2 takibi: listeyi sunucu gümrük kayıtlarından kendisi kurar; burada yalnızca durum okunur.
+// Firma kimliği, bildirim anahtarı ve okudum işareti sunucudan gelir.
 export async function cloudSession(){
- return {url,key,pushKey:null,accessToken:token,branches:[]};
+ const d=await rpc('takip_durum');
+ return {url,key,pushKey:d.anahtar,accessToken:token,branches:[{company:d.firma,branch:d.firma,label:'MERKEZ',edit:d.duzenler===true}]};
 }
-export async function background(){
- throw Error('heartbeat');
+export async function background(firm,action,ack){
+ await depo.bitir();
+ if(depo.durdu)throw Error();
+ const d=await rpc('takip_durum',{p_okundu:ack??null});
+ const [docs,changes]=await Promise.all([
+   api('nt_watch?select=id,mrn,kind,active,checked,result,events'),
+   api('nt_changes?select=id,doc,movement&id=gt.'+Number(d.okundu)+'&order=id.desc&limit=150')]);
+ if(!d.son_basari||Date.now()-Date.parse(d.son_basari)>300000)throw Error('heartbeat');
+ return {items:docs.filter(x=>x.active).map(x=>({number:x.mrn,checked:Date.parse(x.checked)||0,status:x.result,history:x.events})),
+ notes:changes.flatMap(n=>{const x=docs.find(y=>y.id===n.doc);return x?[{id:n.id,number:x.mrn,kind:x.kind,...n.movement}]:[]})};
 }
