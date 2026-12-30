@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 for(const width of [390,1600])test('SEFER ÖNCESİ KONTROL VE SİPARİŞ TEKRARI '+width,async({page})=>{
  await page.setViewportSize({width,height:900});
- await page.goto('/#trips');
+ await page.goto('/#orders');
  await page.locator('[data-action=new-order]').click();
  await page.selectOption('#repeat-row select','o1');
  await expect(page.locator('#order-form [name=paid]')).toHaveValue('0');

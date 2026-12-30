@@ -21,6 +21,8 @@ const b=await chromium.launch();
 try{
 for(const width of [390,1600]){
  const p=await b.newPage({viewport:{width,height:980}});
+ // Açılış animasyonu acilis-dogrula.mjs içinde ayrıca denenir; burada görülmüş sayılır.
+ await p.addInitScript(()=>sessionStorage.setItem('truck-v8-seen','1'));
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  p.setDefaultTimeout(7500);

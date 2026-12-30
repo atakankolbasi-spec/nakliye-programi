@@ -11,7 +11,7 @@ async function newCard(page,type,fields){
   await form.getByRole('button',{name:'KARTI KAYDET'}).click();await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function newOrder(page,amount,weight){
-  await page.getByRole('button',{name:'YENİ SİPARİŞ',exact:true}).click();const f=page.locator('#order-form');
+  await go(page,'orders');await page.getByRole('button',{name:'YENİ SİPARİŞ',exact:true}).click();const f=page.locator('#order-form');
   await f.getByLabel('MÜŞTERİ',{exact:true}).selectOption({label:'ÖRNEK MÜŞTERİ'});
   await f.getByLabel('İŞİ ALAN ŞUBE',{exact:true}).selectOption('İSTANBUL');
   await f.getByLabel('YÜK TÜRÜ',{exact:true}).selectOption('PARSİYEL');
@@ -57,8 +57,8 @@ for(const size of [{name:'desktop',width:1600,height:1040},{name:'phone',width:3
     await go(page,'overview');await expect(page.locator('.hero-finance')).toContainText('69.000');
     await go(page,'reports');await expect(page.locator('tr').filter({hasText:'ÖRNEK BURSA'})).toContainText('29.000');
     await go(page,'trips');
-    for(const next of ['YÜKLENİYOR','YOLDA']){await page.getByRole('button',{name:'İNCELE'}).click();await page.getByRole('dialog').getByRole('button',{name:`${next} OLARAK İŞARETLE`,exact:true}).click();}
     await page.getByRole('button',{name:'İNCELE'}).click();
+    for(const next of ['YÜKLENİYOR','YOLDA'])await page.getByRole('dialog').getByRole('button',{name:`${next} OLARAK İŞARETLE`,exact:true}).click();
     await page.getByRole('dialog').getByRole('button',{name:'TESLİM EDİLDİ OLARAK İŞARETLE',exact:true}).click();await expect(page.locator('#toast')).toContainText('ÖNCE PARSİYEL YÜKLERİN');
     for(const code of ['SP-2001','SP-2002']){await page.getByRole('dialog').getByRole('button',{name:code+' YÜKLENDİ',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:code+' TESLİM EDİLDİ',exact:true}).click();}
     await page.getByRole('dialog').getByRole('button',{name:'TESLİM EDİLDİ OLARAK İŞARETLE',exact:true}).click();

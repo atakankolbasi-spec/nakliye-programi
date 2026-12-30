@@ -1,4 +1,4 @@
-import { upper, branchNames, CURRENCIES, convert, round, isDate } from './domain.js';
+import { upper, money, branchNames, CURRENCIES, convert, round, isDate } from './domain.js';
 
 export const CARD_TYPES = ['customers','carriers','vehicles','drivers','branches'];
 export const EXPENSE_TYPES = ['YAKIT','YOL / GEÇİŞ','HARCIRAH','KONAKLAMA','BAKIM','DİĞER'];
@@ -26,6 +26,13 @@ export function upsertCard(data,type,id,input) {
   if(type==='vehicles'){
     if(!positive(card.capacity)||card.capacity>1000)fail('ARAÇ KAPASİTESİNİ KONTROL EDİN.');
     if(!isDate(card.inspection)||!isDate(card.insurance))fail('MUAYENE VE SİGORTA TARİHLERİNİ GİRİN.');
+    card.driverId=card.driverId||null;
+    if(card.driverId){
+      const driver=data.drivers.find(d=>d.id===card.driverId&&!d.archived);
+      if(!driver)fail('AKTİF SÜRÜCÜ SEÇİN.');
+      if((driver.carrierId||null)!==card.carrierId)fail('SÜRÜCÜ ARAÇLA AYNI KAYNAKTAN OLMALI.');
+      for(const v of data.vehicles)if(v.id!==card.id&&v.driverId===card.driverId)v.driverId=null;
+    }
     if(existing&&activeTrip(data,'vehicleId',id)){
       const trip=data.trips.find(t=>t.vehicleId===id&&t.status!=='TESLİM EDİLDİ');
       const weight=trip.orderIds.reduce((s,id)=>s+data.orders.find(o=>o.id===id).weight,0);
@@ -50,6 +57,7 @@ export function archiveCard(data,type,id,archived=true) {
   if(archived){
     if(type==='vehicles'&&activeTrip(data,'vehicleId',id))fail('SEFERDEKİ ARAÇ ARŞİVLENEMEZ.');
     if(type==='drivers'&&activeTrip(data,'driverId',id))fail('SEFERDEKİ SÜRÜCÜ ARŞİVLENEMEZ.');
+    if(type==='drivers')for(const v of data.vehicles)if(v.driverId===id)v.driverId=null;
     if(type==='carriers'&&data.trips.some(t=>t.status!=='TESLİM EDİLDİ'&&data.vehicles.find(v=>v.id===t.vehicleId)?.carrierId===id))fail('AKTİF SEFERİ OLAN TAŞIYICI ARŞİVLENEMEZ.');
     if(type==='branches'){
       if(branchNames(data,true).length<=1)fail('EN AZ BİR AKTİF ŞUBE KALMALI.');
@@ -77,8 +85,16 @@ export function recordPayment(data,input) {
   const payment={...input,id:crypto.randomUUID(),currency:row.currency,branch:side==='customer'?row.branch:row.executor,amount:round(input.amount)};
   data.payments??=[];data.payments.push(payment);return payment;
 }
+// Sürücünün girdiği gideri merkez onaylar ya da reddeder. Reddedilen gider silinmez, hesaba katılmaz.
+export function decideExpense(data,id,ok) {
+  const x=(data.expenses??[]).find(x=>x.id===id&&x.pending);
+  if(!x)fail('ONAY BEKLEYEN GİDER BULUNAMADI.');
+  x.pending=false;if(!ok)x.rejected=true;
+  data.activity.unshift({at:new Date().toISOString(),text:`${x.category} · ${money(x.amount,x.currency)} SÜRÜCÜ GİDERİ ${ok?'ONAYLANDI':'REDDEDİLDİ'}`});
+  return x;
+}
 export function totalTripCost(data,trip,target='TRY',rates=null) {
-  return convert(trip.cost,trip.currency,target,rates??trip.rates)+(data.expenses??[]).filter(x=>x.tripId===trip.id).reduce((sum,x)=>sum+convert(x.amount,x.currency,target,rates??x.rates),0);
+  return convert(trip.cost,trip.currency,target,rates??trip.rates)+(data.expenses??[]).filter(x=>x.tripId===trip.id&&!x.rejected).reduce((sum,x)=>sum+convert(x.amount,x.currency,target,rates??x.rates),0);
 }
 export function carrierBalance(data,id) {
   const balances={TRY:0,EUR:0,USD:0};

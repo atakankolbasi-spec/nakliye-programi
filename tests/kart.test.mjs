@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buyuk,ayEkle,gunEkle,kalanGun,tarihYaz,sureYaz,basHarf,doluluk} from '../src/kart.js';
+test('kart önizlemesi: yazı, tarih ve doluluk hesapları',()=>{
+  assert.equal(buyuk(' 34 abc ıi '),'34 ABC Iİ');
+  assert.equal(ayEkle('2026-12-30',6),'2027-06-30');
+  assert.equal(ayEkle('2026-08-31',6),'2027-02-28');
+  assert.equal(ayEkle('2026-12-30',24),'2028-12-30');
+  assert.equal(gunEkle('2026-12-31',1),'2027-01-01');
+  assert.equal(kalanGun('2027-01-02','2026-12-30'),3);
+  assert.equal(kalanGun('','2026-12-30'),null);
+  assert.equal(tarihYaz('2027-06-30'),'30.06.2027');
+  assert.equal(tarihYaz('bozuk'),'—');
+  assert.equal(sureYaz('2026-12-30','2026-12-30'),'30.12.2026 · BUGÜN');
+  assert.equal(sureYaz('2026-12-20','2026-12-30'),'20.12.2026 · 10 GÜN GEÇTİ');
+  assert.equal(sureYaz('2027-12-30','2026-12-30'),'30.12.2027 · 365 GÜN');
+  assert.equal(basHarf('örnek ışık lojistik'),'Öİ'.replace('İ','I'));
+  assert.equal(basHarf(''),'');
+  assert.deepEqual(doluluk(['a','',' ',null,'0']),[2,5]);
+});

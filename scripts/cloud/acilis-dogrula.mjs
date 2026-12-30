@@ -1,0 +1,137 @@
+// V8 açılışını gerçek tarayıcıda, taklit sunucuyla dener: sesli, sessiz, atla, giriş, yenileme, hata.
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';
+import {readFile,mkdir,rename} from 'node:fs/promises';
+import {extname,resolve} from 'node:path';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const folder=resolve('site'),out=process.argv[2]||'test-results';
+await mkdir(out,{recursive:true});
+const tur={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.wav':'audio/wav'};
+const server=createServer(async(req,res)=>{
+ try{
+   const path=new URL(req.url,'http://localhost').pathname;
+   const file=resolve(folder,'.'+(path==='/'?'/index.html':path));
+   if(!file.startsWith(folder))throw Error();
+   res.writeHead(200,{'Content-Type':tur[extname(file)]||'application/octet-stream'});
+   res.end(await readFile(file));
+ }catch{res.writeHead(404);res.end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base='http://127.0.0.1:'+server.address().port;
+const HEPSI=['ana','ana/branches','ana/activity','ana/orders','ana/trips','ana/routeDetails','ana/vehicles','ana/drivers','ana/customers','ana/carriers','ana/expenses','ana/payments','v5','mrn','watchId','trial.*'];
+const acik=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+// Tarayıcının sesi kendiliğinden başlatmaya izin vermediği durum (telefonların çoğu, ilk ziyaret)
+const engelli=await chromium.launch({args:['--autoplay-policy=document-user-activation-required']});
+let tamam=true;
+async function sayfa(width,height,{video=false,azHareket=false,bozuk=null,b=acik,dokunmadan=false}={}){
+ const c=await b.newContext({viewport:{width,height},deviceScaleFactor:video?1:2,reducedMotion:azHareket?'reduce':'no-preference',...(video?{recordVideo:{dir:out,size:{width,height}}}:{})});
+ const p=await c.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.setDefaultTimeout(9000);
+ await p.route('**/*',async r=>{
+   const u=r.request().url();
+   if(u.startsWith(base)){if(bozuk&&u.endsWith(bozuk))return r.abort();return r.continue()}
+   const url=new URL(u),name=url.pathname.split('/').at(-1);
+   if(!url.hostname.endsWith('.supabase.co'))return r.abort();
+   if(name==='token'){const g=r.request().postDataJSON();return g.password==='ORNEK-SIFRE-123'&&g.email==='aras.ayse@example.com'?r.fulfill({json:{access_token:'EXAMPLE',expires_in:3600}}):r.fulfill({status:400,json:{}})}
+   if(name==='logout')return r.fulfill({status:204,body:''});
+   if(name==='depo_durum')return r.fulfill({json:{firma:{ad:'ARAS NAKLİYAT',kod:'aras',durum:'etkin',acik:true},uye:{ad_soyad:'AYŞE ARAS',kullanici_adi:'ayse',rol:'yonetici',ekranlar:[],yazar:true},okunan:HEPSI,yazilan:HEPSI}});
+   if(name==='depo_oku')return r.fulfill({json:[{alan:'ana',kayit:'#tum',veri:{version:1,companyId:'demo-a'},surum:1},{alan:'ana/branches',kayit:'#sira',veri:['b1'],surum:1},{alan:'ana/branches',kayit:'b1',veri:{id:'b1',name:'MERKEZ',city:'MERKEZ',archived:false},surum:1}]});
+   return r.fulfill({json:[]});
+ });
+ // Deneme aracının sayfa içi komutları tarayıcıya "kullanıcı dokundu" dedirtir. Ses engelini gerçekçi sınamak için
+ // ilk durum sayfanın kendi içinden kaydedilir ve o ana kadar araç komutu çalıştırılmaz.
+ if(dokunmadan)await p.addInitScript(()=>{if(location.pathname.endsWith('intro.html'))setTimeout(()=>{window.__ilk={sustu,calisiyor:running&&!done,sesDurdu:snd.paused,dokunuldu:navigator.userActivation.hasBeenActive}},1500)});
+ // giriş ekranına tanıtım sayfasındaki GİRİŞ YAP bağlantısının adresiyle gelinir
+ await p.goto(base+'/?giris',{waitUntil:'commit'});
+ if(dokunmadan)await p.waitForTimeout(2200);
+ await p.waitForSelector('#ntPassword',{state:'attached'});
+ return {c,p,errors};
+}
+const kare=p=>p.frameLocator('iframe[title="TRUCK OPERATION • AÇILIŞ"]');
+const ic=async p=>(await p.waitForSelector('iframe[title="TRUCK OPERATION • AÇILIŞ"]')).contentFrame();
+const acilisVar=p=>p.locator('iframe[title="TRUCK OPERATION • AÇILIŞ"]').count();
+const formKilitli=p=>p.evaluate(()=>document.querySelector('#ntLogin').inert);
+try{
+for(const [width,height] of [[390,844],[1440,900]]){
+ const ad=width===390?'telefon':'masaustu';
+ // 1. sesli başlat: baştan sona oynar, biter, gerçek form açılır
+ {const {c,p,errors}=await sayfa(width,height,{video:true});
+  assert.equal(await acilisVar(p),1,'açılış görünmedi');
+  assert.equal(await formKilitli(p),true,'açılış sırasında form kilitli olmalı');
+  // kendiliğinden ve sesli başlar; başlat düğmesi görünmez
+  await kare(p).locator('canvas').waitFor();
+  await (await ic(p)).waitForFunction(()=>running&&!snd.paused);
+  assert.equal(await kare(p).locator('#go').isVisible(),false,'başlat düğmesi görünmemeli');
+  assert.equal(await (await ic(p)).evaluate(()=>snd.muted),false,'ses açık başlamalı');
+  await p.waitForTimeout(1300);await p.screenshot({path:`${out}/${ad}-2-farlar.png`});
+  await p.waitForTimeout(1200);await p.screenshot({path:`${out}/${ad}-3-parlama.png`});
+  await p.waitForFunction(()=>!document.querySelector('iframe'),null,{timeout:9000});
+  assert.equal(await formKilitli(p),false,'bitince form açılmalı');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'ntFirm','bitince ilk alan seçili olmalı');
+  await p.waitForTimeout(400);
+  await p.screenshot({path:`${out}/${ad}-4-giris.png`});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#ntLogin').scrollWidth<=innerWidth),'giriş ekranı taşıyor');
+  assert.ok(await p.evaluate(()=>{const i=document.querySelector('#ntLogin img');return i.complete&&i.naturalWidth===1254}),'logo yüklenmedi');
+  // yenileme: aynı oturumda tekrar gösterilmez
+  await p.reload({waitUntil:'commit'});await p.waitForSelector('#ntPassword');
+  assert.equal(await acilisVar(p),0,'yenilemede tekrar gösterildi');
+  // yanlış ve doğru giriş: mevcut giriş değişmedi
+  await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','YANLIS');await p.press('#ntPassword','Enter');
+  await p.waitForSelector('#ntLogin output:not(:empty)');
+  // yanlış girişin yanıtı gelip form yeniden açılana kadar beklenir
+  await p.waitForFunction(()=>document.querySelector('#ntPassword').value===''&&!document.querySelector('#ntLogin form button').disabled);
+  assert.match(await p.locator('#ntLogin output').textContent(),/GİRİŞ YAPILAMADI/);
+  assert.equal(await acilisVar(p),0);
+  await p.fill('#ntPassword','ORNEK-SIFRE-123');await p.press('#ntPassword','Enter');
+  await p.waitForSelector('#ntBar');await p.waitForSelector('.workspace');
+  assert.equal(await acilisVar(p),0,'giriş yapmış kullanıcıya gösterildi');
+  await p.reload({waitUntil:'commit'});await p.waitForSelector('.workspace');
+  assert.equal(await acilisVar(p),0,'giriş yapmış kullanıcıya yenilemede gösterildi');
+  assert.deepEqual(errors,[]);
+  const v=p.video();await c.close();await rename(await v.path(),`${out}/${ad}-acilis.webm`);}
+ // 2. atla: hemen kapanır, ses hiç başlamaz
+ {const {c,p,errors}=await sayfa(width,height);
+  await kare(p).locator('button').first().click();
+  await p.waitForFunction(()=>!document.querySelector('iframe'));
+  assert.equal(await formKilitli(p),false);
+  await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','ORNEK-SIFRE-123');await p.press('#ntPassword','Enter');
+  await p.waitForSelector('.workspace');
+  assert.deepEqual(errors,[]);await c.close();}
+ // 3. sessiz: sesi kapatıp başlat; yine oynar ve biter
+ {const {c,p,errors}=await sayfa(width,height);
+  await kare(p).locator('#mute').click();
+  assert.equal(await kare(p).locator('#mute').textContent(),'SESİ AÇ');
+  assert.equal(await (await ic(p)).evaluate(()=>snd.muted),true);
+  await p.waitForFunction(()=>!document.querySelector('iframe'),null,{timeout:9000});
+  assert.equal(await formKilitli(p),false);
+  assert.deepEqual(errors,[]);await c.close();}
+ // 4. hata: logo ya da ses yüklenemezse açılış kapanır, giriş kullanılır
+ for(const bozuk of ['/acilis/logo.png','/acilis/motor.wav','/acilis/intro.html']){
+  const {c,p}=await sayfa(width,height,{bozuk});
+  if(bozuk.endsWith('intro.html'))await p.evaluate(()=>document.querySelector('iframe')?.dispatchEvent(new Event('error')));
+  await p.waitForFunction(()=>!document.querySelector('iframe'),null,{timeout:9000});
+  assert.equal(await formKilitli(p),false,bozuk+' hatasında form açılmalı');
+  await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','ORNEK-SIFRE-123');await p.press('#ntPassword','Enter');
+  await p.waitForSelector('.workspace');
+  await c.close();}
+ // 5. tarayıcı sesi engellerse: sessiz ve kendiliğinden oynar, ilk dokunuşta ses açılır
+ {const {c,p,errors}=await sayfa(width,height,{b:engelli,dokunmadan:true});
+  assert.deepEqual(await (await ic(p)).evaluate(()=>window.__ilk),{sustu:true,calisiyor:true,sesDurdu:true,dokunuldu:false});
+  assert.equal(await kare(p).locator('#go').isVisible(),false);
+  assert.equal(await kare(p).locator('#mute').textContent(),'SESİ AÇ');
+  await kare(p).locator('canvas').click({position:{x:20,y:20}});
+  await (await ic(p)).waitForFunction(()=>!sustu&&!snd.paused&&!snd.muted&&snd.currentTime>0);
+  assert.equal(await kare(p).locator('#mute').textContent(),'SESİ KAPAT');
+  await p.waitForFunction(()=>!document.querySelector('iframe'),null,{timeout:9000});
+  assert.equal(await formKilitli(p),false);
+  assert.deepEqual(errors,[]);await c.close();}
+ // 6. hareketi azalt ayarı: açılış hiç gösterilmez
+ {const {c,p}=await sayfa(width,height,{azHareket:true});
+  assert.equal(await acilisVar(p),0);assert.equal(await formKilitli(p),false);await c.close();}
+}
+console.log('AÇILIŞ DOĞRULAMASI GEÇTİ');
+}catch(e){tamam=false;console.error('BAŞARISIZ:',e.stack.split('\n').filter(x=>!x.includes('node_modules')).slice(0,6).join('\n').slice(0,700))}
+finally{await acik.close();await engelli.close();server.close()}
+process.exit(tamam?0:1);

@@ -23,6 +23,7 @@ test('dispatch to a waiting driver, exchange messages, settle two loads',async({
   await d.getByRole('button',{name:'SEFERİ PLANLA'}).click();
   await expect(driver.locator('main')).toContainText('SF-1052');
   await page.locator('tr').filter({hasText:'SF-1052'}).getByRole('button',{name:'İNCELE'}).click();
+  await d.locator('[data-trip-tab=chat]').click();
   await d.locator('[name=body]').fill('İKİNCİ KAPIYA YANAŞIN');
   await d.getByText('MESAJ GÖNDER').click();
   await act('chat');
@@ -43,7 +44,7 @@ test('dispatch to a waiting driver, exchange messages, settle two loads',async({
     await act('finish');
     if(code==='SP-2007')await expect(driver.locator('h1')).toHaveText('YOLDA');
   }
-  await expect(d.locator('.detail-top')).toContainText('TESLİM EDİLDİ');
+  await expect(d.locator('.tc-steps [aria-current=step]')).toHaveText('TESLİM EDİLDİ');
   await expect(d.locator('.field-panel img')).toHaveCount(2);
   await expect(driver.locator('h1')).toHaveText('TESLİM EDİLDİ');
   await driver.reload();await expect(driver.locator('h1')).toHaveText('TESLİM EDİLDİ');

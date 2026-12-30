@@ -14,8 +14,8 @@ for (const width of [390,1600]) {
     await page.locator('.map-callout').click();
     await expect(page.getByRole('dialog')).toContainText('SF-1050');
     await page.keyboard.press('Escape');
-    await page.locator('[data-action="new-order"]').hover();
-    await expect(page.locator('[data-action="new-order"]')).toHaveCSS('animation-name','sweep');
+    await page.locator('[data-action="new-trip"]').hover();
+    await expect(page.locator('[data-action="new-trip"]')).toHaveCSS('animation-name','sweep');
     if(width===390) await page.locator('[data-action="navigation"]').click();
     await page.getByRole('navigation',{name:'ANA BÖLÜMLER'}).getByRole('link',{name:'SÜRÜCÜLER'}).click();
     await expect(page.locator('main')).toHaveCSS('animation-name','arrive');

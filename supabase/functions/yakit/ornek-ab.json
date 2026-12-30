@@ -1,0 +1,42 @@
+{
+"bulletin_week": "2026-12-21",
+"license": "CC BY 4.0",
+"countries": [
+{
+"country_code": "AT",
+"country_name": "Austria",
+"date": "2026-12-21",
+"diesel_eur_l": 1.893
+},
+{
+"country_code": "BG",
+"country_name": "Bulgaria",
+"date": "2026-12-21",
+"diesel_eur_l": 1.668
+},
+{
+"country_code": "DE",
+"country_name": "Germany",
+"date": "2026-12-21",
+"diesel_eur_l": 2.078
+},
+{
+"country_code": "GR",
+"country_name": "Greece",
+"date": "2026-12-21",
+"diesel_eur_l": 1.798
+},
+{
+"country_code": "CH",
+"country_name": "Switzerland",
+"date": "2026-11-01",
+"diesel_eur_l": 2.522
+},
+{
+"country_code": "UA",
+"country_name": "Ukraine",
+"date": "2026-11-01",
+"diesel_eur_l": 2.036
+}
+]
+}
