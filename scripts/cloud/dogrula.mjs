@@ -153,19 +153,24 @@ for(const width of [390,1440]){
  const kaydedildi=()=>p.waitForFunction(()=>document.querySelector('#ntBar span').textContent==='BULUTA KAYDEDİLDİ');
 
  await p.goto(base,{waitUntil:'commit'});
- // ana adreste tanıtım sitesi açılır; giriş paneli sitenin içinden açılır ve kapatılabilir
- await p.waitForSelector('#ntSite nav .logo');
- assert.equal(await p.locator('#ntPassword').isVisible(),false,'giriş paneli kendiliğinden açılmamalı');
- assert.match(await p.locator('#ntSite #fiyat').textContent(),/2\.500|25\.000|12\.500|1 Aylık/);
- assert.ok(await p.evaluate(()=>{const g=document.querySelector('#ntSite').shadowRoot.querySelector('.govde');return g.scrollWidth<=g.clientWidth}),'tanıtım sitesi yana taşıyor');
+ // ana adreste tanıtım sayfası açılır; GİRİŞ YAP mevcut giriş ekranına götürür, geri dönülebilir, döngü olmaz
+ await p.waitForURL(/tanitim\.html$/);
+ await p.waitForSelector('header .login');
+ assert.match(await p.locator('h1').first().textContent(),/FİLONUZ/);
+ assert.equal(await p.locator('footer .tab').count(),6,'6 tanıtım sahnesi');
+ assert.equal(await p.locator('#ekranlar .list button').count(),8,'8 örnek ekran');
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'tanıtım sayfası yana taşıyor');
+ assert.ok(await p.evaluate(()=>{const m=document.querySelector('.art.on img');return m.complete&&m.naturalWidth>1000}),'ilk sahne görseli yüklenmedi');
+ await p.waitForTimeout(900);
  await p.screenshot({path:`${out}/site-${width}.png`});
- await p.locator('#ntSite nav [data-giris]').click();
+ await p.locator('header .login').click();
  await p.waitForSelector('#ntPassword');
- await p.waitForTimeout(500);
- await p.screenshot({path:`${out}/site-giris-${width}.png`});
- await p.keyboard.press('Escape');
- await p.waitForSelector('#ntPassword',{state:'hidden'});
- await p.locator('#ntSite header [data-giris]').click();
+ assert.equal(new URL(p.url()).search,'','giriş adresi temiz kalmalı');
+ await p.reload({waitUntil:'commit'});await p.waitForSelector('#ntPassword');
+ await p.click('#ntLogin .ntDon');
+ await p.waitForSelector('header .login');
+ await p.goto(base,{waitUntil:'commit'});await p.waitForURL(/tanitim\.html$/);
+ await p.locator('.last a[href="./?giris"]').click();
  await p.waitForSelector('#ntPassword');
  await p.evaluate(()=>document.fonts.ready);
  await p.screenshot({path:`${out}/giris-${width}.png`});
@@ -187,6 +192,12 @@ for(const width of [390,1440]){
  // yönetici girer (büyük harf ve boşluk düzeltilir)
  await giris(width===390?' ARAS ':'aras',width===390?'AYŞE'.replace('Ş','s'):'ayse');
  await p.waitForSelector('#ntBar');await p.waitForSelector('.workspace');
+ // oturumu açık kullanıcı ana adreste ve tanıtım sayfasındaki GİRİŞ YAP ile doğrudan programa girer
+ await p.goto(base,{waitUntil:'commit'});await p.waitForSelector('.workspace');
+ assert.doesNotMatch(p.url(),/tanitim/);
+ await p.goto(base+'/tanitim.html');await p.locator('header .login').click();
+ await p.waitForSelector('#ntBar');await p.waitForSelector('.workspace');
+ assert.equal(await p.locator('#ntPassword').count(),0,'oturumu açık kullanıcıya giriş ekranı gösterilmemeli');
  assert.match(await p.textContent('#ntBar b'),/ARAS NAKLİYAT · AYŞE ARAS/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'ana ekran taşıyor');
  const once=yazmalar.length;

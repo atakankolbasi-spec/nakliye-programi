@@ -43,7 +43,8 @@ async function sayfa(width,height,{video=false,azHareket=false,bozuk=null,b=acik
  // Deneme aracının sayfa içi komutları tarayıcıya "kullanıcı dokundu" dedirtir. Ses engelini gerçekçi sınamak için
  // ilk durum sayfanın kendi içinden kaydedilir ve o ana kadar araç komutu çalıştırılmaz.
  if(dokunmadan)await p.addInitScript(()=>{if(location.pathname.endsWith('intro.html'))setTimeout(()=>{window.__ilk={sustu,calisiyor:running&&!done,sesDurdu:snd.paused,dokunuldu:navigator.userActivation.hasBeenActive}},1500)});
- await p.goto(base,{waitUntil:'commit'});
+ // giriş ekranına tanıtım sayfasındaki GİRİŞ YAP bağlantısının adresiyle gelinir
+ await p.goto(base+'/?giris',{waitUntil:'commit'});
  if(dokunmadan)await p.waitForTimeout(2200);
  await p.waitForSelector('#ntPassword',{state:'attached'});
  return {c,p,errors};
@@ -74,8 +75,7 @@ for(const [width,height] of [[390,844],[1440,900]]){
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#ntLogin').scrollWidth<=innerWidth),'giriş ekranı taşıyor');
   assert.ok(await p.evaluate(()=>{const i=document.querySelector('#ntLogin img');return i.complete&&i.naturalWidth===1254}),'logo yüklenmedi');
   // yenileme: aynı oturumda tekrar gösterilmez
-  // açılış oynamadığında tanıtım sitesi görünür; giriş paneli siteden açılır
-  await p.reload({waitUntil:'commit'});await p.locator('#ntSite nav [data-giris]').click();await p.waitForSelector('#ntPassword');
+  await p.reload({waitUntil:'commit'});await p.waitForSelector('#ntPassword');
   assert.equal(await acilisVar(p),0,'yenilemede tekrar gösterildi');
   // yanlış ve doğru giriş: mevcut giriş değişmedi
   await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','YANLIS');await p.press('#ntPassword','Enter');

@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+  // Oturumu açık olan doğrudan programa girer. Diğer ziyaretçiler tanıtım sayfasını görür; GİRİŞ YAP ile buraya ?giris ile gelinir.
+  try{var o=sessionStorage;if(/[?&]giris(=|&|$)/.test(location.search)){o.setItem('nt.giris','1');history.replaceState(null,'',location.pathname+location.hash)}
+  if(!o.getItem('nt.private.session.1')&&!o.getItem('nt.giris'))location.replace('./tanitim.html')}catch(e){}
+  </script>
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0c0e10">
   <meta name="description" content="Nakliye ve filo yönetimi — örnek verili çalışma alanı.">

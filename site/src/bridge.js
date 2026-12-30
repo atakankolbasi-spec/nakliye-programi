@@ -30,24 +30,23 @@ style.textContent=`
 #ntLogin :focus-visible{outline:3px solid #ffe0a1;outline-offset:3px}
 #ntLogin button:disabled{opacity:.7;cursor:wait}
 #ntLogin output:empty{display:none}
-#ntLogin.site{display:block;padding:0;overflow:hidden;background:#070708}
-#ntLogin.site .ntPanel{position:fixed;inset:0 0 0 auto;z-index:5;width:min(100vw,480px);box-sizing:border-box;display:grid;align-content:center;justify-items:center;gap:8px;padding:64px 28px 28px;overflow:auto;background:radial-gradient(ellipse at 50% 30%,#1b1307,#050505 72%);border-left:1px solid #775934;box-shadow:-40px 0 120px #000c;transform:translateX(105%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
-#ntLogin.site.acik .ntPanel{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-#ntLogin.site .ntPerde{position:fixed;inset:0;z-index:4;background:#000a;backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .35s}
-#ntLogin.site.acik .ntPerde{opacity:1;pointer-events:auto}
-#ntLogin.site .ntKapat{position:absolute;top:16px;left:18px;width:auto;background:none;border:1px solid #775934;border-radius:99px;color:#ffe3a6;font-size:13px;letter-spacing:1.3px;padding:9px 16px}
-#ntLogin.site .ntPanel img{width:min(30dvh,62vw,280px)}
-#ntLogin.site .ntPanel form{width:min(100%,400px)}
-@media(prefers-reduced-motion:reduce){#ntLogin.site .ntPanel,#ntLogin.site .ntPerde{transition:none}}
-#ntBar{position:relative;z-index:21;background:#08080a;border-bottom:1px solid #2a2620;padding:7px 38px;display:flex;align-items:center;justify-content:flex-end;gap:6px 16px;flex-wrap:wrap;font:800 12px/1.5 Manrope,Arial,sans-serif;letter-spacing:1px}
-#ntBar b{color:#f4f1ea;font-weight:800;letter-spacing:1.4px;white-space:nowrap}
-#ntBar i{font-style:normal;color:#a8a195;font-size:11px;white-space:nowrap;padding:3px 12px;border:1px solid #2a2620;border-radius:99px;background:#121214;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#ntLogin .ntDon{position:fixed;top:16px;left:18px;color:#ffe3a6;font-size:12px;letter-spacing:1.3px;text-decoration:none;border:1px solid #775934;border-radius:99px;padding:8px 15px;background:#0008}
+#ntLogin .ntDon:hover{border-color:#ffe3a6}
+#ntBar{position:relative;z-index:21;background:linear-gradient(100deg,#060607,#15110a 50%,#060607);border-bottom:1px solid #4a3d24;padding:9px 38px;display:flex;align-items:center;justify-content:flex-end;gap:6px 14px;flex-wrap:wrap;font:800 12px/1.5 Manrope,Arial,sans-serif;letter-spacing:.8px}
+#ntBar b{color:#f4f1ea;font-size:13px;font-weight:800;letter-spacing:1.4px;white-space:nowrap}
+#ntBar i{font-style:normal;color:#f8dfae;font-size:11.5px;letter-spacing:.5px;white-space:nowrap;padding:4px 12px;border:1px solid #775934;box-shadow:inset 0 0 14px #e9b86a14;border-radius:99px;background:#121214;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #ntBar i:empty{display:none}
 #ntBar a,#ntBar button{color:#cfc6b4;background:none;border:0;cursor:pointer;font:inherit;letter-spacing:inherit;min-height:0;padding:5px 2px;text-decoration:none;transition:color .2s;white-space:nowrap}
-#ntBar a:hover,#ntBar button:hover{color:#f8dfae}
+#ntBar a,#ntBar button:not([data-cikis]){position:relative}
+#ntBar a:after,#ntBar button:not([data-cikis]):after{content:"";position:absolute;left:2px;right:2px;bottom:0;height:2px;background:#ffda93;box-shadow:0 0 10px #ffac4e;transform:scaleX(0);transform-origin:left;transition:transform .3s}
+#ntBar a:hover:after,#ntBar button:not([data-cikis]):hover:after{transform:scaleX(1)}
+#ntBar a:hover,#ntBar button:hover{color:#ffe3a5}
+#ntBar [data-cikis]:hover{background:linear-gradient(110deg,#ffe4ad,#eab465);color:#1d1306;border-color:#ffe4ad}
 #ntBar [data-cikis]{border:1px solid #4a3d24;border-radius:99px;padding:4px 14px;color:#f8dfae;order:5}
-#ntBar span{margin-right:auto;color:#7fe0b0;font-size:11px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-#ntBar span:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;flex:none}
+#ntBar span{margin-right:auto;color:#7fe0b0;font-size:12px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#ntBar span:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;flex:none;animation:ntNabiz 1.8s infinite}
+@keyframes ntNabiz{0%{box-shadow:0 0 0 0 #7fe0b099}70%{box-shadow:0 0 0 8px #7fe0b000}100%{box-shadow:0 0 0 0 #7fe0b000}}
+@media(prefers-reduced-motion:reduce){#ntBar span:before{animation:none}#ntBar a:after,#ntBar button:after{transition:none}}
 #ntBar.busy{position:sticky;top:0;z-index:99999}
 #ntBar.busy span{color:#ffd7a6}
 body:has(.rail) #ntBar{margin-left:85px}
@@ -91,28 +90,12 @@ function gate(){
  <button type="submit">GİRİŞ YAP　→</button><output role="status"></output></form>`;
  document.body.replaceChildren(box);
  acilis(box);
- // Ana adreste tanıtım sitesi görünür; giriş, sitenin içinden açılan panelde yapılır.
- let panelAc=()=>{};
+ // Ana adreste girişten tanıtım sayfasına dönülebilir.
  if(document.querySelector('script[src$="src/app.js"]')){
-   const panel=document.createElement('div'),perde=document.createElement('div'),kapat=document.createElement('button');
-   panel.className='ntPanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','PROGRAM GİRİŞİ');
-   perde.className='ntPerde';
-   kapat.className='ntKapat';kapat.type='button';kapat.textContent='← SİTEYE DÖN';
-   panel.append(...box.children,kapat);
-   let donus;
-   const kapa=()=>{box.classList.remove('acik');panel.inert=true;donus?.focus?.()};
-   panelAc=kaynak=>{donus=kaynak;panel.inert=false;box.classList.add('acik');const f=box.querySelector('#ntFirm');(f.value?box.querySelector('#ntUser'):f).focus({preventScroll:true})};
-   perde.onclick=kapat.onclick=kapa;
-   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('acik'))kapa()});
-   panel.inert=true;
-   const acilisOynadi=!!document.querySelector('iframe[title^="TRUCK OPERATION"]');
-   // Site açılamazsa giriş paneli doğrudan görünür.
-   import('../vitrin/vitrin.js').then(m=>{m.vitrin(box,panelAc);box.classList.add('site');box.append(perde,panel);panel.hidden=false;
-     let bilinen='';try{bilinen=localStorage.getItem('nt.firma')||''}catch{}
-     // Açılış oynadıysa ardından giriş paneli gelir; tanınan kullanıcıda da panel açık başlar.
-     if(bilinen||location.hash==='#giris'||acilisOynadi)panelAc();
-   }).catch(()=>{kapat.remove();box.append(...panel.children);panel.remove()});
-   panel.hidden=true;box.append(panel);
+   const don=document.createElement('a');
+   don.className='ntDon';don.href='./tanitim.html';don.textContent='← TANITIM SAYFASI';
+   don.onclick=()=>{try{sessionStorage.removeItem('nt.giris')}catch{}};
+   box.append(don);
  }
  const firm=box.querySelector('#ntFirm'),user=box.querySelector('#ntUser'),field=box.querySelector('#ntPassword'),message=box.querySelector('output');
  box.querySelector('form').onsubmit=async e=>{
