@@ -30,15 +30,30 @@ style.textContent=`
 #ntLogin :focus-visible{outline:3px solid #ffe0a1;outline-offset:3px}
 #ntLogin button:disabled{opacity:.7;cursor:wait}
 #ntLogin output:empty{display:none}
-#ntBar{position:relative;z-index:21;background:#141618;border-bottom:1px solid #775934;padding:9px 3vw 9px max(4vw,95px);display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;font:800 14px/1.5 Manrope,Arial,sans-serif}
-#ntBar i{font-style:normal;color:#cdbb97;font-size:13px;margin-right:auto;white-space:nowrap}
-#ntBar a,#ntBar button{color:#ffe1a3;background:none;border:0;cursor:pointer;font:inherit;min-height:0;padding:4px;text-decoration:none}
-#ntBar span{margin-right:auto;color:#70e7cf}
-#ntSure{margin:0;padding:9px 4vw;background:#3a2408;color:#ffd9a0;border-bottom:1px solid #9e6a2a;font:800 14px/1.4 Manrope,Arial,sans-serif;text-align:center}
-@media print{#ntSure{display:none}}
+#ntLogin.site{display:block;padding:0;overflow:hidden;background:#070708}
+#ntLogin.site .ntPanel{position:fixed;inset:0 0 0 auto;z-index:5;width:min(100vw,480px);box-sizing:border-box;display:grid;align-content:center;justify-items:center;gap:8px;padding:64px 28px 28px;overflow:auto;background:radial-gradient(ellipse at 50% 30%,#1b1307,#050505 72%);border-left:1px solid #775934;box-shadow:-40px 0 120px #000c;transform:translateX(105%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
+#ntLogin.site.acik .ntPanel{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#ntLogin.site .ntPerde{position:fixed;inset:0;z-index:4;background:#000a;backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .35s}
+#ntLogin.site.acik .ntPerde{opacity:1;pointer-events:auto}
+#ntLogin.site .ntKapat{position:absolute;top:16px;left:18px;width:auto;background:none;border:1px solid #775934;border-radius:99px;color:#ffe3a6;font-size:13px;letter-spacing:1.3px;padding:9px 16px}
+#ntLogin.site .ntPanel img{width:min(30dvh,62vw,280px)}
+#ntLogin.site .ntPanel form{width:min(100%,400px)}
+@media(prefers-reduced-motion:reduce){#ntLogin.site .ntPanel,#ntLogin.site .ntPerde{transition:none}}
+#ntBar{position:relative;z-index:21;background:#08080a;border-bottom:1px solid #2a2620;padding:7px 38px;display:flex;align-items:center;justify-content:flex-end;gap:6px 16px;flex-wrap:wrap;font:800 12px/1.5 Manrope,Arial,sans-serif;letter-spacing:1px}
+#ntBar b{color:#f4f1ea;font-weight:800;letter-spacing:1.4px;white-space:nowrap}
+#ntBar i{font-style:normal;color:#a8a195;font-size:11px;white-space:nowrap;padding:3px 12px;border:1px solid #2a2620;border-radius:99px;background:#121214;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#ntBar i:empty{display:none}
+#ntBar a,#ntBar button{color:#cfc6b4;background:none;border:0;cursor:pointer;font:inherit;letter-spacing:inherit;min-height:0;padding:5px 2px;text-decoration:none;transition:color .2s;white-space:nowrap}
+#ntBar a:hover,#ntBar button:hover{color:#f8dfae}
+#ntBar [data-cikis]{border:1px solid #4a3d24;border-radius:99px;padding:4px 14px;color:#f8dfae;order:5}
+#ntBar span{margin-right:auto;color:#7fe0b0;font-size:11px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#ntBar span:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;flex:none}
 #ntBar.busy{position:sticky;top:0;z-index:99999}
 #ntBar.busy span{color:#ffd7a6}
-@media(max-width:760px){#ntBar{padding:8px 14px;gap:6px 12px;justify-content:flex-start}}
+body:has(.rail) #ntBar{margin-left:85px}
+@media(min-width:1251px){#ntBar{flex-wrap:nowrap}body:has(.rail) #ntBar{margin-left:220px}}
+@media(max-width:1250px){#ntBar{padding-inline:25px}}
+@media(max-width:700px){#ntBar,body:has(.rail) #ntBar{margin-left:0;padding:8px 14px;gap:6px 12px;justify-content:flex-start;font-size:11px}#ntBar span{margin-right:0}#ntBar i{flex-basis:100%;order:1;text-align:center}#ntBar a,#ntBar button{order:2}}
 @media print{#ntBar{display:none}}`;
 document.head.append(style);
 async function grant(type,payload){
@@ -76,10 +91,33 @@ function gate(){
  <button type="submit">GİRİŞ YAP　→</button><output role="status"></output></form>`;
  document.body.replaceChildren(box);
  acilis(box);
+ // Ana adreste tanıtım sitesi görünür; giriş, sitenin içinden açılan panelde yapılır.
+ let panelAc=()=>{};
+ if(document.querySelector('script[src$="src/app.js"]')){
+   const panel=document.createElement('div'),perde=document.createElement('div'),kapat=document.createElement('button');
+   panel.className='ntPanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','PROGRAM GİRİŞİ');
+   perde.className='ntPerde';
+   kapat.className='ntKapat';kapat.type='button';kapat.textContent='← SİTEYE DÖN';
+   panel.append(...box.children,kapat);
+   let donus;
+   const kapa=()=>{box.classList.remove('acik');panel.inert=true;donus?.focus?.()};
+   panelAc=kaynak=>{donus=kaynak;panel.inert=false;box.classList.add('acik');const f=box.querySelector('#ntFirm');(f.value?box.querySelector('#ntUser'):f).focus({preventScroll:true})};
+   perde.onclick=kapat.onclick=kapa;
+   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('acik'))kapa()});
+   panel.inert=true;
+   const acilisOynadi=!!document.querySelector('iframe[title^="TRUCK OPERATION"]');
+   // Site açılamazsa giriş paneli doğrudan görünür.
+   import('../vitrin/vitrin.js').then(m=>{m.vitrin(box,panelAc);box.classList.add('site');box.append(perde,panel);panel.hidden=false;
+     let bilinen='';try{bilinen=localStorage.getItem('nt.firma')||''}catch{}
+     // Açılış oynadıysa ardından giriş paneli gelir; tanınan kullanıcıda da panel açık başlar.
+     if(bilinen||location.hash==='#giris'||acilisOynadi)panelAc();
+   }).catch(()=>{kapat.remove();box.append(...panel.children);panel.remove()});
+   panel.hidden=true;box.append(panel);
+ }
  const firm=box.querySelector('#ntFirm'),user=box.querySelector('#ntUser'),field=box.querySelector('#ntPassword'),message=box.querySelector('output');
  box.querySelector('form').onsubmit=async e=>{
    e.preventDefault();
-   const button=box.querySelector('button');
+   const button=box.querySelector('form button');
    button.disabled=true;
    message.textContent='BAĞLANIYOR…';
    try{
@@ -181,6 +219,7 @@ addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 const main='nakliye.preview.v1';
 // Menü yalnızca yetkili ekranları gösterir. Asıl koruma sunucudadır; bu yalnızca görünümü sadeleştirir.
 globalThis.ntYetki={rol:space.uye.rol,ekranlar:space.uye.ekranlar??[]};
+globalThis.ntAd=space.uye.ad_soyad;
 // Müşteri izleme bağlantısı: seferlerde kayıt girebilen kullanıcı üretir ve kapatır.
 if(space.yazilan.includes('ana/trips'))globalThis.ntIzleme={
  olustur:async sefer=>izleAdres(location.href,await rpc('izleme_olustur',{p_sefer:sefer})),

@@ -1,0 +1,26 @@
+/* Üst bölüm: marka, firma şeridi ve durum satırı. En son yüklenir. */
+.brandmark{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 12px;height:auto;width:100%;text-decoration:none}
+.brandmark img{width:46px;height:auto;mix-blend-mode:screen;filter:drop-shadow(0 4px 10px #000)}
+.brandmark b{display:none;font:800 15px/1.15 Manrope,Arial,sans-serif;letter-spacing:3.2px;color:#f4f1ea;text-align:center;white-space:nowrap}
+.brandmark b em,.wordmark em{font-style:normal;color:var(--gold,#e9b86a)}
+.topbar .wordmark{display:flex;align-items:center;gap:14px;font:800 15px/1.2 Manrope,Arial,sans-serif;letter-spacing:3.4px;color:#f4f1ea}
+.topbar .wordmark span{display:inline-flex;align-items:center;gap:6px;margin:0;padding:5px 12px;border:1px solid #4a3d24;border-radius:99px;background:#e9b86a0f;color:#f8dfae;font-size:11px;font-weight:800;letter-spacing:1.6px;line-height:1.4}
+.topbar{height:60px;background:linear-gradient(180deg,#121214,#0c0c0e);border-bottom:1px solid #2a2620;border-image:none}
+.top-tools select{border-radius:10px}
+.profile.top-profile{width:38px;height:38px;border-radius:50%;place-items:center;font-size:13px;letter-spacing:.5px;color:#1a1408;background:linear-gradient(180deg,#f8dfae,#e9b86a);box-shadow:0 0 0 1px #4a3d24,0 6px 18px #0009}
+.demo-notice{display:flex;align-items:center;gap:10px;padding:5px 38px;background:#0c0c0e;border:0;border-bottom:1px solid #1f1c17;font-size:11px;letter-spacing:1.2px;line-height:1.6;color:#8f887b}
+.demo-notice strong{color:#1a1408;background:#e9b86a;border-radius:99px;padding:1px 10px;font-size:10px;letter-spacing:1.4px;flex:none}
+.demo-notice span{flex:1 1 auto;color:#8f887b}
+@media(min-width:1251px){
+ .brandmark{padding:18px 10px 16px;border-bottom:1px solid #2a2620}
+ .brandmark img{width:74px}
+ .brandmark b{display:block}
+ .brandmark small{display:none!important}
+}
+@media(max-width:1250px){.demo-notice{padding-inline:25px}}
+@media(max-width:700px){
+ .topbar{height:auto}
+ .topbar .wordmark{font-size:13px;letter-spacing:2.4px;gap:8px;flex-wrap:wrap}
+ .topbar .wordmark span{font-size:10px;padding:3px 9px}
+ .demo-notice{padding:6px 16px;flex-wrap:wrap;gap:4px 8px}
+}

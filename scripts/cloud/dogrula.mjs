@@ -153,6 +153,19 @@ for(const width of [390,1440]){
  const kaydedildi=()=>p.waitForFunction(()=>document.querySelector('#ntBar span').textContent==='BULUTA KAYDEDİLDİ');
 
  await p.goto(base,{waitUntil:'commit'});
+ // ana adreste tanıtım sitesi açılır; giriş paneli sitenin içinden açılır ve kapatılabilir
+ await p.waitForSelector('#ntSite nav .logo');
+ assert.equal(await p.locator('#ntPassword').isVisible(),false,'giriş paneli kendiliğinden açılmamalı');
+ assert.match(await p.locator('#ntSite #fiyat').textContent(),/2\.500|25\.000|12\.500|1 Aylık/);
+ assert.ok(await p.evaluate(()=>{const g=document.querySelector('#ntSite').shadowRoot.querySelector('.govde');return g.scrollWidth<=g.clientWidth}),'tanıtım sitesi yana taşıyor');
+ await p.screenshot({path:`${out}/site-${width}.png`});
+ await p.locator('#ntSite nav [data-giris]').click();
+ await p.waitForSelector('#ntPassword');
+ await p.waitForTimeout(500);
+ await p.screenshot({path:`${out}/site-giris-${width}.png`});
+ await p.keyboard.press('Escape');
+ await p.waitForSelector('#ntPassword',{state:'hidden'});
+ await p.locator('#ntSite header [data-giris]').click();
  await p.waitForSelector('#ntPassword');
  await p.evaluate(()=>document.fonts.ready);
  await p.screenshot({path:`${out}/giris-${width}.png`});

@@ -74,11 +74,15 @@ for(const [width,height] of [[390,844],[1440,900]]){
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#ntLogin').scrollWidth<=innerWidth),'giriş ekranı taşıyor');
   assert.ok(await p.evaluate(()=>{const i=document.querySelector('#ntLogin img');return i.complete&&i.naturalWidth===1254}),'logo yüklenmedi');
   // yenileme: aynı oturumda tekrar gösterilmez
-  await p.reload({waitUntil:'commit'});await p.waitForSelector('#ntPassword');
+  // açılış oynamadığında tanıtım sitesi görünür; giriş paneli siteden açılır
+  await p.reload({waitUntil:'commit'});await p.locator('#ntSite nav [data-giris]').click();await p.waitForSelector('#ntPassword');
   assert.equal(await acilisVar(p),0,'yenilemede tekrar gösterildi');
   // yanlış ve doğru giriş: mevcut giriş değişmedi
   await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','YANLIS');await p.press('#ntPassword','Enter');
   await p.waitForSelector('#ntLogin output:not(:empty)');
+  // yanlış girişin yanıtı gelip form yeniden açılana kadar beklenir
+  await p.waitForFunction(()=>document.querySelector('#ntPassword').value===''&&!document.querySelector('#ntLogin form button').disabled);
+  assert.match(await p.locator('#ntLogin output').textContent(),/GİRİŞ YAPILAMADI/);
   assert.equal(await acilisVar(p),0);
   await p.fill('#ntPassword','ORNEK-SIFRE-123');await p.press('#ntPassword','Enter');
   await p.waitForSelector('#ntBar');await p.waitForSelector('.workspace');
