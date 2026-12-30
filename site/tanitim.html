@@ -29,6 +29,7 @@ footer{gap:12px}.tab{min-width:0;gap:10px}.tab img{width:clamp(44px,4.8vw,88px);
 @media(max-width:920px){.flow14{grid-template-columns:1fr;gap:24px}.list button{padding:10px}.links a{font-size:10px}.brand{font-size:13px}.brand .emblem{width:48px}body>header{padding-inline:4vw}.login{padding:10px 14px;gap:10px}}
 @media(max-width:740px){body{--bar14:100px}html{scroll-padding-top:100px}body>header{padding:7px var(--edge) 0}.links{gap:4px}.links a{font-size:clamp(8px,2.3vw,11px)}.brand{font-size:12px}.brand .emblem{width:46px}footer{display:grid;grid-template-columns:repeat(3,1fr) 62px;grid-template-rows:1fr 1fr;height:100px;gap:1px 7px}footer .tools{grid-column:4;grid-row:1/3;gap:4px}.tab span{font-size:9px}.tab strong{font-size:8px;margin-bottom:3px}.tab i{top:0}.hero .jump{margin-top:9px;font-size:9px}.hero{padding-bottom:56vw}.art{bottom:153px}.art:nth-child(2){bottom:178px}.art:nth-child(3){bottom:151px}.art:nth-child(n+4){width:217%;right:-45%;bottom:156px}.art:nth-child(5) .phone14{left:59%}.art:nth-child(6){width:232%;right:-48%}.flow14 .steps14{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.steps14 button{font-size:10px;gap:7px;padding:14px 0}.steps14 button b{font-size:10px}.steps14 button[aria-pressed=true]:after{display:none}.example14 p{min-height:52px}.values14 div{font-size:11px}.example14 .cta{font-size:11px}.screen.mobile14{aspect-ratio:1.15}.flow14 h2{font-size:8.4vw}.list{gap:6px}.list button{font-size:10px;padding:9px}}
 @media(prefers-reduced-motion:reduce){.sheen{display:none}}@media(max-width:740px){.art:nth-child(4){right:-35%;width:205%}.art:nth-child(5) .phone14{max-height:90%;top:4%;left:56%}.flow14{gap:14px}.walk{padding-top:38px}.example14 .values14{margin:14px 0}.example14 .cta{margin-top:12px}.values14 div{padding:12px 0}.hero .jump{color:#ffdc9d;text-shadow:0 1px 4px black}}
+.plans{grid-template-columns:repeat(4,minmax(0,1fr))}.plan h3{white-space:nowrap}@media(max-width:1180px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:740px){.plans{grid-template-columns:1fr}}
 </style>
 <aside class="dock" aria-label="SAYFA MENÜSÜ"><a href="#top" aria-label="BAŞA DÖN"><span class="emblem"><img alt="" src="./tanitim/amblem.webp"></span></a><a href="#ekranlar">EKRANLAR</a><a href="#fiyat">FİYATLAR</a><a href="#sss">SSS</a><a href="./?giris">GİRİŞ ↗</a><i></i></aside><header><a href="#top" class="brand" aria-label="TRUCK OPERATION · BAŞA DÖN"><span class="emblem"><img alt="" src="./tanitim/amblem.webp"><i class="sheen"></i></span><div>TRUCK<br><span class="gold">OPERATION</span></div></a><nav><button class="active">FİLO</button><button>YÜKLEME</button><button>GÜMRÜK</button><button>ROTA</button><button>SÜRÜCÜ</button><button>KÂR</button></nav><div class="links"><a href="#ekranlar">EKRANLAR</a><a href="#ornek">ÖRNEK SEFER</a><a href="#fiyat">FİYATLANDIRMA</a><a href="#sss">SSS</a></div><a class="login" href="./?giris">GİRİŞ YAP <span>↗</span></a></header><main id="top"><div class="scene"><div class="art on"><img alt="" src="./tanitim/sahne-1.webp"><canvas width="1500" height="750"></canvas></div><div class="art"><img alt="" data-src="./tanitim/sahne-2.webp"><canvas width="1500" height="844"></canvas></div><div class="art"><img alt="" data-src="./tanitim/sahne-3.webp"><canvas width="1500" height="500"></canvas></div><div class="art"><img alt="" data-src="./tanitim/sahne-4.webp"><canvas width="1500" height="500"></canvas></div><div class="art"><img alt="" data-src="./tanitim/sahne-5.webp"><canvas width="1500" height="500"></canvas><img class="phone14" alt="ÖRNEK SÜRÜCÜ EKRANI"></div><div class="art"><img alt="" data-src="./tanitim/sahne-6.webp"><canvas width="1500" height="500"></canvas></div></div>
 
@@ -130,10 +131,9 @@ function choose14(n){current14=n;let [label,title,...data]=cases14[n],note=data.
 cases14.forEach(([label],j)=>{let x=document.createElement('button');x.innerHTML='<b>0'+(j+1)+'</b>'+label;x.onclick=()=>choose14(j);q('.steps14').append(x)});q('.example14 button').onclick=()=>choose14((current14+1)%6);choose14(0)
 })()
 </script>
-<section class="block offer" id="fiyat"><div class="shell"><small>TASLAK FİYATLANDIRMA</small><div class="planhead"><h2>FİLONUZA <em>UYGUN PAKET.</em></h2><div class="segment"><button aria-pressed="true">AYLIK</button><button aria-pressed="false">YILLIK · 2 AY HEDİYE</button></div></div>
-<p>ARAÇ VE KULLANICI SAYISINI GİRİN. İHTİYACINIZI KARŞILAYAN EN DÜŞÜK FİYATLI PAKETİ GÖSTERELİM.</p>
-<div class="estimate"><label>ARAÇ SAYISI<input type="number" min="1" max="100000" value="25" inputmode="numeric"></label><label>KULLANICI SAYISI<input type="number" min="1" max="100000" value="6" inputmode="numeric"></label><output aria-live="polite"></output></div>
-<div class="plans"></div><p>FİYATLAR, PAKET SINIRLARI VE YILLIK İNDİRİM ÖRNEKTİR. BU ÖNİZLEMEDE SATIN ALMA VE ÖDEME İŞLEMİ YAPILMAZ.</p>
+<section class="block offer" id="fiyat"><div class="shell"><small>FİYATLANDIRMA</small><div class="planhead"><h2>FİLONUZA <em>UYGUN PAKET.</em></h2></div>
+<p>BÜTÜN PAKETLERDE PROGRAMIN TÜM ÖZELLİKLERİ AÇIKTIR. SİZE UYGUN SÜREYİ SEÇİN.</p>
+<div class="plans"></div><p>FİYATLAR EURO CİNSİNDENDİR. BU SAYFADA SATIN ALMA VE ÖDEME İŞLEMİ YAPILMAZ.</p>
 </div></section>
 <section class="block" id="sss"><div class="shell faq"><div><small>SIK SORULAN SORULAR</small><h2>MERAK<br><em>EDİLENLER.</em></h2></div><div>
 <details open><summary>DIŞARIDAN TUTTUĞUM ARAÇLARI DA TAKİP EDEBİLİR MİYİM?</summary><p>EVET. KENDİ FİLONUZU VE DIŞ TAŞIYICILARI AYRI KARTLARDA TUTABİLİR, TAŞIYICIYA ÖDENECEK TUTARI SEFERLE BİRLİKTE İZLEYEBİLİRSİNİZ.</p></details>
@@ -157,17 +157,12 @@ function view12(j){
 galleryData.forEach(([name],k)=>{let b=document.createElement('button');b.innerHTML='<span>0'+(k+1)+'</span>'+name;b.onclick=()=>view12(k);el('.list').append(b)});
 all('.pager button').forEach((x,j)=>x.onclick=()=>view12(index12+(j?1:-1)));
 el('.screen').onclick=()=>{modal.showModal();view12(index12)};el('dialog button').onclick=()=>modal.close();modal.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.stopPropagation();view12(index12+(e.key==='ArrowLeft'?-1:1))}};view12(0);
-const packages12=[['BAŞLANGIÇ',2490,10,3,'TEK ŞUBE',5,3],['PROFESYONEL',6490,50,15,'5 ŞUBE',30,0],['KURUMSAL',11990,150,50,'20 ŞUBE',100,4]];
-let annual=false;
+const packages12=[['1 AYLIK',50,'/ AY',['TÜM ÖZELLİKLER','1 AY KULLANIM'],3],['6 AYLIK',250,'/ 6 AY',['TÜM ÖZELLİKLER','6 AY KULLANIM','5 AY ÖDE, 6 AY KULLAN'],0],['12 AYLIK',500,'/ 12 AY',['TÜM ÖZELLİKLER','12 AY KULLANIM','10 AY ÖDE, 12 AY KULLAN'],4],['SINIRSIZ KULLANIM',3000,'',['TÜM ÖZELLİKLER','SÜRE SINIRI YOK'],7]];
 function calculate12(){
- let [n,u]=all('.estimate input').map(x=>x.valueAsNumber),ok=[n,u].every(v=>Number.isInteger(v)&&v>=1&&v<=100000);
- let pick=ok?packages12.findIndex(d=>n<=d[2]&&u<=d[3]):-1;
- el('.estimate output').textContent=!ok?'GEÇERLİ SAYILAR GİRİN.':pick<0?'ÖZEL PAKET GEREKİYOR.':'ÖNERİLEN PAKET · '+packages12[pick][0];
- all('.segment button').forEach((x,j)=>x.setAttribute('aria-pressed',!!j===annual));
- el('.plans').innerHTML=packages12.map(([title,fee,trucks,users,branches,gb,idx],k)=>'<article class="plan '+(k===pick?'best':'')+'"><h3>'+title+'</h3><div class="price">'+(fee*(annual?10:1)).toLocaleString('tr-TR')+' ₺ <span>/ '+(annual?'YIL':'AY')+'</span></div><ul>'+[trucks+' ARAÇ',users+' KULLANICI',branches,gb+' GB BELGE ALANI'].map(x=>'<li>'+x+'</li>').join('')+'</ul><a href="#ekranlar" data-idx="'+idx+'">'+galleryData[idx][0]+' ↗</a></article>').join('');
+ el('.plans').innerHTML=packages12.map(([title,fee,per,rows,idx],k)=>'<article class="plan '+(k===2?'best':'')+'"><h3>'+title+'</h3><div class="price">'+fee.toLocaleString('tr-TR')+' € <span>'+per+'</span></div><ul>'+rows.map(x=>'<li>'+x+'</li>').join('')+'</ul><a href="#ekranlar" data-idx="'+idx+'">'+galleryData[idx][0]+' ↗</a></article>').join('');
  all('.plan a').forEach(x=>x.onclick=()=>view12(+x.dataset.idx));
 }
-all('.estimate input').forEach(x=>x.oninput=calculate12);all('.segment button').forEach((x,k)=>x.onclick=()=>{annual=!!k;calculate12()});calculate12();
+calculate12();
 </script>
 <script>(()=>{
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s)),dock=$('.dock'),top13=$('#top'),media=matchMedia('(prefers-reduced-motion: reduce)'),screen13=$('.screen'),gallery13=$('.gallery>div:last-child'),blocks=$$('.block'),group=()=>$$('.block> .shell>small,.block> .shell>h2,.list,.caption,.planhead,.estimate,.plans article,.faq details,.faq>div:first-child,.last>*');
