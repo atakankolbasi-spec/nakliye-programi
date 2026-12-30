@@ -1,6 +1,7 @@
 import {isoToday,upper,setStatus,setDelivery,deliveryStatus} from './domain.js';
 import {addExpense} from './records.js';
 
+const gorsel=v=>typeof v==='string'&&v.length<=850000&&/^data:image\/(jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(v);
 export function companyKey(company){
   if(company==='demo-a')return 'nakliye.preview.v1';
   if(company==='demo-b')return 'nakliye.preview.v1.demo-b';
@@ -67,8 +68,10 @@ export function dispatch(data,driverId,tripId,action,value,now=Date.now()){
     field.arrival=null;text=order.code+' · TESLİM EDİLDİ';
     if(open.length===1){setStatus(next,t.id,'TESLİM EDİLDİ');field.finished=now;}
   }else if(action==='expense'&&phase!=='done'){
+    const receipt=value.receipt||undefined;
+    if(receipt!==undefined&&!gorsel(receipt))throw Error('GEÇERSİZ GÖRSEL.');
     addExpense(next,{tripId:t.id,driverId,category:value.category,amount:Number(value.amount),
-      currency:value.currency,date:isoToday(),rates:{...t.rates},notes:'SÜRÜCÜ · '+t.code});
+      currency:value.currency,date:isoToday(),rates:{...t.rates},notes:'SÜRÜCÜ · '+t.code,pending:true,...(receipt?{receipt}:{})});
     text=value.category+' · SÜRÜCÜ GİDERİ';
   }else throw Error('BU İŞLEM SEFER DURUMUNA UYGUN DEĞİL.');
   const event={at:new Date(now).toISOString(),text:t.code+' · '+text};

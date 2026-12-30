@@ -63,6 +63,7 @@ for(const width of [390,1600]){
   await page.setViewportSize({width,height:900});
   await page.goto('/#trips');
   await page.click('[data-detail-trip=t3]');
+  await page.click('[data-trip-tab=docs]');
   await page.click('[data-ac-open=files]');
   await expect(page.locator('#file-order')).toHaveValue('o4');
   const upload=async files=>{

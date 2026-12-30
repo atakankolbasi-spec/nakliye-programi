@@ -1,0 +1,64 @@
+/* KALAN EKRANLAR · PARA KUTULARI, İŞ TAKİBİ, SEFER KARTI, AYARLAR, TELEFON BAŞLIĞI */
+/* PARA KUTULARI: GELİR YEŞİL, GİDER TURUNCU, KÂR ALTIN */
+.finance-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.finance-metrics::before,.finance-metrics::after{display:none!important}
+.finance-metrics .metric{position:relative;border:1px solid #4d3f2a!important;border-radius:18px;padding:18px 20px 18px 24px!important;background:linear-gradient(150deg,#1f1a13,#101012);overflow:hidden;min-width:0;transition:transform .18s,border-color .18s}
+.finance-metrics .metric::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:#8fe3bd}
+.finance-metrics .metric:nth-child(2)::before{background:#ffb489}
+.finance-metrics .metric:nth-child(3)::before{background:linear-gradient(#ffe7b1,#e8aa59)}
+.finance-metrics .metric:nth-child(1) strong{color:#b9f0d6!important}
+.finance-metrics .metric:nth-child(2) strong{color:#ffd0b5!important}
+.finance-metrics .metric:hover{transform:translateY(-2px);border-color:#9e8051!important}
+.integration-note{border-radius:16px!important}
+/* İŞ TAKİBİ */
+.ac-metrics button{position:relative;border-radius:18px!important;overflow:hidden;transition:transform .18s,border-color .18s}
+.ac-metrics button::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:#ff9d7e}
+.ac-metrics button:nth-child(2)::before{background:linear-gradient(#ffe7b1,#e8aa59)}
+.ac-metrics button:nth-child(3)::before{background:#a9c8ff}
+.ac-metrics button:nth-child(4)::before{background:#8f887b}
+.ac-metrics button:nth-child(1):not([aria-pressed=true]) strong{color:#ffb39c}
+.ac-metrics button:nth-child(3):not([aria-pressed=true]) strong{color:#c6dbff}
+.ac-metrics button:hover{transform:translateY(-2px)}
+.ac-rows article{position:relative;overflow:hidden;transition:border-color .18s,background .18s,transform .18s}
+.ac-rows article:hover{border-color:#9e8051;transform:translateX(3px)}
+.ac-rows article:has(.ac-red){border-left:4px solid #c8644a}
+details.cash{border-radius:16px!important}
+/* SEFER KARTI */
+.tc-steps{gap:0!important;margin:6px 0 16px!important}
+.tc-steps li{position:relative;border-top:0!important;padding-top:26px!important;text-align:center}
+.tc-steps li::before{content:'';position:absolute;top:8px;left:0;right:0;height:4px;background:#3a3530}
+.tc-steps li:first-child::before{left:50%}.tc-steps li:last-child::before{right:50%}
+.tc-steps li.done::before{background:#b08a4c}
+.tc-steps li.now::before{background:linear-gradient(90deg,#b08a4c 50%,#3a3530 50%)}
+.tc-steps li.now:last-child::before{background:#b08a4c}
+.tc-steps li::after{content:'';position:absolute;top:2px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#1a1816;border:3px solid #4a443c;box-sizing:border-box}
+.tc-steps li.done::after{background:#b08a4c;border-color:#b08a4c}
+.tc-steps li.now::after{background:#ffe5ac;border-color:#ffd48a;box-shadow:0 0 0 5px #ffd48a2b}
+.tc-sum>div{border-radius:14px!important}
+.tc-panel .detail-orders>div{border:1px solid #3a3226;border-radius:14px;padding:14px 16px!important;margin-bottom:10px;background:#141416;transition:border-color .18s}
+.tc-panel .detail-orders>div:hover{border-color:#9e8051}
+.tc-tabs button{transition:color .18s}
+/* AYARLAR */
+.settings-body>p>a{display:flex!important;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box}
+.settings-body>p>a::after{content:'→';font-size:18px}
+/* SAYFA AÇILIŞI */
+@media screen and (prefers-reduced-motion:no-preference){
+ main.enter :is(.finance-metrics .metric,.ac-metrics button,.settings-grid>section,.integration-note,.report-controls){animation:ak-gel .42s ease-out both}
+ main.enter :is(.finance-metrics .metric,.ac-metrics button,.settings-grid>section):nth-child(2){animation-delay:.06s}
+ main.enter :is(.finance-metrics .metric,.ac-metrics button):nth-child(3){animation-delay:.12s}
+ main.enter .ac-metrics button:nth-child(4){animation-delay:.18s}
+ .ac-rows article{animation:ak-gel .35s ease-out both}
+ .ac-rows article:nth-child(2){animation-delay:.04s}.ac-rows article:nth-child(3){animation-delay:.08s}.ac-rows article:nth-child(n+4){animation-delay:.12s}
+ .tc-steps li.now::after{animation:ak-nabiz 1.8s ease-in-out infinite}
+ .tc-panel{animation:ak-gel .28s ease-out both}
+ @keyframes ak-gel{from{opacity:0;transform:translateY(12px)}}
+ @keyframes ak-nabiz{50%{box-shadow:0 0 0 9px #ffd48a14}}
+}
+@media screen and (max-width:900px){.finance-metrics{grid-template-columns:1fr}.finance-metrics .metric{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px 14px 20px!important}.finance-metrics .metric strong{font-size:24px!important;white-space:nowrap!important}}
+/* TELEFON: BAŞLIK KISA, İÇERİK İLK EKRANDA */
+@media screen and (max-width:700px){
+ .ac-tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:12px!important;scroll-snap-type:x proximity}
+ .ac-tabs::-webkit-scrollbar{display:none}
+ .ac-tabs button{flex:none!important;white-space:nowrap;scroll-snap-align:start}
+ .tc-steps li{font-size:10px!important}
+}

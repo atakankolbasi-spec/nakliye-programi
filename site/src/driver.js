@@ -99,14 +99,15 @@ function trip(s){
     <p>${date(s.finished)} · ${s.breaks.length} MOLA</p>${btn('record:0','SEFER ÖZETİ VE EVRAKLAR','line')}</section>${btn('again','YENİ DENEME SEFERİ','gold')}`;
 }
 function costs(s){
-  return s.expenses.map(x=>`<div class="line">${esc(x.category)}<span>${price(x.amount,x.currency)}</span></div>`).join('')||'<p>HENÜZ MASRAF YOK</p>';
+  return s.expenses.map(x=>`<div class="line">${esc(x.category)} · ${x.rejected?'REDDEDİLDİ':x.pending?'ONAY BEKLİYOR':'ONAYLANDI'}${x.receipt?' · FİŞLİ':''}<span>${price(x.amount,x.currency)}</span></div>`).join('')||'<p>HENÜZ MASRAF YOK</p>';
 }
 function expenses(s){
   return heading('MASRAFLAR',s)+`<section class="glass">${s.phase==='done'?'<p>SEFER TAMAMLANDI</p>':`
     <form><label>MASRAF TÜRÜ<select name="category">${EXPENSE_TYPES.map(t=>'<option>'+t+'</option>').join('')}</select></label>
     <div class="pair"><label>TUTAR<input name="amount" type="number" inputmode="decimal" required step=".01" min=".01" max="99999999"></label>
     <label>PARA BİRİMİ<select name="currency"><option value="TRY">TL</option><option>EUR</option><option>USD</option></select></label></div>
-    <button class="gold">MASRAFI KAYDET</button></form>`}</section>
+    <label>FİŞ FOTOĞRAFI · İSTEĞE BAĞLI<input name="receipt" type="file" accept="image/jpeg,image/png" capture="environment"></label>
+    <button class="gold">MASRAFI KAYDET</button></form><p>MASRAF MERKEZİN ONAYINA GİDER.</p>`}</section>
     <section class="glass"><h3>SEFER MASRAFLARI</h3>${costs(s)}</section>`;
 }
 function profile(s){
@@ -199,9 +200,25 @@ dialog.onchange=async e=>{
     if(dialog.open && input.isConnected && input.files[0]===file)save('photo',url);
   }catch{failure(Error('GÖRSEL KAYDEDİLEMEDİ. 600 KB ALTI JPG VEYA PNG SEÇİN.'));}
 };
-main.onsubmit=e=>{
+// Telefon fotoğrafı büyük olur; kayda girmeden önce küçültülür.
+async function kucult(file){
+  if(!['image/png','image/jpeg'].includes(file.type))throw Error('FİŞ İÇİN JPG VEYA PNG SEÇİN.');
+  const img=new Image(),reader=new FileReader();
+  try{img.src=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});await img.decode();}catch{throw Error('FİŞ FOTOĞRAFI OKUNAMADI.');}
+  const oran=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(img.naturalWidth*oran));c.height=Math.max(1,Math.round(img.naturalHeight*oran));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.7);
+}
+main.onsubmit=async e=>{
   e.preventDefault();
-  try{if(e.target.id==='chat'){save('message',e.target.elements.body.value);return;}save('expense',Object.fromEntries(new FormData(e.target)));notice('MASRAF KAYDEDİLDİ.');}catch(err){failure(err);}
+  try{
+    if(e.target.id==='chat'){save('message',e.target.elements.body.value);return;}
+    const f=new FormData(e.target),file=f.get('receipt');
+    const value={category:f.get('category'),amount:f.get('amount'),currency:f.get('currency')};
+    if(file&&file.size)value.receipt=await kucult(file);
+    save('expense',value);notice('MASRAF MERKEZİN ONAYINA GÖNDERİLDİ.');
+  }catch(err){failure(err);}
 };
 document.addEventListener('click',e=>{
   const action=e.target.closest('[data-act]')?.dataset.act;
