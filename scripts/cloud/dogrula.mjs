@@ -32,6 +32,12 @@ const SAHIP='platform.sahip@example.com';
 const izlemeler=new Map();
 const ilk=()=>new Map([['ana|#tum',{veri:'{"version":1,"companyId":"demo-a"}',surum:1}],['ana/branches|#sira',{veri:'["b1"]',surum:1}],['ana/branches|b1',{veri:'{"id":"b1","name":"MERKEZ","city":"MERKEZ","archived":false}',surum:1}]]);
 const depo={aras:ilk(),batum:ilk()},yazmalar=[],hesapCagrilari=[];
+const YONETIM=['platform_ozet','platform_odemeler','platform_odeme_ekle','platform_odeme_sil','platform_firma_notu','platform_firma_not_yaz','sohbet_kisi','sohbet_mesaj','platform_sohbet_yanit','platform_sohbet_guncelle','platform_sohbet_sil','asistan_ayar','platform_asistan_ayar_yaz'];
+const yeniYonetim=()=>({kurulu:false,cagrilar:[],odemeler:[],notlar:{},ayar:{acik:true,ek_bilgi:'',karsilama:''},
+ sohbetler:[{zid:'d0000000-0000-4000-8000-000000000001',ad:'DENİZ ÖRNEK',telefon:'0500 000 00 00',eposta:null,firma:'ÖRNEK LOJİSTİK',dil:'tr',asistan:true,arsiv:false,okunmamis:2,notu:null,son_metin:'DENEMEK İSTİYORUM',son_kim:'m',olusturuldu:'2026-12-29T08:00:00Z',son:'2026-12-29T08:05:00Z'},
+   {zid:'d0000000-0000-4000-8000-000000000002',ad:null,telefon:null,eposta:null,firma:null,dil:'en',asistan:true,arsiv:false,okunmamis:0,notu:null,son_metin:'Packages: 1 month 50 €',son_kim:'a',olusturuldu:'2026-12-28T10:00:00Z',son:'2026-12-28T10:01:00Z'}],
+ mesajlar:[{id:1,zid:'d0000000-0000-4000-8000-000000000001',kim:'m',metin:'FİYATLAR NEDİR? <b>x</b>',t:'2026-12-29T08:00:00Z'},{id:2,zid:'d0000000-0000-4000-8000-000000000001',kim:'a',metin:'1 AYLIK 50 €.',t:'2026-12-29T08:00:05Z'},{id:3,zid:'d0000000-0000-4000-8000-000000000001',kim:'m',metin:'DENEMEK İSTİYORUM',t:'2026-12-29T08:05:00Z'}]});
+let yonetim=yeniYonetim();
 let kurKapali=false,yakitKapali=false;
 const okundu={},takipCagrilari=[],degisiklikler=[];let takipKapali=false;
 const b=await chromium.launch();
@@ -57,6 +63,29 @@ for(const width of [390,1440]){
    }
    if(name==='logout')return r.fulfill({status:204,body:''});
    const eposta=(r.request().headers().authorization||'').replace('Bearer ORNEK.',''),h=hesaplar[eposta];
+   // Program sahibi paneli: veritabanı adımı kurulmadan (404) ve kurulduktan sonra.
+   if(YONETIM.includes(name)){
+     if(eposta!==SAHIP)return r.fulfill(name==='asistan_ayar'?{json:yonetim.ayar}:{status:name.startsWith('platform_')&&r.request().method()==='POST'?400:200,json:[]});
+     if(!yonetim.kurulu)return r.fulfill({status:404,json:{code:'PGRST202'}});
+     const g=r.request().method()==='POST'?r.request().postDataJSON():{},bos=()=>r.fulfill({status:204,body:''});
+     yonetim.cagrilar.push(name);
+     if(name==='platform_ozet')return r.fulfill({json:{firmalar:Object.values(firmalar).map(f=>({id:f.id,uye:Object.values(hesaplar).filter(x=>x?.firma===f.kod&&x.etkin!==false).length,surucu:0,kapali_uye:0,sube:1,kayit:[...depo[f.kod].keys()].filter(k=>!k.endsWith('|#tum')&&!k.endsWith('|#sira')).length,son_hareket:'2026-12-29T09:30:00Z',
+       odeme:yonetim.odemeler.filter(o=>o.firma_id===f.id).reduce((t,o)=>({...t,[o.para]:(t[o.para]??0)+o.tutar}),{}),son_odeme:null})),okunmamis:yonetim.sohbetler.filter(k=>k.okunmamis>0&&!k.arsiv).length,sohbet:yonetim.sohbetler.length}});
+     if(name==='platform_odemeler')return r.fulfill({json:[...yonetim.odemeler].sort((a,b)=>b.tarih.localeCompare(a.tarih))});
+     if(name==='platform_odeme_ekle'){if(!(g.p_tutar>0)||!Object.values(firmalar).some(f=>f.id===g.p_firma))return r.fulfill({status:400,json:{}});yonetim.odemeler.push({id:'o-'+(yonetim.odemeler.length+1)+'-'+Date.now(),firma_id:g.p_firma,tarih:g.p_tarih,tutar:g.p_tutar,para:g.p_para,sure:g.p_sure,notu:g.p_notu});return r.fulfill({json:'ok'})}
+     if(name==='platform_odeme_sil'){yonetim.odemeler=yonetim.odemeler.filter(o=>o.id!==g.p_id);return bos()}
+     if(name==='platform_firma_notu')return r.fulfill({json:Object.values(yonetim.notlar)});
+     if(name==='platform_firma_not_yaz'){yonetim.notlar[g.p_firma]={firma_id:g.p_firma,yetkili:g.p_yetkili,telefon:g.p_telefon,eposta:g.p_eposta,notu:g.p_notu};return bos()}
+     if(name==='sohbet_kisi')return r.fulfill({json:[...yonetim.sohbetler].sort((a,b)=>b.son.localeCompare(a.son))});
+     if(name==='sohbet_mesaj'){const zid=new URL(r.request().url()).searchParams.get('zid').replace('eq.','');return r.fulfill({json:yonetim.mesajlar.filter(m=>m.zid===zid)})}
+     const kisi=yonetim.sohbetler.find(k=>k.zid===g.p_zid);
+     if(name==='platform_sohbet_yanit'){yonetim.mesajlar.push({id:yonetim.mesajlar.length+1,zid:g.p_zid,kim:'y',metin:g.p_metin,t:new Date().toISOString()});Object.assign(kisi,{okunmamis:0,asistan:false,son_kim:'y',son_metin:g.p_metin});return r.fulfill({json:yonetim.mesajlar.length})}
+     if(name==='platform_sohbet_guncelle'){if(g.p_asistan!=null)kisi.asistan=g.p_asistan;if(g.p_arsiv!=null)kisi.arsiv=g.p_arsiv;if(g.p_notu!=null)kisi.notu=g.p_notu;if(g.p_okundu)kisi.okunmamis=0;return bos()}
+     if(name==='platform_sohbet_sil'){yonetim.sohbetler=yonetim.sohbetler.filter(k=>k.zid!==g.p_zid);return bos()}
+     if(name==='asistan_ayar')return r.fulfill({json:yonetim.ayar});
+     if(name==='platform_asistan_ayar_yaz'){yonetim.ayar={acik:g.p_acik,ek_bilgi:g.p_ek_bilgi,karsilama:''};return bos()}
+   }
+   if(name==='uyeler'&&eposta===SAHIP)return r.fulfill({json:Object.entries(hesaplar).filter(([,x])=>x).map(([e,x])=>({kullanici_id:e,firma_id:'f-'+x.firma,etkin:x.etkin!==false,kullanici_adi:x.uye.kullanici_adi,ad_soyad:x.uye.ad_soyad,rol:x.uye.rol}))});
    if(name==='uyeler')return r.fulfill({json:h?.uye.rol==='yonetici'?Object.entries(hesaplar).filter(([,x])=>x?.firma===h.firma).map(([e,x])=>({kullanici_id:e,subeler:null,etkin:x.etkin!==false,...x.uye})).sort((a,b)=>a.ad_soyad.localeCompare(b.ad_soyad,'tr')):[]});
    if(name==='hesap'){
      const g=r.request().postDataJSON();
@@ -124,7 +153,7 @@ for(const width of [390,1440]){
    if(name==='platform_firma_guncelle'){
      if(eposta!==SAHIP)return r.fulfill({status:400,json:{}});
      const g=r.request().postDataJSON(),f=Object.values(firmalar).find(f=>f.id===g.p_firma);
-     if(g.p_durum)f.durum=g.p_durum;if(g.p_deneme_bitis)f.deneme_bitis=g.p_deneme_bitis;
+     if(g.p_durum)f.durum=g.p_durum;if(g.p_deneme_bitis)f.deneme_bitis=g.p_deneme_bitis;if(g.p_paket)f.paket=g.p_paket;if(g.p_arac_siniri)f.arac_siniri=g.p_arac_siniri;if(g.p_ad)f.ad=g.p_ad;
      return r.fulfill({status:204,body:''});
    }
    if(name==='kur')return kurKapali?r.fulfill({status:503,json:{}}):r.fulfill({json:{tarih:'2026-12-29',kurlar:{TRY:1,EUR:60.1234,USD:51.6761},kaynak:'TCMB DÖVİZ SATIŞ'}});
@@ -455,6 +484,121 @@ for(const width of [390,1440]){
  assert.equal(firmalar['cinar'+width].durum,'durduruldu');
  await p.click(`main#team article[data-kod=cinar${width}] >> text=YENİDEN AÇ`);
  await p.waitForFunction(()=>document.querySelector('main#team output')?.textContent.startsWith('YENİDEN AÇILDI'));
+ // ── program sahibi paneli ──
+ const T=p.locator('main#team'),sekme=ad=>T.locator('.sekme button',{hasText:ad}).click(),durumBekle=bas=>p.waitForFunction(b=>document.querySelector('main#team output[role=status]')?.textContent.startsWith(b),bas);
+ // veritabanı adımı kurulmadan: bölümler "bekleniyor" der, firma işlemleri çalışır
+ yonetim=yeniYonetim();
+ const batumOnce={...firmalar.batum};
+ for(const ad of ['MESAJLAR','ÖDEMELER','ASİSTAN']){await sekme(ad);await T.locator('.kutu.bekliyor').first().waitFor();assert.match(await T.locator('.kutu.bekliyor').first().innerText(),/KURULUM ADIMI BEKLENİYOR/)}
+ await sekme('FİRMALAR');await T.locator('article.firma').first().waitFor();
+ assert.equal(await T.locator('article.firma small.kullanim').count(),0);
+ // arama ve süzgeç
+ await T.locator('.arac input').fill('batum');
+ assert.deepEqual(await T.locator('article.firma').evaluateAll(a=>a.map(x=>x.dataset.kod)),['batum']);
+ await T.locator('.arac input').fill('');
+ await T.locator('[data-suzgec=acik]').click();
+ assert.equal(await T.locator('article.firma').count(),firmaSayisi+1,'bütün firmalar açık');
+ await T.locator('[data-suzgec=bitiyor]').click();
+ assert.equal(await T.locator('article.firma').count(),0,'süresi uzatılan batum artık bitenler arasında değil');
+ await T.locator('[data-suzgec=kapali]').click();
+ assert.match(await T.locator('[data-liste]').innerText(),/BU SÜZGEÇTE FİRMA YOK/);
+ await T.locator('[data-suzgec=hepsi]').click();
+ // firma detayı: ayarlar, kullanıcılar; kurulmamış bölümler bekliyor
+ await T.locator('article[data-kod=batum] [data-detay]').click();
+ const ayar=T.locator('form[data-ayar]');await ayar.waitFor();
+ assert.equal(await T.locator('h1').innerText(),'BATUM LOJİSTİK');
+ assert.match(await T.innerText(),/BARAN BATUM[\s\S]*YÖNETİCİ · GİRİŞ: BATUM \/ BARAN/);
+ assert.doesNotMatch(await T.innerText(),/AYŞE ARAS/,'başka firmanın kullanıcısı görünmez');
+ assert.equal(await T.locator('.kutu.bekliyor').count(),2);
+ await ayar.locator('[name=ad]').fill(' ');await p.evaluate(()=>document.querySelector('form[data-ayar]').noValidate=true);await ayar.locator('[type=submit]').click();
+ assert.match(await ayar.locator('output').innerText(),/FİRMA ADINI YAZIN/);
+ await ayar.locator('[name=ad]').fill('Batum Lojistik A.Ş.');await ayar.locator('[name=paket]').selectOption('kurumsal');await ayar.locator('[name=arac_siniri]').fill('200');
+ await ayar.locator('[name=deneme_bitis]').fill('2027-06-30');await ayar.locator('[type=submit]').click();
+ await durumBekle('AYARLAR KAYDEDİLDİ');
+ assert.deepEqual({ad:firmalar.batum.ad,paket:firmalar.batum.paket,arac:firmalar.batum.arac_siniri,bitis:firmalar.batum.deneme_bitis,durum:firmalar.batum.durum},{ad:'Batum Lojistik A.Ş.',paket:'kurumsal',arac:200,bitis:'2027-06-30',durum:'deneme'});
+ // veritabanı adımı kurulduktan sonra
+ yonetim.kurulu=true;
+ await T.locator('header button').click();await T.locator('article.firma').first().waitFor();
+ assert.match(await T.locator('.sayilar').innerText(),/1\s*OKUNMAMIŞ MESAJ/);
+ assert.match(await T.locator('article[data-kod=batum] small.kullanim').innerText(),/1 KULLANICI · \d+ KAYIT · SON HAREKET: 29\.12\.2026/);
+ assert.match(await T.locator('.sekme').innerText(),/MESAJLAR\s*1/);
+ await p.screenshot({path:`${out}/panel-firmalar-${width}.png`,fullPage:true});
+ // ödeme: firma detayından eklenir, süre uzar
+ await T.locator('article[data-kod=batum] [data-detay]').click();
+ const of=T.locator('form[data-odeme]');await of.waitFor();
+ await of.locator('[name=sure]').selectOption('6ay');
+ assert.equal(await of.locator('[name=tutar]').inputValue(),'250','süre seçilince liste fiyatı gelir');
+ await of.locator('[name=tutar]').fill('abc');await of.locator('[type=submit]').click();
+ assert.match(await of.locator('output').innerText(),/TUTARI SAYI OLARAK/);
+ await of.locator('[name=tutar]').fill('250');await of.locator('[name=notu]').fill('havale');await of.locator('[type=submit]').click();
+ await durumBekle('ÖDEME KAYDEDİLDİ');
+ assert.deepEqual(yonetim.odemeler.map(o=>[o.firma_id,o.tutar,o.para,o.sure,o.notu]),[['f-batum',250,'EUR','6ay','havale']]);
+ assert.equal(firmalar.batum.deneme_bitis,'2027-12-29','6 aylık ödeme bitişin üstüne 182 gün ekler');
+ assert.match(await T.locator('[data-odemeler]').innerText(),/250 €[\s\S]*6 AYLIK · HAVALE/);
+ // yetkili ve not
+ const nf=T.locator('form[data-not]');
+ await nf.locator('[name=yetkili]').fill('Baran Batum');await nf.locator('[name=telefon]').fill('0500 000 00 01');await nf.locator('[name=notu]').fill('Yılbaşında aranacak');await nf.locator('[type=submit]').click();
+ await durumBekle('NOT KAYDEDİLDİ');
+ assert.equal(yonetim.notlar['f-batum'].notu,'Yılbaşında aranacak');
+ assert.equal(await T.locator('form[data-not] [name=yetkili]').inputValue(),'Baran Batum');
+ await p.screenshot({path:`${out}/panel-firma-${width}.png`,fullPage:true});
+ // sınırsız kullanım ödemesi firmayı süresiz açar
+ await T.locator('form[data-odeme] [name=sure]').selectOption('sinirsiz');
+ assert.equal(await T.locator('form[data-odeme] [name=tutar]').inputValue(),'3000');
+ await T.locator('form[data-odeme] [type=submit]').click();await durumBekle('ÖDEME KAYDEDİLDİ');
+ assert.equal(firmalar.batum.durum,'etkin');
+ assert.match(await T.locator('.sayilar').innerText(),/SÜRESİZ AÇIK/);
+ await T.locator('header button').click();await T.locator('article.firma').first().waitFor();
+ // ödemeler bölümü: toplamlar, ekleme, silme
+ await sekme('ÖDEMELER');await T.locator('form[data-odeme]').waitFor();
+ assert.match(await T.locator('.sayilar').innerText(),/3\.250 €\s*TOPLAM[\s\S]*2\s*ÖDEME KAYDI/);
+ await T.locator('form[data-odeme] [type=submit]').click();
+ assert.match(await T.locator('form[data-odeme] output').innerText(),/FİRMAYI SEÇİN/);
+ await T.locator('form[data-odeme] [name=firma]').selectOption('f-aras');await T.locator('form[data-odeme] [name=uzat]').uncheck();
+ await T.locator('form[data-odeme] [name=para]').selectOption('TRY');await T.locator('form[data-odeme] [name=tutar]').fill('1500,50');
+ await T.locator('form[data-odeme] [type=submit]').click();await durumBekle('ÖDEME KAYDEDİLDİ');
+ assert.equal(yonetim.odemeler.at(-1).tutar,1500.5);
+ assert.equal(firmalar.aras.durum,'etkin','süre uzatma işareti kapalıyken firma değişmez');
+ assert.match(await T.locator('.sayilar').innerText(),/3\.250 € \+ 1\.500,50 ₺\s*TOPLAM/);
+ await p.screenshot({path:`${out}/panel-odemeler-${width}.png`,fullPage:true});
+ p.once('dialog',d=>d.accept());
+ await T.locator('[data-odemeler] .satir',{hasText:'ARAS'}).locator('button').click();await durumBekle('ÖDEME SİLİNDİ');
+ assert.equal(yonetim.odemeler.length,2);
+ // mesajlar: liste, sohbet, yanıt, asistan, arşiv, silme
+ await sekme('MESAJLAR');await T.locator('.sohbet').first().waitFor();
+ assert.equal(await T.locator('.sohbet').count(),2);
+ assert.match(await T.locator('.sohbet.yeni').innerText(),/DENİZ ÖRNEK · ÖRNEK LOJİSTİK[\s\S]*2 YENİ[\s\S]*0500 000 00 00/);
+ await p.screenshot({path:`${out}/panel-mesajlar-${width}.png`,fullPage:true});
+ await T.locator('.sohbet.yeni').click();await T.locator('.akis p').nth(2).waitFor();
+ assert.equal(await T.locator('.akis b').count(),0,'ziyaretçi metni HTML olarak yorumlanmaz');
+ assert.equal(await T.locator('a[href="tel:05000000000"]').count(),1);
+ await T.locator('.yanit textarea').fill('Merhaba, sizi arıyorum.');await T.locator('.yanit button').click();
+ await durumBekle('YANIT GÖNDERİLDİ');
+ assert.match(await T.locator('.akis p.y').innerText(),/SİZ[\s\S]*MERHABA, SİZİ ARIYORUM\./i);
+ assert.deepEqual({asistan:yonetim.sohbetler[0].asistan,okunmamis:yonetim.sohbetler[0].okunmamis},{asistan:false,okunmamis:0});
+ await p.screenshot({path:`${out}/panel-sohbet-${width}.png`,fullPage:true});
+ await T.locator('[data-asistan]').click();await durumBekle('ASİSTAN YENİDEN AÇILDI');
+ assert.equal(yonetim.sohbetler[0].asistan,true);
+ await T.locator('[data-snot] textarea').fill('Sıcak müşteri');await T.locator('[data-snot] button').click();await durumBekle('NOT KAYDEDİLDİ');
+ assert.equal(yonetim.sohbetler[0].notu,'Sıcak müşteri');
+ await T.locator('[data-arsivle]').click();await durumBekle('ARŞİVLENDİ');
+ assert.equal(await T.locator('.sohbet').count(),1);
+ await T.locator('[data-arsiv="1"]').click();await T.locator('.sohbet').first().waitFor();
+ assert.match(await T.locator('.sohbet').innerText(),/DENİZ ÖRNEK/);
+ await T.locator('.sohbet').click();await T.locator('[data-sil]').waitFor();
+ p.once('dialog',d=>d.accept());await T.locator('[data-sil]').click();await durumBekle('SOHBET SİLİNDİ');
+ assert.equal(yonetim.sohbetler.length,1);
+ // asistan ayarı
+ await sekme('ASİSTAN');const af=T.locator('form[data-asistan-ayar]');await af.waitFor();
+ await af.locator('[name=acik]').uncheck();await af.locator('[name=ek_bilgi]').fill('Ocakta ilk ay ücretsiz.');await af.locator('[type=submit]').click();
+ await durumBekle('ASİSTAN AYARI KAYDEDİLDİ');
+ assert.deepEqual(yonetim.ayar,{acik:false,ek_bilgi:'Ocakta ilk ay ücretsiz.',karsilama:''});
+ assert.match(await T.locator('.sayilar').innerText(),/KAPALI/);
+ await p.screenshot({path:`${out}/panel-asistan-${width}.png`,fullPage:true});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#team').scrollWidth<=innerWidth),'panel taşıyor');
+ // panel denemesinin değiştirdiği örnek firma eski haline döner; sonraki adımlar aynı başlangıçla sürer
+ Object.assign(firmalar.batum,batumOnce);
+ await sekme('FİRMALAR');await T.locator('article.firma').first().waitFor();
  await p.click('main#team header button');
  await p.waitForSelector('#ntPassword');
  // yeni firmanın yöneticisi kendi boş firmasına girer

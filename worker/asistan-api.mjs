@@ -97,11 +97,13 @@ export async function handle(req, araclar) {
   try { ayar = await araclar.ayar() || ayar; } catch { /* ayar okunamazsa asistan açık kabul edilir */ }
   if (ayar.acik === false) return reply({ kapali: true });
   const soru = g.mesajlar.at(-1).metin;
+  let neden = '';
   try {
     const ham = await araclar.ai([{ role: 'system', content: bilgi(g.dil, ayar.ek_bilgi) },
       ...g.mesajlar.map((m) => ({ role: m.kim === 'm' ? 'user' : 'assistant', content: m.metin }))]);
     const c = etiketAyir(ham);
     if (c.metin) return reply({ ...c, kaynak: 'yz' });
-  } catch { /* yapay zekâ cevap veremedi: hazır cevaba düş */ }
-  return reply({ ...hazirCevap(soru, g.dil), kaynak: 'hazir' });
+    neden = 'bos';
+  } catch (e) { neden = String(e?.message ?? e).slice(0, 120); /* yapay zekâ cevap veremedi: hazır cevaba düş */ }
+  return reply({ ...hazirCevap(soru, g.dil), kaynak: 'hazir', neden });
 }
