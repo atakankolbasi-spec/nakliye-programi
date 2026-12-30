@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {firmaDurum,sureUyari,uzat,firmaFormOku,SURELER} from './platform.js';
+import {firmaDurum,sureUyari,uzat,firmaFormOku,SURELER,alanAdi,neZaman,hareketTopla,kullaniciDurum,firmaSuz,firmaDuzenOku,odemeFormOku,toplamlar,toplamYaz,paraYaz} from './platform.js';
 
 const BUGUN='2026-12-29';
 const form=o=>({get:k=>o[k]??null});
@@ -50,4 +50,39 @@ test('firma açma formu: eksik ya da hatalı alan açık bir uyarı verir',()=>{
  assert.match(hata({kullanici_adi:'a b'}),/KULLANICI ADI/);
  assert.match(hata({sifre:'kisa'}),/ŞİFRE/);
  assert.match(hata({sifre:'ş'.repeat(40)}),/ŞİFRE/);
+});
+
+test('izleme: bölüm adı, ne zaman, işlemleri toplama, kullanıcı durumu',()=>{
+ assert.equal(alanAdi('ana/orders'),'SİPARİŞLER');assert.equal(alanAdi('mrn'),'T1 / T2 TAKİBİ');assert.equal(alanAdi('trial.plan'),'YÜKLEME PLANI');assert.equal(alanAdi('bilinmeyen'),'DİĞER');
+ const S=Date.parse('2026-12-30T10:00:00Z'),once=dk=>new Date(S-dk*60000).toISOString();
+ assert.equal(neZaman(null,S),'HİÇ');assert.equal(neZaman(once(1),S),'ŞİMDİ');assert.equal(neZaman(once(5),S),'5 DK ÖNCE');assert.equal(neZaman(once(180),S),'3 SAAT ÖNCE');assert.equal(neZaman(once(2*1440),S),'2 GÜN ÖNCE');
+ const h=(k,alan,islem,dk)=>({kullanici_id:k,firma_id:'f',alan,islem,t:once(dk)});
+ const t=hareketTopla([h('a','ana/orders','ekle',1),h('a','ana/orders','ekle',2),h('a','ana/orders','ekle',3),h('b','ana/orders','ekle',4),h('a','ana/orders','ekle',5),h('a','ana/orders','ekle',40)]);
+ assert.deepEqual(t.map(x=>[x.kullanici_id,x.adet]),[['a',3],['b',1],['a',1],['a',1]],'yalnızca art arda ve 15 dakika içindekiler toplanır');
+ assert.equal(kullaniciDurum({etkin:true,son_islem:once(3),son_giris:once(200)},S).yazi,'ŞU AN ÇALIŞIYOR');
+ assert.equal(kullaniciDurum({etkin:true,son_islem:null,son_giris:once(200)},S).yazi,'BUGÜN GİRDİ');
+ assert.equal(kullaniciDurum({etkin:true,son_islem:null,son_giris:null},S).yazi,'HİÇ GİRMEDİ');
+ assert.equal(kullaniciDurum({etkin:true,son_islem:once(20*1440),son_giris:null},S).yazi,'20 GÜNDÜR YOK');
+ assert.equal(kullaniciDurum({etkin:true,son_islem:once(3*1440),son_giris:null},S).yazi,'3 GÜN ÖNCE');
+ assert.equal(kullaniciDurum({etkin:false,son_islem:once(1),son_giris:null},S).yazi,'KAPALI');
+});
+
+test('panel: firma süzme, firma düzenleme, ödeme formu ve toplamlar',()=>{
+ const f=[{ad:'ARAS NAKLİYAT',kod:'aras',durum:'etkin',deneme_bitis:'2026-01-01'},{ad:'Batum Lojistik',kod:'batum',durum:'deneme',deneme_bitis:'2027-01-02'},{ad:'Eski',kod:'eski',durum:'durduruldu',deneme_bitis:'2027-01-02'}];
+ assert.deepEqual(firmaSuz(f,'BATUM','hepsi',BUGUN).map(x=>x.kod),['batum']);
+ assert.deepEqual(firmaSuz(f,'','acik',BUGUN).map(x=>x.kod),['aras','batum']);
+ assert.deepEqual(firmaSuz(f,'','bitiyor',BUGUN).map(x=>x.kod),['batum']);
+ assert.deepEqual(firmaSuz(f,'','kapali',BUGUN).map(x=>x.kod),['eski']);
+ const d={ad:' Yeni Ad ',paket:'filo',arac_siniri:'80',durum:'deneme',deneme_bitis:'2027-03-01'};
+ assert.deepEqual(firmaDuzenOku(form(d)),{ad:'Yeni Ad',paket:'filo',arac_siniri:80,durum:'deneme',deneme_bitis:'2027-03-01'});
+ assert.match(firmaDuzenOku(form({...d,ad:' '})).hata,/FİRMA ADI/);
+ assert.match(firmaDuzenOku(form({...d,arac_siniri:'0'})).hata,/ARAÇ SINIRI/);
+ assert.match(firmaDuzenOku(form({...d,deneme_bitis:'yarın'})).hata,/BİTİŞ/);
+ const o={tarih:BUGUN,tutar:'1500,50',para:'TRY',sure:'6ay',notu:' havale ',uzat:'1'};
+ assert.deepEqual(odemeFormOku(form(o),BUGUN),{tarih:BUGUN,tutar:1500.5,para:'TRY',sure:'6ay',notu:'havale',uzat:true});
+ assert.match(odemeFormOku(form({...o,tarih:'2026-12-30'}),BUGUN).hata,/İLERİ TARİH/);
+ assert.match(odemeFormOku(form({...o,tutar:'0'}),BUGUN).hata,/TUTAR/);
+ assert.match(odemeFormOku(form({...o,para:'GBP'}),BUGUN).hata,/PARA BİRİMİ/);
+ assert.deepEqual(toplamlar([{para:'EUR',tutar:250},{para:'EUR',tutar:'50.5'},{para:'TRY',tutar:1000}]),{EUR:300.5,TRY:1000});
+ assert.equal(toplamYaz({EUR:3250,TRY:1500.5}),'3.250 € + 1.500,50 ₺');assert.equal(toplamYaz({}),'—');assert.equal(paraYaz(50),'50 €');
 });

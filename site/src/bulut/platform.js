@@ -86,6 +86,40 @@ export function odemeFormOku(d,bugun){
  if(notu.length>500)return {hata:'NOT EN ÇOK 500 HARF OLABİLİR.'};
  return {tarih,tutar:Math.round(tutar*100)/100,para,sure,notu,uzat:d.get('uzat')==='1'};
 }
+// Kayıt bölümünün ekrandaki adı.
+const ALANLAR={'ana/orders':'SİPARİŞLER','ana/trips':'SEFERLER','ana/routeDetails':'GÜZERGÂH','ana/vehicles':'FİLO','ana/drivers':'SÜRÜCÜLER','ana/customers':'CARİLER','ana/carriers':'NAKLİYECİLER','ana/expenses':'MASRAFLAR','ana/payments':'TAHSİLAT VE ÖDEME','ana/branches':'ŞUBELER',ana:'AYARLAR',mrn:'T1 / T2 TAKİBİ',v5:'T1 / T2 TAKİBİ',watchId:'T1 / T2 TAKİBİ'};
+export const alanAdi=a=>ALANLAR[a]??(/^(trial\.|load)/.test(String(a))?'YÜKLEME PLANI':'DİĞER');
+const ISLEMLER={ekle:'EKLEDİ',guncelle:'DEĞİŞTİRDİ',sil:'SİLDİ'};
+// "ŞİMDİ", "5 DK ÖNCE", "3 SAAT ÖNCE", "2 GÜN ÖNCE"; hiç yoksa "HİÇ".
+export function neZaman(t,simdi=Date.now()){
+ const d=Date.parse(t);
+ if(!t||Number.isNaN(d))return 'HİÇ';
+ const dk=Math.max(0,Math.floor((simdi-d)/60000));
+ if(dk<2)return 'ŞİMDİ';
+ if(dk<60)return dk+' DK ÖNCE';
+ if(dk<1440)return Math.floor(dk/60)+' SAAT ÖNCE';
+ return Math.floor(dk/1440)+' GÜN ÖNCE';
+}
+// Art arda aynı kişinin aynı bölümde yaptığı aynı tür işlemleri tek satırda toplar (15 dakika içinde).
+export function hareketTopla(son){
+ const cikti=[];
+ for(const h of son){
+   const o=cikti.at(-1);
+   if(o&&o.kullanici_id===h.kullanici_id&&o.firma_id===h.firma_id&&o.alan===h.alan&&o.islem===h.islem&&Math.abs(Date.parse(o.ilk)-Date.parse(h.t))<900000){o.adet+=1;o.ilk=h.t}
+   else cikti.push({...h,adet:1,ilk:h.t});
+ }
+ return cikti;
+}
+// Kullanıcının durumu: son 10 dakikada işlem yaptıysa ya da giriş yaptıysa "ŞU AN ÇALIŞIYOR".
+export function kullaniciDurum(u,simdi=Date.now()){
+ const son=Math.max(Date.parse(u.son_islem)||0,Date.parse(u.son_giris)||0);
+ if(!u.etkin)return {yazi:'KAPALI',sinif:'uyari',son};
+ if(!son)return {yazi:'HİÇ GİRMEDİ',sinif:'uyari',son};
+ if(simdi-son<600000)return {yazi:'ŞU AN ÇALIŞIYOR',sinif:'iyi',son};
+ if(simdi-son<86400000)return {yazi:'BUGÜN GİRDİ',sinif:'',son};
+ if(simdi-son>14*86400000)return {yazi:Math.floor((simdi-son)/86400000)+' GÜNDÜR YOK',sinif:'uyari',son};
+ return {yazi:neZaman(new Date(son).toISOString(),simdi),sinif:'',son};
+}
 const zaman=t=>{const d=new Date(t);return Number.isNaN(+d)?'—':d.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
 const ROLLER={yonetici:'YÖNETİCİ',personel:'PERSONEL',surucu:'SÜRÜCÜ'};
 const ek=`<style>
@@ -144,15 +178,25 @@ main#team{overflow:auto;padding:0 max(4vw,18px) 40px}
 #team th{color:#c9b48c;font-size:12px;letter-spacing:.8px}
 #team td.sag,#team th.sag{text-align:right;white-space:nowrap}
 #team .tablo{overflow-x:auto}
+#team .cubuklar{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 0 0}
+#team .cubuklar div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0;height:100%}
+#team .cubuklar i{display:block;width:100%;max-width:38px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#ffe7b1,#e8aa59);min-height:2px}
+#team .cubuklar small{margin:0;font-size:10px;color:#b9b1a2;white-space:nowrap}
+#team .cubuklar b{font-size:11px;color:#fff}
+#team .oran{display:grid;grid-template-columns:minmax(110px,220px) 1fr auto;gap:10px;align-items:center;padding:7px 0;font-size:13px}
+#team .oran span{height:10px;border-radius:999px;background:#2c2e35;overflow:hidden}
+#team .oran span i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ffe7b1,#e8aa59)}
+#team .oran b{color:#fff}
+#team .satir small b{color:#fcd598}
 #team button.tehlike{border-color:#a05a4a;color:#ffb39c}
 #team a{color:#fcd598}
 @media(max-width:700px){#team .yanit{flex-direction:column;align-items:stretch}#team .akis p{max-width:94%}}
 </style>`;
-const SEKMELER=[['firmalar','FİRMALAR'],['mesajlar','MESAJLAR'],['odemeler','ÖDEMELER'],['asistan','ASİSTAN']];
+const SEKMELER=[['firmalar','FİRMALAR'],['hareketler','HAREKETLER'],['mesajlar','MESAJLAR'],['odemeler','ÖDEMELER'],['asistan','ASİSTAN']];
 const BEKLIYOR='<div class="kutu bekliyor">BU BÖLÜM İÇİN SON KURULUM ADIMI BEKLENİYOR. VERİTABANI ADIMI (0008) UYGULANINCA KENDİLİĞİNDEN AÇILIR. FİRMA AÇMA, SÜRE UZATMA VE DURDURMA ŞİMDİ DE ÇALIŞIR.</div>';
 // araclar: {liste(), ac(kayit), guncelle(firma, degisiklik), cikis(), bugun} — bunlar her zaman vardır.
 // İsteğe bağlı (yoksa ya da veritabanı adımı kurulmamışsa ilgili bölüm "bekleniyor" der):
-// uyeler(), ozet(), odemeler(), odemeEkle(k), odemeSil(id), notlar(), notYaz(firma, k), sohbetler(), mesajlar(zid),
+// hareket(), uyeler(), ozet(), odemeler(), odemeEkle(k), odemeSil(id), notlar(), notYaz(firma, k), sohbetler(), mesajlar(zid),
 // yanit(zid, metin), sohbetGuncelle(zid, d), sohbetSil(zid), asistanAyar(), asistanAyarYaz(d)
 export function platformEkrani(araclar){
  const box=document.createElement('main');
@@ -172,7 +216,7 @@ export function platformEkrani(araclar){
    box.scrollTop=0;
    return cizim;
  };
- const git=(k,msg)=>{sekme=k;return ({firmalar:list,mesajlar:mesajlar,odemeler:odemeler,asistan:asistan})[k](msg)};
+ const git=(k,msg)=>{sekme=k;return ({firmalar:list,hareketler:hareketler,mesajlar:mesajlar,odemeler:odemeler,asistan:asistan})[k](msg)};
  const durumYaz=t=>{const o=box.querySelector('output[role=status]');if(o)o.textContent=t};
 
  // ── FİRMALAR ──
@@ -320,6 +364,45 @@ export function platformEkrani(araclar){
      b.disabled=true;
      try{await araclar.odemeSil(b.closest('[data-odeme-id]').dataset.odemeId);await sonraSil()}catch{durumYaz('SİLİNEMEDİ. TEKRAR DENEYİN.');b.disabled=false}
    });
+ }
+
+ // ── HAREKETLER: kim ne yapıyor ──
+ let hFirma='',hGorunum='kullanici';
+ async function hareketler(){
+   sekme='hareketler';
+   const c=frame('HAREKETLER','KİM NE ZAMAN GİRDİ, NE YAPTI');
+   durumYaz('YÜKLENİYOR…');
+   let firmalar;
+   try{firmalar=await araclar.liste()}catch{durumYaz('HAREKETLER ALINAMADI. TEKRAR DENEYİN.');return}
+   let h;
+   // yenile doğruysa sunucudan yeniden alınır; değilse eldeki veriyle hemen çizilir.
+   const ciz=async yenile=>{
+     if(yenile||!h){h=await dene('hareket');if(c!==cizim)return;durumYaz('')}
+     box.querySelector('[data-hareket]')?.remove();
+     if(!h||!Array.isArray(h.kullanicilar)){box.insertAdjacentHTML('beforeend','<div data-hareket><div class="kutu bekliyor">BU EKRAN İÇİN SON KURULUM ADIMI BEKLENİYOR. VERİTABANI ADIMI (0009) UYGULANINCA KENDİLİĞİNDEN AÇILIR.</div></div>');clearInterval(zamanlayici);zamanlayici=null;return}
+     const simdi=Date.now(),fad=id=>firmalar.find(f=>f.id===id)?.ad??'SİLİNMİŞ FİRMA',kisi=new Map(h.kullanicilar.map(u=>[u.kullanici_id,u]));
+     const kul=h.kullanicilar.filter(u=>!hFirma||u.firma_id===hFirma).map(u=>({...u,d:kullaniciDurum(u,simdi)})).sort((a,b)=>b.d.son-a.d.son);
+     const son=hareketTopla(h.son.filter(x=>!hFirma||x.firma_id===hFirma)).slice(0,120);
+     const bol=new Map();for(const b of h.bolumler)if(!hFirma||b.firma_id===hFirma)bol.set(alanAdi(b.alan),(bol.get(alanAdi(b.alan))??0)+Number(b.islem));
+     const bolSirali=[...bol].sort((a,b)=>b[1]-a[1]),bolEn=Math.max(1,...bolSirali.map(x=>x[1]));
+     const gunEn=Math.max(1,...h.gunler.map(g=>Number(g.islem)));
+     const firmaSon=new Map();for(const x of h.son)if(!firmaSon.has(x.firma_id))firmaSon.set(x.firma_id,x.t);
+     const sessiz=firmalar.filter(f=>firmaDurum(f,bugun()).acik&&!(Date.parse(firmaSon.get(f.id))>simdi-7*86400000));
+     box.insertAdjacentHTML('beforeend','<div data-hareket><div class="sayilar"><span class="'+(kul.some(u=>u.d.sinif==='iyi')?'':'')+'"><b>'+kul.filter(u=>u.d.yazi==='ŞU AN ÇALIŞIYOR').length+'</b>ŞU AN ÇALIŞAN</span><span><b>'+kul.filter(u=>u.d.son>simdi-86400000).length+'</b>SON 24 SAATTE GİREN</span><span><b>'+kul.reduce((t,u)=>t+Number(u.islem_bugun),0)+'</b>BUGÜNKÜ İŞLEM</span><span><b>'+kul.reduce((t,u)=>t+Number(u.islem_7),0)+'</b>SON 7 GÜN İŞLEM</span>'
+       +(hFirma?'':'<span'+(sessiz.length?' class="uyari"':'')+'><b>'+sessiz.length+'</b>7 GÜNDÜR SESSİZ FİRMA</span>')+'</div>'
+       +'<div class="arac"><select aria-label="FİRMA SEÇ" data-hfirma style="flex:1 1 220px;width:auto;margin:0"><option value="">BÜTÜN FİRMALAR</option>'+firmalar.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===hFirma?' selected':'')+'>'+esc(f.ad)+'</option>').join('')+'</select>'
+       +'<div class="suzgec" role="group" aria-label="GÖRÜNÜM">'+[['kullanici','KULLANICILAR'],['akis','SON İŞLEMLER'],['ozet','ÖZET']].map(([k,ad])=>'<button type="button" data-gorunum="'+k+'" aria-pressed="'+(k===hGorunum)+'">'+ad+'</button>').join('')+'</div></div>'
+       +(hGorunum==='kullanici'?'<div class="kutu">'+(kul.length?kul.map(u=>'<div class="satir" data-kullanici="'+esc(u.kullanici_adi)+'"><div><b>'+esc(u.ad_soyad)+'</b> · '+esc(fad(u.firma_id))+'</div><i class="rozet '+u.d.sinif+'">'+u.d.yazi+'</i><small>'+(ROLLER[u.rol]??esc(u.rol))+' · SON GİRİŞ: <b>'+(u.son_giris?zaman(u.son_giris):'HİÇ')+'</b> · SON İŞLEM: <b>'+(u.son_islem?zaman(u.son_islem):'YOK')+'</b> · BUGÜN '+u.islem_bugun+' · 7 GÜNDE '+u.islem_7+' İŞLEM</small></div>').join(''):'KULLANICI YOK.')+'</div>'
+        :hGorunum==='akis'?'<div class="kutu">'+(son.length?son.map(x=>{const u=kisi.get(x.kullanici_id);return '<div class="satir"><div><b>'+esc(u?.ad_soyad??'SİSTEM')+'</b> · '+alanAdi(x.alan)+' · '+(x.adet>1?x.adet+' KAYIT ':'')+(ISLEMLER[x.islem]??esc(x.islem))+'</div><i class="rozet">'+neZaman(x.t,simdi)+'</i><small>'+esc(fad(x.firma_id))+' · '+zaman(x.t)+'</small></div>'}).join(''):'HENÜZ İŞLEM YOK. FİRMALAR KAYIT GİRDİKÇE BURADA GÖRÜNÜR.')+'</div><small>KAYITLARIN İÇERİĞİ GÖSTERİLMEZ; YALNIZCA KİMİN, HANGİ BÖLÜMDE, NE ZAMAN İŞLEM YAPTIĞI GÖRÜNÜR.</small>'
+        :'<h2>SON 14 GÜN</h2><div class="kutu"><div class="cubuklar" role="img" aria-label="GÜNLÜK İŞLEM SAYISI">'+(h.gunler.length?h.gunler.map(g=>'<div><b>'+g.islem+'</b><i style="height:'+Math.round(Number(g.islem)/gunEn*100)+'%"></i><small>'+String(g.gun).slice(8,10)+'.'+String(g.gun).slice(5,7)+'</small></div>').join(''):'İŞLEM YOK.')+'</div><small>BÜTÜN FİRMALARIN GÜNLÜK İŞLEM SAYISI</small></div>'
+          +'<h2>EN ÇOK KULLANILAN BÖLÜMLER · SON 30 GÜN</h2><div class="kutu">'+(bolSirali.length?bolSirali.map(([ad,n])=>'<div class="oran"><div>'+ad+'</div><span><i style="width:'+Math.round(n/bolEn*100)+'%"></i></span><b>'+n+'</b></div>').join(''):'İŞLEM YOK.')+'</div>'
+          +(hFirma?'':'<h2>7 GÜNDÜR İŞLEM YAPMAYAN AÇIK FİRMALAR</h2><div class="kutu">'+(sessiz.length?sessiz.map(f=>'<div class="satir"><div><b>'+esc(f.ad)+'</b></div><i class="rozet uyari">'+(firmaSon.get(f.id)?neZaman(firmaSon.get(f.id),simdi):'İŞLEM YOK')+'</i><small>FİRMA KODU: '+esc(f.kod).toUpperCase()+' · ARAMAK İYİ OLABİLİR</small></div>').join(''):'HEPSİ ÇALIŞIYOR.')+'</div>'))
+       +'</div>');
+     box.querySelector('[data-hfirma]').onchange=e=>{hFirma=e.target.value;ciz(false)};
+     box.querySelectorAll('[data-gorunum]').forEach(b=>b.onclick=()=>{hGorunum=b.dataset.gorunum;ciz(false)});
+   };
+   await ciz(true);
+   if(c===cizim&&!zamanlayici)zamanlayici=setInterval(()=>{if(!document.hidden&&document.activeElement?.tagName!=='SELECT')ciz(true)},30000);
  }
 
  // ── ÖDEMELER ──
