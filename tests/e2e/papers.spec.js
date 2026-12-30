@@ -4,6 +4,7 @@ for(const width of [390,1600]){
   await page.setViewportSize({width,height:900});
   await page.goto('/#trips');
   await page.locator('[data-detail-trip=t3]').click();
+  await page.locator('[data-trip-tab=docs]').click();
   const opened=context.waitForEvent('page');
   await page.getByText('LADELIST · YATAY A4').click();
   const p=await opened;

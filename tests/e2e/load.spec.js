@@ -3,6 +3,7 @@ for(const width of [390,1600])test('3B sefer ve aks '+width,async({page,context}
  await page.setViewportSize({width,height:900});
  await page.goto('/#trips');
  await page.locator('[data-detail-trip=t3]').click();
+ await page.locator('[data-trip-tab=docs]').click();
  const open=context.waitForEvent('page');
  await page.getByText('3B YÜKLEME PLANI ↗').click();
  const p=await open,errors=[];
