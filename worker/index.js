@@ -26,7 +26,7 @@ export default {
       },
       async ai(messages) {
         if (!env.AI?.run) throw Error('yz_yok');
-        const c = await env.AI.run(MODEL, { temperature: 0.2, max_tokens: 450, messages });
+        const c = await env.AI.run(MODEL, { temperature: 0.5, max_tokens: 450, messages });
         return typeof c === 'string' ? c : c?.response ?? '';
       },
     });

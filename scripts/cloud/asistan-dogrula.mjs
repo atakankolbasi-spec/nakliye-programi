@@ -63,12 +63,13 @@ for(const [w,h,ad,kurulu] of [[1440,900,'bilgisayar',true],[390,844,'telefon',tr
  await kok.locator('.kart').waitFor();
  assert.match(await kok.locator('.kart').innerText(),/1 AYLIK\s*50 €[\s\S]*SINIRSIZ KULLANIM\s*3\.000 €/);
  assert.doesNotMatch(await kok.locator('.akis').innerText(),/\[FIYAT\]/);
+ assert.doesNotMatch(await kok.locator('.akis .m.a_').last().innerText(),/50 €|PAKETLERİMİZ/,'fiyat yazıyla değil yalnızca kartla gelir');
  // yazarak soru
  await kok.locator('.yaz input').fill('Program ne işe yarar?');await kok.locator('.yaz input').press('Enter');
  await kok.locator('.m.a_',{hasText:'NAKLİYE PROGRAMIDIR'}).waitFor();
  // HTML olarak yorumlanmaz
  await kok.locator('.yaz input').fill('<img src=x onerror=window.kirildi=1>');await kok.locator('.yaz button').click();
- await kok.locator('.m.a_').nth(3).waitFor();
+ await kok.locator('.m.a_').nth(2).waitFor();
  assert.equal(await p.evaluate(()=>window.kirildi),undefined);assert.equal(await kok.locator('.akis img').count(),0);
  // deneme isteği: iletişim formu
  await kok.locator('.yaz input').fill('Denemek istiyorum');await kok.locator('.yaz button').click();
@@ -110,8 +111,11 @@ for(const [w,h,ad,kurulu] of [[1440,900,'bilgisayar',true],[390,844,'telefon',tr
  assert.equal(await kok.locator('.hizli').isVisible(),false);
  // yapay zekâ çalışmazsa hazır cevap
  yz='bozuk';
+ const kartOnce=await kok.locator('.kart').count();
  await kok.locator('.yaz input').fill('fiyat nedir');await kok.locator('.yaz button').click();
- await kok.locator('.m.a_',{hasText:'1 AYLIK 50 €'}).waitFor();
+ await p.waitForFunction(n=>document.querySelectorAll('#toAsistan .kart').length===n+1,kartOnce);
+ await kok.locator('.yaz input').fill('sürücü ekranı var mı');await kok.locator('.yaz button').click();
+ await kok.locator('.m.a_',{hasText:'PROGRAM TELEFONDA DA ÇALIŞIR'}).waitFor();
  // asistan kapalıysa form çıkar
  ayar={acik:false};
  await p.evaluate(()=>{localStorage.clear()});await p.reload();await kok.locator('.ac').click();

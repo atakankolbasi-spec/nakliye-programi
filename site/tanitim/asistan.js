@@ -3,14 +3,14 @@
 // Veritabanı adımı kurulmamışsa asistan yine cevap verir; yalnızca kayıt tutulmaz.
 const TR=(navigator.language||'tr').toLowerCase().startsWith('tr');
 const dil=((navigator.language||'tr').slice(0,2).toLowerCase().match(/^[a-z]{2}$/)||['tr'])[0];
-const Y=TR?{ac:'ASİSTAN',baslik:'TRUCK OPERATION ASİSTANI',alt:'YAPAY ZEKÂ · YETKİLİMİZ DE BU SOHBETİ OKUR',kapat:'KAPAT',yaz:'MESAJINIZI YAZIN',gonder:'GÖNDER',
-  selam:'MERHABA 👋 TRUCK OPERATION HAKKINDA SORULARINIZI CEVAPLAYABİLİRİM. FİYATLARI, ÖZELLİKLERİ SORABİLİR YA DA SİZİ ARAMAMIZ İÇİN BİLGİ BIRAKABİLİRSİNİZ.',
+const Y=TR?{ac:'ASİSTAN',baslik:'TRUCK OPERATION DESTEK',alt:'DİJİTAL ASİSTAN · YETKİLİMİZ DE BU SOHBETİ OKUR',kapat:'KAPAT',yaz:'MESAJINIZI YAZIN',gonder:'GÖNDER',
+  selam:'MERHABA, HOŞ GELDİNİZ 👋 PROGRAMLA İLGİLİ MERAK ETTİĞİNİZ NE VARSA YAZIN, HEMEN ANLATAYIM.',
   hizli:['FİYATLAR NEDİR?','NELER YAPIYOR?','DENEMEK İSTİYORUM','BENİ ARAYIN'],siz:'SİZ',asistan:'ASİSTAN',yetkili:'YETKİLİ',yaziyor:'YAZIYOR…',
   form:'SİZİ ARAYALIM',ad:'ADINIZ SOYADINIZ',tel:'TELEFONUNUZ',firma:'FİRMANIZ (İSTEĞE BAĞLI)',birak:'BİLGİLERİMİ GÖNDER',tamam:'TEŞEKKÜRLER ✅ BİLGİLERİNİZ ULAŞTI. EN KISA SÜREDE SİZİ ARAYACAĞIZ.',
   formHata:'ADINIZI VE GEÇERLİ BİR TELEFON NUMARASI YAZIN.',kayitHata:'BİLGİLERİNİZ ŞU AN KAYDEDİLEMEDİ. LÜTFEN BİRAZ SONRA TEKRAR DENEYİN.',hata:'ŞU AN CEVAP VEREMİYORUM. LÜTFEN BİRAZ SONRA TEKRAR DENEYİN.',
   cok:'ÇOK FAZLA MESAJ GÖNDERİLDİ. LÜTFEN BİRAZ SONRA TEKRAR DENEYİN.',iletildi:'MESAJINIZ YETKİLİMİZE İLETİLDİ. CEVABI BURADA GÖRECEKSİNİZ.',kapali:'ASİSTAN ŞU AN KAPALI. BİLGİLERİNİZİ BIRAKIN, SİZİ ARAYALIM.',fiyat:'PAKETLER',fiyatNot:'BÜTÜN PAKETLERDE TÜM ÖZELLİKLER AÇIKTIR.',yeni:'YENİ MESAJ'}
- :{ac:'ASSISTANT',baslik:'TRUCK OPERATION ASSISTANT',alt:'AI · OUR TEAM ALSO READS THIS CHAT',kapat:'CLOSE',yaz:'TYPE YOUR MESSAGE',gonder:'SEND',
-  selam:'HELLO 👋 I CAN ANSWER YOUR QUESTIONS ABOUT TRUCK OPERATION. ASK ABOUT PRICES AND FEATURES, OR LEAVE YOUR DETAILS SO WE CAN CALL YOU.',
+ :{ac:'ASSISTANT',baslik:'TRUCK OPERATION SUPPORT',alt:'DIGITAL ASSISTANT · OUR TEAM ALSO READS THIS CHAT',kapat:'CLOSE',yaz:'TYPE YOUR MESSAGE',gonder:'SEND',
+  selam:'HELLO, WELCOME 👋 ASK ME ANYTHING ABOUT THE PROGRAM AND I WILL EXPLAIN.',
   hizli:['WHAT ARE THE PRICES?','WHAT DOES IT DO?','I WANT TO TRY IT','CALL ME'],siz:'YOU',asistan:'ASSISTANT',yetkili:'SUPPORT',yaziyor:'TYPING…',
   form:'WE WILL CALL YOU',ad:'YOUR NAME',tel:'YOUR PHONE',firma:'YOUR COMPANY (OPTIONAL)',birak:'SEND MY DETAILS',tamam:'THANK YOU ✅ WE RECEIVED YOUR DETAILS AND WILL CALL YOU SOON.',
   formHata:'ENTER YOUR NAME AND A VALID PHONE NUMBER.',kayitHata:'YOUR DETAILS COULD NOT BE SAVED RIGHT NOW. PLEASE TRY AGAIN LATER.',hata:'I CANNOT ANSWER RIGHT NOW. PLEASE TRY AGAIN LATER.',
@@ -133,7 +133,7 @@ function iletisimFormu(){
 // Mesajı ekrana ve tarayıcıdaki geçmişe ekler.
 function ekle(kim,metin,ek={}){
  gecmis.push({kim,metin,...ek});gecmis=gecmis.slice(-60);depo.yaz('to.sohbet.gecmis',gecmis);
- if(kuruldu){balon(kim,metin);if(ek.kart==='fiyat')fiyatKarti()}
+ if(kuruldu){if(metin)balon(kim,metin);if(ek.kart==='fiyat')fiyatKarti()}
  if(!acik&&kim!=='m'&&kim!=='s'){okunmamis+=1;rozet()}
 }
 function rozet(){ac.classList.toggle('var',okunmamis>0);ac.querySelector('b').textContent=okunmamis||''}
@@ -162,7 +162,7 @@ async function gonder(metin){
      else{
        const c=await r.json();
        if(c.kapali){ekle('s',Y.kapali);iletisimFormu()}
-       else{ekle('a',c.metin,c.kart?{kart:c.kart}:{});kaydet('a',c.metin);if(c.insan)iletisimFormu()}
+       else{ekle('a',c.metin,c.kart?{kart:c.kart}:{});kaydet('a',c.metin||'[FİYAT KARTI GÖNDERİLDİ]');if(c.insan)iletisimFormu()}
      }
    }catch{bekle.remove();ekle('s',Y.hata);iletisimFormu()}
  }
@@ -188,7 +188,7 @@ function ac_(){
  if(!kuruldu){
    kuruldu=true;
    balon('a',Y.selam);
-   for(const m of gecmis){balon(m.kim,m.metin);if(m.kart==='fiyat')fiyatKarti()}
+   for(const m of gecmis){if(m.metin)balon(m.kim,m.metin);if(m.kart==='fiyat')fiyatKarti()}
    $('.hizli').innerHTML=Y.hizli.map(h=>'<button type="button">'+h+'</button>').join('');
    $('.hizli').hidden=gecmis.length>0;
    kok.querySelectorAll('.hizli button').forEach(b=>b.onclick=()=>gonder(b.textContent));
