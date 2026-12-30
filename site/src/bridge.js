@@ -142,8 +142,22 @@ const depo=await (async()=>{
      platformEkrani({
        liste:()=>api('firmalar?select=id,kod,ad,paket,arac_siniri,durum,deneme_bitis&order=ad'),
        ac:k=>hesap({islem:'firma_ac',...k}),
-       guncelle:(f,d)=>rpc('platform_firma_guncelle',{p_firma:f.id,p_durum:d.durum??null,p_deneme_bitis:d.deneme_bitis??null}),
+       guncelle:(f,d)=>rpc('platform_firma_guncelle',{p_firma:f.id,p_durum:d.durum??null,p_paket:d.paket??null,p_arac_siniri:d.arac_siniri??null,p_deneme_bitis:d.deneme_bitis??null,p_ad:d.ad??null}),
        cikis:signOut,
+       uyeler:()=>api('uyeler?select=kullanici_id,firma_id,kullanici_adi,ad_soyad,rol,etkin&order=ad_soyad'),
+       ozet:()=>rpc('platform_ozet'),
+       odemeler:()=>api('platform_odemeler?select=id,firma_id,tarih,tutar,para,sure,notu&order=tarih.desc,olusturuldu.desc&limit=2000'),
+       odemeEkle:k=>rpc('platform_odeme_ekle',{p_firma:k.firma_id,p_tarih:k.tarih,p_tutar:k.tutar,p_para:k.para,p_sure:k.sure,p_notu:k.notu||null}),
+       odemeSil:id=>rpc('platform_odeme_sil',{p_id:id}),
+       notlar:()=>api('platform_firma_notu?select=firma_id,yetkili,telefon,eposta,notu'),
+       notYaz:(f,k)=>rpc('platform_firma_not_yaz',{p_firma:f.id,p_yetkili:k.yetkili,p_telefon:k.telefon,p_eposta:k.eposta,p_notu:k.notu}),
+       sohbetler:()=>api('sohbet_kisi?select=zid,ad,telefon,eposta,firma,dil,asistan,arsiv,okunmamis,notu,son_metin,son_kim,olusturuldu,son&order=son.desc&limit=300'),
+       mesajlar:zid=>api('sohbet_mesaj?select=id,kim,metin,t&zid=eq.'+encodeURIComponent(zid)+'&order=id&limit=1000'),
+       yanit:(zid,metin)=>rpc('platform_sohbet_yanit',{p_zid:zid,p_metin:metin}),
+       sohbetGuncelle:(zid,d)=>rpc('platform_sohbet_guncelle',{p_zid:zid,p_asistan:d.asistan??null,p_arsiv:d.arsiv??null,p_notu:d.notu??null,p_okundu:d.okundu??false}),
+       sohbetSil:zid=>rpc('platform_sohbet_sil',{p_zid:zid}),
+       asistanAyar:()=>rpc('asistan_ayar'),
+       asistanAyarYaz:d=>rpc('platform_asistan_ayar_yaz',{p_acik:d.acik,p_ek_bilgi:d.ek_bilgi,p_karsilama:''}),
      });
      return new Promise(()=>{});
    }

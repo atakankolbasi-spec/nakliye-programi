@@ -2,7 +2,11 @@
   // Cloudflare yayın ayarı: "npm run build" giriş ayarını yapı değişkenlerinden yazıp "yayin" klasörünü hazırlar.
   "name": "nakliye-programi",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./yayin" },
-  // Deneme (önizleme) yayınları için Cloudflare bu bölümü ister; boş kalabilir.
-  "previews": {}
+  // Site dosyaları "yayin" klasöründen sunulur; yalnızca /api/asistan isteği aşağıdaki küçük programa gider.
+  "main": "./worker/index.js",
+  "assets": { "directory": "./yayin", "binding": "ASSETS" },
+  // Asistanın cevapları için Cloudflare'in yapay zekâ hizmeti (ücretsiz günlük kota).
+  "ai": { "binding": "AI" },
+  // Deneme (önizleme) yayınları üstteki bağlantıları devralmaz; asistan orada da denenebilsin diye tekrar yazılır.
+  "previews": { "ai": { "binding": "AI" } }
 }
