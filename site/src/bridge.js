@@ -30,15 +30,29 @@ style.textContent=`
 #ntLogin :focus-visible{outline:3px solid #ffe0a1;outline-offset:3px}
 #ntLogin button:disabled{opacity:.7;cursor:wait}
 #ntLogin output:empty{display:none}
-#ntBar{position:relative;z-index:21;background:#141618;border-bottom:1px solid #775934;padding:9px 3vw 9px max(4vw,95px);display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;font:800 14px/1.5 Manrope,Arial,sans-serif}
-#ntBar i{font-style:normal;color:#cdbb97;font-size:13px;margin-right:auto;white-space:nowrap}
-#ntBar a,#ntBar button{color:#ffe1a3;background:none;border:0;cursor:pointer;font:inherit;min-height:0;padding:4px;text-decoration:none}
-#ntBar span{margin-right:auto;color:#70e7cf}
-#ntSure{margin:0;padding:9px 4vw;background:#3a2408;color:#ffd9a0;border-bottom:1px solid #9e6a2a;font:800 14px/1.4 Manrope,Arial,sans-serif;text-align:center}
-@media print{#ntSure{display:none}}
+#ntLogin .ntDon{position:fixed;top:16px;left:18px;color:#ffe3a6;font-size:12px;letter-spacing:1.3px;text-decoration:none;border:1px solid #775934;border-radius:99px;padding:8px 15px;background:#0008}
+#ntLogin .ntDon:hover{border-color:#ffe3a6}
+#ntBar{position:relative;z-index:21;background:linear-gradient(100deg,#060607,#15110a 50%,#060607);border-bottom:1px solid #4a3d24;padding:9px 38px;display:flex;align-items:center;justify-content:flex-end;gap:6px 14px;flex-wrap:wrap;font:800 12px/1.5 Manrope,Arial,sans-serif;letter-spacing:.8px}
+#ntBar b{color:#f4f1ea;font-size:13px;font-weight:800;letter-spacing:1.4px;white-space:nowrap}
+#ntBar i{font-style:normal;color:#f8dfae;font-size:11.5px;letter-spacing:.5px;white-space:nowrap;padding:4px 12px;border:1px solid #775934;box-shadow:inset 0 0 14px #e9b86a14;border-radius:99px;background:#121214;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#ntBar i:empty{display:none}
+#ntBar a,#ntBar button{color:#cfc6b4;background:none;border:0;cursor:pointer;font:inherit;letter-spacing:inherit;min-height:0;padding:5px 2px;text-decoration:none;transition:color .2s;white-space:nowrap}
+#ntBar a,#ntBar button:not([data-cikis]){position:relative}
+#ntBar a:after,#ntBar button:not([data-cikis]):after{content:"";position:absolute;left:2px;right:2px;bottom:0;height:2px;background:#ffda93;box-shadow:0 0 10px #ffac4e;transform:scaleX(0);transform-origin:left;transition:transform .3s}
+#ntBar a:hover:after,#ntBar button:not([data-cikis]):hover:after{transform:scaleX(1)}
+#ntBar a:hover,#ntBar button:hover{color:#ffe3a5}
+#ntBar [data-cikis]:hover{background:linear-gradient(110deg,#ffe4ad,#eab465);color:#1d1306;border-color:#ffe4ad}
+#ntBar [data-cikis]{border:1px solid #4a3d24;border-radius:99px;padding:4px 14px;color:#f8dfae;order:5}
+#ntBar span{margin-right:auto;color:#7fe0b0;font-size:12px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#ntBar span:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;flex:none;animation:ntNabiz 1.8s infinite}
+@keyframes ntNabiz{0%{box-shadow:0 0 0 0 #7fe0b099}70%{box-shadow:0 0 0 8px #7fe0b000}100%{box-shadow:0 0 0 0 #7fe0b000}}
+@media(prefers-reduced-motion:reduce){#ntBar span:before{animation:none}#ntBar a:after,#ntBar button:after{transition:none}}
 #ntBar.busy{position:sticky;top:0;z-index:99999}
 #ntBar.busy span{color:#ffd7a6}
-@media(max-width:760px){#ntBar{padding:8px 14px;gap:6px 12px;justify-content:flex-start}}
+body:has(.rail) #ntBar{margin-left:85px}
+@media(min-width:1251px){#ntBar{flex-wrap:nowrap}body:has(.rail) #ntBar{margin-left:220px}}
+@media(max-width:1250px){#ntBar{padding-inline:25px}}
+@media(max-width:700px){#ntBar,body:has(.rail) #ntBar{margin-left:0;padding:8px 14px;gap:6px 12px;justify-content:flex-start;font-size:11px}#ntBar span{margin-right:0}#ntBar i{flex-basis:100%;order:1;text-align:center}#ntBar a,#ntBar button{order:2}}
 @media print{#ntBar{display:none}}`;
 document.head.append(style);
 async function grant(type,payload){
@@ -76,10 +90,17 @@ function gate(){
  <button type="submit">GİRİŞ YAP　→</button><output role="status"></output></form>`;
  document.body.replaceChildren(box);
  acilis(box);
+ // Ana adreste girişten tanıtım sayfasına dönülebilir.
+ if(document.querySelector('script[src$="src/app.js"]')){
+   const don=document.createElement('a');
+   don.className='ntDon';don.href='./tanitim.html';don.textContent='← TANITIM SAYFASI';
+   don.onclick=()=>{try{sessionStorage.removeItem('nt.giris')}catch{}};
+   box.append(don);
+ }
  const firm=box.querySelector('#ntFirm'),user=box.querySelector('#ntUser'),field=box.querySelector('#ntPassword'),message=box.querySelector('output');
  box.querySelector('form').onsubmit=async e=>{
    e.preventDefault();
-   const button=box.querySelector('button');
+   const button=box.querySelector('form button');
    button.disabled=true;
    message.textContent='BAĞLANIYOR…';
    try{
@@ -181,6 +202,7 @@ addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 const main='nakliye.preview.v1';
 // Menü yalnızca yetkili ekranları gösterir. Asıl koruma sunucudadır; bu yalnızca görünümü sadeleştirir.
 globalThis.ntYetki={rol:space.uye.rol,ekranlar:space.uye.ekranlar??[]};
+globalThis.ntAd=space.uye.ad_soyad;
 // Müşteri izleme bağlantısı: seferlerde kayıt girebilen kullanıcı üretir ve kapatır.
 if(space.yazilan.includes('ana/trips'))globalThis.ntIzleme={
  olustur:async sefer=>izleAdres(location.href,await rpc('izleme_olustur',{p_sefer:sefer})),
@@ -206,10 +228,20 @@ export async function phoneRecord(number,kind,enabled,create=false){
  await depo.bitir();
  if(depo.durdu)throw Error('conflict');
 }
-// Otomatik T1/T2 takibi ve telefon bildirimi çok firmalı yapıya henüz bağlanmadı.
+// Otomatik T1/T2 takibi: listeyi sunucu gümrük kayıtlarından kendisi kurar; burada yalnızca durum okunur.
+// Firma kimliği, bildirim anahtarı ve okudum işareti sunucudan gelir.
 export async function cloudSession(){
- return {url,key,pushKey:null,accessToken:token,branches:[]};
+ const d=await rpc('takip_durum');
+ return {url,key,pushKey:d.anahtar,accessToken:token,branches:[{company:d.firma,branch:d.firma,label:'MERKEZ',edit:d.duzenler===true}]};
 }
-export async function background(){
- throw Error('heartbeat');
+export async function background(firm,action,ack){
+ await depo.bitir();
+ if(depo.durdu)throw Error();
+ const d=await rpc('takip_durum',{p_okundu:ack??null});
+ const [docs,changes]=await Promise.all([
+   api('nt_watch?select=id,mrn,kind,active,checked,result,events'),
+   api('nt_changes?select=id,doc,movement&id=gt.'+Number(d.okundu)+'&order=id.desc&limit=150')]);
+ if(!d.son_basari||Date.now()-Date.parse(d.son_basari)>300000)throw Error('heartbeat');
+ return {items:docs.filter(x=>x.active).map(x=>({number:x.mrn,checked:Date.parse(x.checked)||0,status:x.result,history:x.events})),
+ notes:changes.flatMap(n=>{const x=docs.find(y=>y.id===n.doc);return x?[{id:n.id,number:x.mrn,kind:x.kind,...n.movement}]:[]})};
 }

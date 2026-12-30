@@ -43,7 +43,8 @@ async function sayfa(width,height,{video=false,azHareket=false,bozuk=null,b=acik
  // Deneme aracının sayfa içi komutları tarayıcıya "kullanıcı dokundu" dedirtir. Ses engelini gerçekçi sınamak için
  // ilk durum sayfanın kendi içinden kaydedilir ve o ana kadar araç komutu çalıştırılmaz.
  if(dokunmadan)await p.addInitScript(()=>{if(location.pathname.endsWith('intro.html'))setTimeout(()=>{window.__ilk={sustu,calisiyor:running&&!done,sesDurdu:snd.paused,dokunuldu:navigator.userActivation.hasBeenActive}},1500)});
- await p.goto(base,{waitUntil:'commit'});
+ // giriş ekranına tanıtım sayfasındaki GİRİŞ YAP bağlantısının adresiyle gelinir
+ await p.goto(base+'/?giris',{waitUntil:'commit'});
  if(dokunmadan)await p.waitForTimeout(2200);
  await p.waitForSelector('#ntPassword',{state:'attached'});
  return {c,p,errors};
@@ -79,6 +80,9 @@ for(const [width,height] of [[390,844],[1440,900]]){
   // yanlış ve doğru giriş: mevcut giriş değişmedi
   await p.fill('#ntFirm','aras');await p.fill('#ntUser','ayse');await p.fill('#ntPassword','YANLIS');await p.press('#ntPassword','Enter');
   await p.waitForSelector('#ntLogin output:not(:empty)');
+  // yanlış girişin yanıtı gelip form yeniden açılana kadar beklenir
+  await p.waitForFunction(()=>document.querySelector('#ntPassword').value===''&&!document.querySelector('#ntLogin form button').disabled);
+  assert.match(await p.locator('#ntLogin output').textContent(),/GİRİŞ YAPILAMADI/);
   assert.equal(await acilisVar(p),0);
   await p.fill('#ntPassword','ORNEK-SIFRE-123');await p.press('#ntPassword','Enter');
   await p.waitForSelector('#ntBar');await p.waitForSelector('.workspace');

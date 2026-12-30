@@ -33,6 +33,7 @@ const izlemeler=new Map();
 const ilk=()=>new Map([['ana|#tum',{veri:'{"version":1,"companyId":"demo-a"}',surum:1}],['ana/branches|#sira',{veri:'["b1"]',surum:1}],['ana/branches|b1',{veri:'{"id":"b1","name":"MERKEZ","city":"MERKEZ","archived":false}',surum:1}]]);
 const depo={aras:ilk(),batum:ilk()},yazmalar=[],hesapCagrilari=[];
 let kurKapali=false,yakitKapali=false;
+const okundu={},takipCagrilari=[],degisiklikler=[];let takipKapali=false;
 const b=await chromium.launch();
 let hatasiz=true;
 try{
@@ -102,6 +103,22 @@ for(const width of [390,1440]){
      for(const b of izlemeler.values())if(h&&b.firma===h.firma&&b.sefer===g.p_sefer&&!b.iptal){b.iptal=true;n++}
      return r.fulfill({json:n});
    }
+   // otomatik T1/T2 takibi: sunucu listeyi firmanın gümrük kayıtlarından kurar; yalnızca gümrük yetkilisi görür
+   if(['takip_durum','nt_watch','nt_changes','nt_devices'].includes(name)){
+     const yetkili=h&&h.etkin!==false&&h.okunan.includes('mrn');
+     if(name==='takip_durum'){
+       if(!yetkili)return r.fulfill({status:400,json:{}});
+       const g=r.request().postDataJSON()??{};
+       if(g.p_okundu!=null)okundu[eposta]=Math.max(okundu[eposta]??0,g.p_okundu);
+       takipCagrilari.push(eposta+':'+(g.p_okundu??''));
+       return r.fulfill({json:{firma:firmalar[h.firma].id,okundu:okundu[eposta]??0,duzenler:h.yazilan.includes('mrn'),son_basari:takipKapali?null:new Date().toISOString(),anahtar:'ORNEK-ANAHTAR'}});
+     }
+     if(!yetkili||name==='nt_devices')return r.fulfill({json:[]});
+     const liste=JSON.parse(depo[h.firma].get('mrn|#tum')?.veri??'[]').filter(x=>!x.example);
+     const belgeler=liste.map(x=>({id:h.firma+'-'+x.number,company:firmalar[h.firma].id,branch:firmalar[h.firma].id,kind:x.kind,mrn:x.number,active:!x.archived&&!x.proof&&x.auto!==false,checked:'2026-12-29T09:00:00Z',result:'ok',events:[{utc:'2026-12-29T08:00Z',raw:'Released at departure',state:'HAREKET İZNİ VERİLDİ',country:'TÜRKİYE',code:'TR'}]}));
+     if(name==='nt_watch')return r.fulfill({json:belgeler});
+     return r.fulfill({json:degisiklikler.filter(d=>d.firma===h.firma&&d.id>(okundu[eposta]??0)&&belgeler.some(x=>x.id===d.doc)).sort((x,y)=>y.id-x.id).map(({id,doc,movement})=>({id,doc,movement}))});
+   }
    if(name==='platformdayim')return r.fulfill({json:eposta===SAHIP});
    if(name==='firmalar')return eposta===SAHIP?r.fulfill({json:Object.values(firmalar).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'))}):r.fulfill({json:Object.values(firmalar).filter(f=>f.kod===h?.firma)});
    if(name==='platform_firma_guncelle'){
@@ -136,6 +153,24 @@ for(const width of [390,1440]){
  const kaydedildi=()=>p.waitForFunction(()=>document.querySelector('#ntBar span').textContent==='BULUTA KAYDEDİLDİ');
 
  await p.goto(base,{waitUntil:'commit'});
+ // ana adreste tanıtım sayfası açılır; GİRİŞ YAP mevcut giriş ekranına götürür, geri dönülebilir, döngü olmaz
+ await p.waitForURL(/tanitim\.html$/);
+ await p.waitForSelector('header .login');
+ assert.match(await p.locator('h1').first().textContent(),/FİLONUZ/);
+ assert.equal(await p.locator('footer .tab').count(),6,'6 tanıtım sahnesi');
+ assert.equal(await p.locator('#ekranlar .list button').count(),8,'8 örnek ekran');
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'tanıtım sayfası yana taşıyor');
+ assert.ok(await p.evaluate(()=>{const m=document.querySelector('.art.on img');return m.complete&&m.naturalWidth>1000}),'ilk sahne görseli yüklenmedi');
+ await p.waitForTimeout(900);
+ await p.screenshot({path:`${out}/site-${width}.png`});
+ await p.locator('header .login').click();
+ await p.waitForSelector('#ntPassword');
+ assert.equal(new URL(p.url()).search,'','giriş adresi temiz kalmalı');
+ await p.reload({waitUntil:'commit'});await p.waitForSelector('#ntPassword');
+ await p.click('#ntLogin .ntDon');
+ await p.waitForSelector('header .login');
+ await p.goto(base,{waitUntil:'commit'});await p.waitForURL(/tanitim\.html$/);
+ await p.locator('.last a[href="./?giris"]').click();
  await p.waitForSelector('#ntPassword');
  await p.evaluate(()=>document.fonts.ready);
  await p.screenshot({path:`${out}/giris-${width}.png`});
@@ -157,6 +192,12 @@ for(const width of [390,1440]){
  // yönetici girer (büyük harf ve boşluk düzeltilir)
  await giris(width===390?' ARAS ':'aras',width===390?'AYŞE'.replace('Ş','s'):'ayse');
  await p.waitForSelector('#ntBar');await p.waitForSelector('.workspace');
+ // oturumu açık kullanıcı ana adreste ve tanıtım sayfasındaki GİRİŞ YAP ile doğrudan programa girer
+ await p.goto(base,{waitUntil:'commit'});await p.waitForSelector('.workspace');
+ assert.doesNotMatch(p.url(),/tanitim/);
+ await p.goto(base+'/tanitim.html');await p.locator('header .login').click();
+ await p.waitForSelector('#ntBar');await p.waitForSelector('.workspace');
+ assert.equal(await p.locator('#ntPassword').count(),0,'oturumu açık kullanıcıya giriş ekranı gösterilmemeli');
  assert.match(await p.textContent('#ntBar b'),/ARAS NAKLİYAT · AYŞE ARAS/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'ana ekran taşıyor');
  const once=yazmalar.length;
@@ -274,6 +315,30 @@ for(const width of [390,1440]){
  assert.deepEqual(musteriHata,[],'izleme sayfası hatası');
  await musteri.context().close();
  await kart.getByRole('button',{name:'KAPAT'}).last().click();
+ // otomatik T1/T2 takibi: telefondan eklenen belge takibe girer, değişiklik bildirimi görünür, okundu işaretlenir
+ {
+   const no='26TR0000000000'+String(width).padStart(4,'0');
+   await p.goto(base+'/telefon.html');await p.waitForSelector('#remote:not([hidden])');
+   await p.fill('#number',no);await p.click('#add button');
+   await p.waitForFunction(n=>document.querySelector('#docs').textContent.includes(n),no);
+   assert.match(await p.locator('#docs').textContent(),new RegExp('MERKEZ · T1 · '+no+' · HAREKET İZNİ VERİLDİ'));
+   assert.equal(await p.locator('#docs button').first().textContent(),'TAKİBİ DURDUR');
+   await p.screenshot({path:`${out}/takip-telefon-${width}.png`});
+   degisiklikler.push({id:degisiklikler.length+1,firma:'aras',doc:'aras-'+no,movement:{utc:'2026-12-30T08:00Z',raw:'Arrival notified',state:'VARIŞ BİLDİRİLDİ',country:'ROMANYA',code:'RO'}});
+   await p.goto(base+'/mrn.html');
+   await p.waitForFunction(()=>/^ARKA PLAN AÇIK · \d+ BELGE/.test(document.querySelector('#watchState').textContent));
+   await p.waitForFunction(()=>document.querySelector('#bell').textContent==='BİLDİRİMLER · 1');
+   await p.click('#watchButton');
+   assert.match(await p.locator('#changes').textContent(),/ROMANYA · VARIŞ BİLDİRİLDİ/);
+   await p.screenshot({path:`${out}/takip-mrn-${width}.png`});
+   await p.click('#read');
+   await p.waitForFunction(()=>document.querySelector('#bell').textContent==='BİLDİRİMLER · 0');
+   assert.ok(takipCagrilari.includes('aras.ayse@example.com:'+degisiklikler.length),'okundu işareti sunucuya gitmeli');
+   // arka plan çalışmıyorsa ekran bunu söyler
+   takipKapali=true;await p.reload();
+   await p.waitForFunction(()=>document.querySelector('#watchState').textContent.startsWith('ARKA PLAN DOĞRULANAMADI'));
+   takipKapali=false;
+ }
  await p.goto(base+'/index.html#finance');await p.waitForSelector('.workspace');
  // fiyat servisi kapalıyken son alınan liste kullanılır
  yakitKapali=true;await p.reload({waitUntil:'commit'});await p.waitForSelector('.workspace');
