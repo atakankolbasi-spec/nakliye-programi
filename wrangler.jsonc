@@ -7,6 +7,6 @@
   "assets": { "directory": "./yayin", "binding": "ASSETS" },
   // Asistanın cevapları için Cloudflare'in yapay zekâ hizmeti (ücretsiz günlük kota).
   "ai": { "binding": "AI" },
-  // Deneme (önizleme) yayınları için Cloudflare bu bölümü ister; boş kalabilir.
-  "previews": {}
+  // Deneme (önizleme) yayınları üstteki bağlantıları devralmaz; asistan orada da denenebilsin diye tekrar yazılır.
+  "previews": { "ai": { "binding": "AI" } }
 }

@@ -375,7 +375,7 @@ export function platformEkrani(araclar){
    durumYaz(msg);
    box.querySelector('h1').textContent=kisi.ad||'ZİYARETÇİ';
    box.insertAdjacentHTML('beforeend','<div class="kutu">'+(kisi.ad?'<div class="satir"><div><b>'+esc(kisi.ad)+'</b>'+(kisi.firma?' · '+esc(kisi.firma):'')+'</div><i class="rozet iyi">BİLGİ BIRAKTI</i><small>'+(kisi.telefon?'TELEFON: <a href="tel:'+esc(kisi.telefon.replace(/[^0-9+]/g,''))+'">'+esc(kisi.telefon)+'</a>':'')+(kisi.eposta?' · E-POSTA: '+esc(kisi.eposta):'')+'</small></div>':'ZİYARETÇİ HENÜZ ADINI VE TELEFONUNU BIRAKMADI.')
-     +'<small>İLK MESAJ: '+zaman(kisi.olusturuldu)+' · DİL: '+esc(kisi.dil).toUpperCase()+' · ASİSTAN: '+(kisi.asistan?'CEVAP VERİYOR':'SUSTURULDU (SİZ YAZIYORSUNUZ)')+'</small></div>'
+     +'<small>İLK MESAJ: '+zaman(kisi.olusturuldu)+' · DİL: '+esc(kisi.dil).toUpperCase()+' · ASİSTAN: <span data-adurum>'+(kisi.asistan?'CEVAP VERİYOR':'SUSTURULDU (SİZ YAZIYORSUNUZ)')+'</span></small></div>'
      +'<div class="akis" role="log" aria-live="polite"></div>'
      +'<form class="yanit" method="post"><textarea name="metin" maxlength="2000" required placeholder="YANITINIZI YAZIN" aria-label="YANIT"></textarea><button type="submit">YANITLA</button></form><small>YANIT YAZDIĞINIZDA ASİSTAN BU SOHBETTE SUSAR; ZİYARETÇİ YANITINIZI SİTEDEKİ PENCEREDE GÖRÜR.</small>'
      +'<nav><button type="button" data-asistan>'+(kisi.asistan?'ASİSTANI SUSTUR':'ASİSTANI YENİDEN AÇ')+'</button><button type="button" data-arsivle>'+(kisi.arsiv?'ARŞİVDEN ÇIKAR':'ARŞİVLE')+'</button><button type="button" class="tehlike" data-sil>SOHBETİ SİL</button></nav>'
@@ -400,7 +400,7 @@ export function platformEkrani(araclar){
      const alan=yf.querySelector('textarea'),metin=alan.value.trim();
      if(!metin)return;
      yf.querySelector('button').disabled=true;
-     try{await araclar.yanit(zid,metin);alan.value='';durumYaz('YANIT GÖNDERİLDİ');await ciz();const a=box.querySelector('[data-asistan]');if(a)a.textContent='ASİSTANI YENİDEN AÇ';kisi.asistan=false}
+     try{await araclar.yanit(zid,metin);alan.value='';durumYaz('YANIT GÖNDERİLDİ');await ciz();const a=box.querySelector('[data-asistan]');if(a)a.textContent='ASİSTANI YENİDEN AÇ';kisi.asistan=false;box.querySelector('[data-adurum]').textContent='SUSTURULDU (SİZ YAZIYORSUNUZ)'}
      catch{durumYaz('YANIT GÖNDERİLEMEDİ. TEKRAR DENEYİN.')}
      yf.querySelector('button').disabled=false;
    };
